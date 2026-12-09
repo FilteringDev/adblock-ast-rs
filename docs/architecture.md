@@ -17,7 +17,7 @@ ownership, allocation, or error implementation.
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
-| Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
+| Modifier, redirect, and scriptlet support data | `compatibility_tables` | Generated static metadata, provenance, platforms, and query APIs implemented |
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
@@ -54,6 +54,17 @@ Behavior references are not crate dependencies. Exact public revisions and
 selected blob hashes are recorded in `tools/reference-sources.toml`; no
 reference checkout is vendored, included by `Cargo.toml`, read by `build.rs`, or
 required by normal `cargo` commands.
+
+AGTree's selected MIT-licensed compatibility data is copied as static generated
+Rust metadata. Every generated logical row carries the repository, exact
+commit, source path, Git blob SHA, license, provenance kind, and data category.
+Project-authored scriptlet argument-role and trust annotations are distinguished
+from copied MIT data by their own independently authored provenance markers. The standard
+library generator accepts an explicitly supplied clean checkout, verifies its
+commit and selected blobs, rejects unsupported schema or cross-row aliases, and
+supports byte-identical `--check` regeneration. Normal builds and tests use
+only `src/compatibility_tables/generated.rs`; they do not consult the reference
+checkout. `NOTICE` records the admitted MIT notice.
 
 Local reference tooling accepts only explicitly supplied
 `ADBLOCK_AST_*_ROOT` environment variables. It rejects repository-internal,
@@ -99,7 +110,8 @@ Base and wiki prose must pass the same source-license admission before retention
    scriptlet-shaped bodies retain the scriptlet parser. Element selectors
    remain semantic raw `Value<String>` text. HTML filtering retains that raw
    default and additionally supports an opt-in structured selector AST.
-8. Add compatibility tables and validator queries.
+8. Add compatibility tables and validator queries. **Compatibility tables and
+   static provenance/query APIs implemented; validation remains planned.**
 9. Add conversion APIs over the tested AST and generator.
 10. Add bounded Tokio stream processing and reference-backed conformance.
 11. Add property, corpus, differential, fuzz, benchmark, and downstream
@@ -122,7 +134,8 @@ JSON5 input; unsupported comments and uncommon string escapes are typed parser
 errors. Network parsing supports canonical basic modifiers and dependency-free
 hosts/IP/domain validation; compatibility-sensitive modifier interpretation
 remains outside the parser. The crate still does not contain selector
-conversion, validation, or compatibility-table behavior. It does not copy
-compatibility YAML or promise wire compatibility with TypeScript object
-serialization. New behaviors are introduced only with focused strict/tolerant
-and round-trip tests.
+conversion or validation behavior. Generated compatibility metadata is copied
+under the admitted AGTree MIT license; the YAML files themselves and reference
+checkout are not packaged. The crate does not promise wire compatibility with
+TypeScript object serialization. New behaviors are introduced only with focused
+strict/tolerant and round-trip tests.

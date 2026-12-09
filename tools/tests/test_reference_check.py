@@ -215,6 +215,37 @@ class VerifyTests(GitFixture):
         ):
             reference_check.load_manifest(manifest)
 
+    def test_manifest_distinguishes_mit_compatibility_data_blob(self) -> None:
+        manifest, _, blob = self.prepare_reference()
+        contents = manifest.read_text(encoding="utf-8")
+        contents = contents.replace(
+            'admitted_use = "behavior-only"',
+            'admitted_use = "behavior-and-compatibility-data"',
+            1,
+        )
+        contents = contents.replace(
+            f'sha = "{blob}"',
+            f'sha = "{blob}", admitted_use = "compatibility-data"',
+            1,
+        )
+        manifest.write_text(contents, encoding="utf-8")
+
+        source = reference_check.load_manifest(manifest)[0]
+
+        self.assertEqual(source.blobs[0].admitted_use, "compatibility-data")
+
+    def test_manifest_rejects_compatibility_data_without_explicit_blob_use(self) -> None:
+        manifest, _, _ = self.prepare_reference()
+        contents = manifest.read_text(encoding="utf-8").replace(
+            'admitted_use = "behavior-only"',
+            'admitted_use = "behavior-and-compatibility-data"',
+            1,
+        )
+        manifest.write_text(contents, encoding="utf-8")
+
+        with self.assertRaisesRegex(reference_check.ManifestError, "blob admitted_use"):
+            reference_check.load_manifest(manifest)
+
     def test_verify_rejects_missing_environment(self) -> None:
         manifest, _, _ = self.prepare_reference()
 

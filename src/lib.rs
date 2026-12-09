@@ -1,10 +1,9 @@
 //! Rust AST toolkit for adblock filter lists.
 //!
 //! The crate currently provides owned AST, typed diagnostics, lexical
-//! primitives, and strict/tolerant parser-to-generator behavior for AdGuard,
-//! uBlock Origin, and Adblock Plus scriptlet rules. Comments, network rules,
-//! other cosmetic bodies, conversion, and compatibility validation remain
-//! unimplemented.
+//! primitives, strict/tolerant parser-to-generator behavior, and generated
+//! static modifier, redirect, and scriptlet compatibility data. Conversion and
+//! compatibility validation remain unimplemented.
 //!
 //! See [`CONTRIBUTING.md`](https://github.com/FilteringDev/adblock-ast-rs/blob/main/CONTRIBUTING.md)
 //! for development requirements and `docs/architecture.md` for the planned

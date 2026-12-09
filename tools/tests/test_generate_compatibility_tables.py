@@ -1,0 +1,131 @@
+"""Focused tests for the standard-library compatibility-data generator."""
+
+from __future__ import annotations
+
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+TOOLS_DIRECTORY = Path(__file__).resolve().parents[1]
+if str(TOOLS_DIRECTORY) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIRECTORY))
+
+import generate_compatibility_tables as generator  # noqa: E402
+
+
+class AuditedYamlTests(unittest.TestCase):
+    """Exercise only syntax admitted by the narrow YAML parser."""
+
+    def test_parses_anchors_merges_sequences_and_block_scalars(self) -> None:
+        document = generator.AuditedYamlParser(
+            """\
+define:
+  - &shared
+    name: example
+    aliases:
+      - alias
+    description: |-
+      line one
+      # this is source text
+      line two
+adg_any:
+  <<: *shared
+  negatable: false
+""",
+            "fixture.yml",
+        ).parse()
+
+        self.assertEqual(
+            document["adg_any"],
+            {
+                "name": "example",
+                "aliases": ["alias"],
+                "description": "line one\n# this is source text\nline two",
+                "negatable": False,
+            },
+        )
+
+    def test_rejects_unsupported_inline_yaml(self) -> None:
+        with self.assertRaisesRegex(generator.GenerationError, "inline YAML"):
+            generator.AuditedYamlParser(
+                "adg_any: [not, supported]\n", "fixture.yml"
+            ).parse()
+
+
+class PlatformAndAliasTests(unittest.TestCase):
+    """Check platform mask and complete-row alias invariants."""
+
+    def test_platform_subtraction_and_unknown_name(self) -> None:
+        mask = generator.parse_platforms(
+            "adg_any|~adg_cb_android", "fixture.yml:platform"
+        )
+        self.assertFalse(mask & generator.SPECIFIC_PLATFORMS["adg_cb_android"])
+        self.assertTrue(mask & generator.SPECIFIC_PLATFORMS["adg_os_windows"])
+        with self.assertRaisesRegex(generator.GenerationError, "unknown platform"):
+            generator.parse_platforms("unknown_any", "fixture.yml:platform")
+
+    def test_reused_alias_in_one_row_is_allowed(self) -> None:
+        entry = generator.Entry(1, {"name": "one", "aliases": ["shared"]})
+        row = generator.Row(
+            "modifiers",
+            "modifiers/one",
+            "one.yml",
+            "a" * 40,
+            ("one", "shared"),
+            (entry, entry),
+        )
+        generator.validate_aliases({"modifiers": [row]})
+
+    def test_alias_collision_between_rows_is_rejected(self) -> None:
+        def row(identity: str) -> generator.Row:
+            entry = generator.Entry(1, {"name": "same", "aliases": []})
+            return generator.Row(
+                "modifiers",
+                identity,
+                f"{identity}.yml",
+                "a" * 40,
+                ("same",),
+                (entry,),
+            )
+
+        with self.assertRaisesRegex(generator.GenerationError, "ambiguous"):
+            generator.validate_aliases(
+                {"modifiers": [row("modifiers/one"), row("modifiers/two")]}
+            )
+
+    def test_argument_roles_are_scriptlet_specific(self) -> None:
+        self.assertEqual(
+            generator.argument_role("json-prune.js", "propsToRemove"),
+            ("JsonPath", True),
+        )
+        self.assertEqual(
+            generator.argument_role("m3u-prune", "propsToRemove"),
+            ("Value", False),
+        )
+        self.assertEqual(
+            generator.argument_role("prevent-fetch", "propsToMatch"),
+            ("Value", False),
+        )
+        self.assertEqual(
+            generator.argument_role("xml-prune", "propsToMatch"),
+            ("Selector", False),
+        )
+
+    def test_overlapping_platform_variants_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "overlap.yml"
+            path.write_text(
+                "adg_any:\n"
+                "  name: domain\n"
+                "adg_os_windows:\n"
+                "  name: domain\n",
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(generator.GenerationError, "overlap"):
+                generator.parse_row(path, "modifiers/overlap.yml", "a" * 40, "modifiers")
+
+
+if __name__ == "__main__":
+    unittest.main()

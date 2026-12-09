@@ -38,6 +38,7 @@ KNOWN_REFERENCE_NAMES = frozenset(
 ALLOWED_LICENSE_USE_PAIRS = frozenset(
     {
         ("MIT", "behavior-only"),
+        ("MIT", "behavior-and-compatibility-data"),
         ("GPL-3.0", "behavior-only"),
         ("UNDECLARED-REFERENCE-ONLY", "behavior-only"),
     }
@@ -84,6 +85,7 @@ class BlobSpec:
 
     path: str
     sha: str
+    admitted_use: str
 
 
 @dataclass(frozen=True)
@@ -188,7 +190,29 @@ def _parse_source(value: object, index: int) -> SourceSpec:
             raise ManifestError(
                 f"{blob_context}: sha must be a 40-character lowercase SHA"
             )
-        blobs.append(BlobSpec(path=path, sha=sha))
+        blob_admitted_use = blob_value.get("admitted_use", admitted_use)
+        if not _is_string(blob_admitted_use):
+            fail_context = f"{blob_context}: admitted_use must be a non-empty string"
+            raise ManifestError(fail_context)
+        if blob_admitted_use not in {"behavior-only", "compatibility-data"}:
+            raise ManifestError(
+                f"{blob_context}: blob admitted_use is not allowed"
+            )
+        if (
+            blob_admitted_use == "compatibility-data"
+            and (license_name, admitted_use)
+            != ("MIT", "behavior-and-compatibility-data")
+        ):
+            raise ManifestError(
+                f"{blob_context}: compatibility-data requires an admitted MIT source"
+            )
+        if admitted_use == "behavior-only" and blob_admitted_use != "behavior-only":
+            raise ManifestError(
+                f"{blob_context}: blob admitted_use exceeds the source admission"
+            )
+        blobs.append(
+            BlobSpec(path=path, sha=sha, admitted_use=blob_admitted_use)
+        )
 
     return SourceSpec(
         key=key,

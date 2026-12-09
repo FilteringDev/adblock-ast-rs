@@ -14,9 +14,11 @@ and the cosmetic-rule slice. The parser and generator support simple, metadata,
 preprocessor, AGLint configuration, hint, and agent comments, scriptlets,
 element selectors, AdGuard/uBlock/Adblock Plus CSS bodies, raw JavaScript
 bodies, raw/default or structured opt-in HTML selectors, basic network rules,
-and hosts-file rules plus empty/tolerant-invalid entries. Structured selector
-conversion, compatibility validation, and async pipelines are still planned.
-The project is not published to crates.io.
+and hosts-file rules plus empty/tolerant-invalid entries. Static modifier,
+redirect, and scriptlet compatibility tables are generated from the pinned
+MIT-licensed AGTree data. Structured selector conversion, compatibility
+validation, and async pipelines are still planned. The project is not
+published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -33,6 +35,15 @@ distinct from quoted empty strings.
 `adblock_ast::parser::ParserOptions` defines strict/tolerant, raw, location,
 comment omission, and syntax controls, while `adblock_ast::errors` provides
 span-aware parse, generation, conversion, and validation diagnostics.
+
+## Compatibility metadata
+
+`adblock_ast::compatibility_tables` exposes generated, exact-name modifier,
+redirect, and scriptlet queries for concrete or grouped platform masks.
+Lookups distinguish logical-row aliases from platform-variant existence and
+include copied source paths, commits, blob hashes, licenses, and independently
+authored scriptlet argument/trust provenance. Normal runtime use does not read
+reference files or the network.
 
 ## Implemented lexical contracts
 
