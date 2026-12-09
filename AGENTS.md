@@ -2,11 +2,12 @@
 
 ## Project overview
 
-`adblock-ast-rs` is the planned Rust implementation of the TypeScript AGTree
-toolkit for adblock filter lists. AGTree's responsibilities are organized
-around a shared AST: parse rules, generate their text, convert supported
-syntaxes, and validate compatibility. The Rust repository currently contains
-only a documented, buildable scaffold.
+`adblock-ast-rs` is the Rust implementation of the TypeScript AGTree toolkit for
+adblock filter lists. It provides an owned shared AST, parser/generator
+pipelines, conversion, compatibility-aware validation, AST traversal, and a
+bounded Tokio stream processor. Public entry points follow an idiomatic AGTree
+v5-style vocabulary, but the crate does not claim full TypeScript behavior
+parity.
 
 The crate is intended to be portable Rust without operating-system-specific
 behavior. Initial CI covers Linux x86_64 and AArch64.
@@ -24,6 +25,8 @@ behavior. Initial CI covers Linux x86_64 and AArch64.
 - `src/tokenizer.rs`, `src/ast_utils.rs`, and `src/utils.rs` contain shared
   primitives with a narrower owner than the crate root.
 - `src/errors.rs` owns public typed errors.
+- `src/walker.rs` owns read-only AST traversal and search.
+- `src/pipeline.rs` owns feature-gated bounded asynchronous stream processing.
 - `tests/` contains integration tests against the public API.
 - `docs/architecture.md` records the porting map and dependency order.
 - `.github/workflows/` contains the required CI checks.

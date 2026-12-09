@@ -7,3 +7,20 @@
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.
+- Add AGTree v5-style `RuleParserPipeline`, `FilterListPipeline`, scanner,
+  generator, converter, validator, and raw-text converter entry points.
+- Add AST discriminants, `Rule::Raw`, `AstNode`, value/list semantics, syntax
+  flags, and read-only walker `walk`/`find`/`find_last`/`find_all` APIs.
+- Add explicit `Platform`/`PlatformGroup`/`PlatformRegistry` definitions with
+  custom inheritance, group expansion, independent syntax-feature support,
+  typed conflicts, and fail-closed queries.
+- Add parser capacity/reset and typed capacity-overflow contracts plus v5-style
+  compatibility-table `has`/`get`/`supports`/`query`/`query_all` APIs.
+
+### Changed
+
+- **BREAKING:** expose `FilterList::children`, `RawSource`, semantic
+  `RawRule`, and the curated v5-style crate-root API.
+- **BREAKING:** conversion and validation accept registry-aware platform
+  contexts; built-in `SpecificPlatform` values remain internal/generated
+  compatibility bridges rather than the primary public target model.

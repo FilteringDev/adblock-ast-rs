@@ -84,10 +84,22 @@ Parser and generator behavior should be verified with round-trip tests, while
 conversion and validation should consume the same AST rather than reparsing
 text independently.
 
+The root is a curated allow-list for the AGTree v5-style entry-point vocabulary:
+pipeline parser/generator/converter/validator types, implemented AST nodes and
+discriminants, platform registry types, walker types, and public errors. Do not
+replace it with wildcard re-exports or expose internal parser buffer layouts.
+Structural composition belongs under `parser`; bounded Tokio I/O remains under
+the feature-gated `pipeline` module.
+
 Add a public API only with rustdoc, an error contract, and focused tests.
 Use source spans that describe byte ranges consistently. Prefer typed errors
 over stringly typed failures. Do not use `unsafe` unless a reviewed contract
 requires it; the crate currently denies unsafe code.
+
+Platform compatibility is injected explicitly. Do not add process-global
+mutable platform registration. User-defined platform/group support must retain
+independently tagged network modifier, cosmetic modifier, scriptlet, redirect,
+selector, JSONPath, and trust capabilities; unknown support must fail closed.
 
 Compatibility data is a separate responsibility. Keep product and syntax
 knowledge in `compatibility_tables` instead of embedding special cases in

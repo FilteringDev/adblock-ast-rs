@@ -7,6 +7,40 @@ TypeScript AGTree package with idiomatic, testable Rust. The TypeScript package
 defines the behavior reference, but it does not prescribe Rust object shapes,
 ownership, allocation, or error implementation.
 
+For the v5 public-surface redesign, the admitted design reference is
+`release/agtree-v5` commit
+`7828893091d4a8e2198ed6f126d3e979bcaf6607` (`5.0.0-alpha.0`). Generated
+compatibility-data provenance remains governed independently by the exact
+commits/blobs in `tools/reference-sources.toml`; a public API reference does
+not silently change copied metadata.
+
+The public API follows the conceptual AGTree v5 split:
+
+```text
+crate root
+  ├── RuleParserPipeline / FilterListPipeline
+  ├── RuleGenerator / FilterListGenerator
+  ├── RuleConverter / RawRuleConverter / FilterListConverter
+  ├── RuleValidator / ModifierValidator
+  ├── Platform / PlatformGroup / PlatformRegistry
+  ├── owned AST vocabulary
+  └── walker
+
+parser::StructuralRuleParser + RuleClassifier  (composition surface)
+                                      │
+                                      ▼
+                         owned AST values + AstNode
+                           │             │
+                           │             ├── generator
+                           │             ├── converter
+                           │             └── validator
+                           └── walker
+```
+
+This is an idiomatic mapping rather than a TypeScript wire-format promise. The
+Rust root exports an allow-list, parser sub-composition does not expose typed
+buffer layouts, and operation errors remain typed `Result` values.
+
 ## Responsibility map
 
 | AGTree responsibility | Rust ownership | Initial scope |
@@ -22,6 +56,9 @@ ownership, allocation, or error implementation.
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
+| AST traversal | `walker` | Read-only depth-first walk/find API implemented |
+| Public parser/generator facades | `parser`, `generator` | AGTree v5-style pipeline/generator types implemented |
+| Platform and capability definitions | `compatibility_tables` | Built-in/custom immutable registry and per-feature support implemented |
 | Package version | `version` | Implemented as a crate constant |
 
 ## Core dependency direction
@@ -32,16 +69,26 @@ The intended dependency direction is:
 tokenizer -> parser -> nodes
                  |
                  v
-          AST utilities -> generator
+          AST utilities/walker -> generator
                  |
                  +-> converter
-                 +-> validator <- compatibility_tables
+                 +-> validator <- compatibility tables
+                                      ^
+                                      └── PlatformRegistry
 ```
 
 `parser` constructs typed AST values. `generator` serializes the same values.
 Converters should transform AST values instead of embedding another parser.
 Validators consume AST values plus compatibility data. Lower-level utility
 modules must not depend on a higher-level parser or converter.
+
+`PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
+It has no process-global mutable registration state. A custom concrete
+platform inherits one registered base and can override independently tagged
+syntax features; custom groups expand to per-platform support rather than a
+Boolean folded across mixed members. Conversion requires a concrete resolved
+platform, while group queries are used to inspect capability sets. Undefined
+support fails closed at validation/conversion boundaries.
 
 Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
 `rt-multi-thread`, and `sync` backs the implemented default-enabled pipeline;
@@ -102,8 +149,9 @@ Base and wiki prose must pass the same source-license admission before retention
 ## Implemented core contracts
 
 1. **AST and location model.** Define borrowed versus owned text, enum shapes,
-   raw-preservation policy, and half-open byte spans. Cover empty, invalid,
-   comment, cosmetic, network, and filter-list nodes.
+   `NodeType`/`ValueKind`/list discriminants, raw-preservation policy, and
+   half-open byte spans. Cover empty, invalid, intentionally raw, comment,
+   cosmetic, network, and filter-list nodes.
 2. **Strict and tolerant parsing.** Define when malformed input returns a typed
    invalid node and when it is rejected as an error. Define callback or result
    behavior without requiring heap allocation on every parse.

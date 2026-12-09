@@ -5,6 +5,8 @@ converting, and validating adblock filter rules through a shared abstract
 syntax tree. The Rust API is intended to cover the responsibilities of the
 TypeScript AGTree package in
 [`tsurlfilter/packages/agtree`](https://github.com/AdguardTeam/tsurlfilter/tree/master/packages/agtree).
+The public entry points follow the AGTree v5 conceptual surface while using
+idiomatic Rust ownership, typed results, and explicit dependency injection.
 
 ## Status
 
@@ -24,43 +26,116 @@ concrete AdGuard, uBlock Origin, or Adblock Plus target. The default
 General structured selector conversion is still intentionally limited. The
 project is not published to crates.io.
 
+## Public API quick start
+
+```rust
+use adblock_ast::{FilterListPipeline, RuleGenerator, RuleParserPipeline};
+
+let mut parser = RuleParserPipeline::default();
+let rule = parser.parse("||example.org^$script")?;
+assert_eq!(
+    RuleGenerator::generate(&rule)?,
+    "||example.org^$script"
+);
+
+let list = FilterListPipeline::default()
+    .parse("! Example\n||example.org^\n##.ad")?;
+assert_eq!(list.children.len(), 3);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`RuleParserPipeline` is the strict single-rule convenience parser.
+`FilterListPipeline` mirrors AGTree v5's tolerant filter-list behavior by
+retaining invalid lines as `InvalidRule` values unless strict mode is selected
+explicitly. `ignore_cosmetic` and `ignore_network` retain classified rules as
+`Rule::Raw` without building their semantic children.
+
+The crate root deliberately re-exports the stable v5-style vocabulary and
+entry-point types. Responsibility modules such as `parser`, `generator`,
+`converter`, `validator`, `compatibility_tables`, and `walker` remain
+importable for focused use. `parser::StructuralRuleParser` and
+`parser::RuleClassifier` provide the lower-level composition surface without
+exposing tokenizer buffer layouts.
+
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
 targets may be added after behavior exists to test.
 
 ## Implemented AST contract
 
-`adblock_ast::nodes` provides owned, thread-safe rule, comment, network, host,
-filter-list, domain, modifier, selector, and scriptlet values. Comment values
-retain metadata, source locations, and lexical state without a JSON dependency.
-Scriptlet, comment, and selector values retain decoded semantic text, optional
-raw spelling, and byte spans as applicable; absent scriptlet parameters remain
-distinct from quoted empty strings.
-`adblock_ast::parser::ParserOptions` defines strict/tolerant, raw, location,
-comment omission, and syntax controls, while `adblock_ast::errors` provides
-span-aware parse, generation, conversion, and validation diagnostics.
+The AST is owned and thread-safe. `NodeType`, `RuleCategory`, `ValueKind`,
+`ListNodeType`, `ListItemNodeType`, and `SyntaxFlags` expose stable semantic
+discriminants. `FilterList::children` is the uniform traversal root, and
+`AstNode` provides typed node, source-span, raw-text, and child access.
+Recognized rules skipped with `ignore_cosmetic` or `ignore_network` use
+`RawRule`; tolerant syntax failures remain distinct `InvalidRule` values.
+Comment, scriptlet, and selector values retain decoded semantic text, optional
+raw spelling, and UTF-8 byte spans as applicable; absent scriptlet parameters
+remain distinct from quoted empty strings.
+
+`ParseOptions` and `ParserCapacity` define strict/tolerant, raw, location,
+syntax, ignore, reset, and bounded-capacity controls. Public errors provide
+span-aware parse, generation, conversion, validation, platform, and capacity
+diagnostics.
 
 ## Compatibility metadata
 
-`adblock_ast::compatibility_tables` exposes generated, exact-name modifier,
-redirect, and scriptlet queries for concrete or grouped platform masks.
-Lookups distinguish logical-row aliases from platform-variant existence and
-include copied source paths, commits, blob hashes, licenses, and independently
-authored scriptlet argument/trust provenance. Normal runtime use does not read
-reference files or the network.
+`adblock_ast::compatibility_tables` exposes generated exact-name modifier,
+redirect, and scriptlet tables through `has`, `get`, `supports`, `query`, and
+`query_all`. `Platform` replaces direct bit-mask use in the public model, while
+an explicitly injected `PlatformRegistry` resolves built-in and custom
+platforms/groups.
+
+```rust
+use std::sync::Arc;
+use adblock_ast::compatibility_tables::SpecificPlatform;
+use adblock_ast::{
+    FeatureSupport, Platform, PlatformDefinition, PlatformRegistry, SyntaxFeature,
+};
+
+let registry = Arc::new(
+    PlatformRegistry::builder()
+        .with_platform(
+            PlatformDefinition::new(
+                "managed_chrome",
+                SpecificPlatform::AdgExtChrome,
+            )
+            .with_override(
+                SyntaxFeature::network_modifier("popup"),
+                FeatureSupport::Unsupported,
+            ),
+        )
+        .build()?,
+);
+assert_eq!(
+    registry.concrete_support(
+        Platform::custom("managed_chrome"),
+        SyntaxFeature::network_modifier("popup"),
+    )?,
+    FeatureSupport::Unsupported,
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Registry construction validates names, inheritance cycles, group cycles,
+duplicates, and conflicting overrides. Support is categorized independently
+for rule families, network modifiers, cosmetic modifiers, scriptlets,
+redirects, selector/JSONPath dialects, and trust-gated syntax. Unknown support
+is a typed query error and never falls through as supported. Generated rows
+retain source provenance; normal runtime use does not read reference files or
+the network.
 
 ## Validation
 
 ```rust
+use adblock_ast::{
+    RuleParserPipeline, RuleValidator, ValidationOptions,
+};
 use adblock_ast::compatibility_tables::SpecificPlatform;
-use adblock_ast::parser::{ParserOptions, parse_rule};
-use adblock_ast::validator::{ValidationOptions, validate_rule};
 
-let rule = parse_rule(
-    "||example.org^$domain=example.org",
-    &ParserOptions::default(),
-)?;
-let result = validate_rule(
+let rule = RuleParserPipeline::default()
+    .parse("||example.org^$domain=example.org")?;
+let result = RuleValidator::validate(
     &rule,
     &ValidationOptions::new(SpecificPlatform::AdgExtChrome),
 );
@@ -79,32 +154,29 @@ exception marker and domains; it is not inferred from raw rule text.
 ## Conversion
 
 ```rust
-use adblock_ast::compatibility_tables::SpecificPlatform;
-use adblock_ast::converter::{ConversionOptions, convert_rule};
-use adblock_ast::generator::generate_rule;
-use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::{
+    RuleConverter, RuleGenerator, RuleParserPipeline,
+};
 
-let rule = parse_rule(
+let rule = RuleParserPipeline::default().parse(
     "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
-    &ParserOptions::default(),
 )?;
-let converted = convert_rule(
-    &rule,
-    &ConversionOptions::new(SpecificPlatform::UboExtChrome),
-)?;
+let converted = RuleConverter::convert_to_ubo(&rule)?;
 assert_eq!(
-    generate_rule(&converted.rules[0])?,
+    RuleGenerator::generate(&converted.result[0])?,
     "example.org##+js(set-constant.js, ads, [])"
 );
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-`convert_rule` and `convert_filter_list` are transactional, deterministic,
-read-only AST operations with no parser round trip or runtime I/O. Compatible
-one-to-many results (notably Adblock Plus multi-call snippets) expand in
-source order. Unchanged values are exact owned clones; changed rule-level raw
-text and source spans are cleared while retained line endings remain intact.
-Compatibility tables drive modifier, redirect, and scriptlet target names.
+`RuleConverter` and `FilterListConverter` expose transactional, deterministic,
+read-only AST operations. `RawRuleConverter` and `RawFilterListConverter`
+compose parse/convert/generate for text callers. `ConversionResult` always
+contains output plus an explicit `converted` flag. Compatible one-to-many
+results (notably Adblock Plus multi-call snippets) expand in source order.
+Unchanged values are exact owned clones; changed rule-level raw text and source
+spans are cleared while retained line endings remain intact. Use
+`ConversionOptions::for_platform` to pass an explicit custom registry.
 
 ## Bounded async pipeline
 
@@ -165,14 +237,12 @@ parser or generator behavior.
 ## Scriptlet parsing and generation
 
 ```rust
-use adblock_ast::generator::generate_rule;
-use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::{RuleGenerator, RuleParserPipeline};
 
-let rule = parse_rule(
+let rule = RuleParserPipeline::default().parse(
     "example.org#%#//scriptlet('set-constant', 'ads', 'false')",
-    &ParserOptions::default(),
 )?;
-let text = generate_rule(&rule)?;
+let text = RuleGenerator::generate(&rule)?;
 assert_eq!(text, "example.org#%#//scriptlet('set-constant', 'ads', 'false')");
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
@@ -183,30 +253,28 @@ half-open UTF-8 byte spans, optional raw text, and CRLF/LF/CR boundaries.
 ## Cosmetic parsing and generation
 
 ```rust
-use adblock_ast::generator::generate_rule;
-use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::{RuleGenerator, RuleParserPipeline};
 
-let rule = parse_rule(
+let rule = RuleParserPipeline::default().parse(
     "example.org#$#@media screen {.ad { color: red }}",
-    &ParserOptions::default(),
 )?;
 assert_eq!(
-    generate_rule(&rule)?,
+    RuleGenerator::generate(&rule)?,
     "example.org#$#@media screen { .ad { color: red } }"
 );
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
-`parse_cosmetic_rule` and `parse_rule` recognize all implemented cosmetic
-separators, including common and extended element hiding, AdGuard/uBlock
-Origin/Adblock Plus CSS, scriptlets, raw JavaScript, and raw HTML filtering.
-Comments are recognized first and cosmetic syntax is recognized before network
-rules. The direct parser always reports typed strict errors; tolerant rule and
-filter-list parsing retain invalid input.
+The rule parser recognizes all implemented cosmetic separators, including
+common and extended element hiding, AdGuard/uBlock Origin/Adblock Plus CSS,
+scriptlets, raw JavaScript, and raw HTML filtering. Comments are recognized
+first and cosmetic syntax is recognized before network rules. The direct
+single-rule pipeline reports typed strict errors; `FilterListPipeline` is
+tolerant by default and retains invalid input.
 
 Element selectors and JavaScript bodies remain semantic `Value<String>` text.
 HTML filtering also retains its selector text by default, but setting
-`ParserOptions::parse_html_filtering_bodies` creates a source-aware
+`ParseOptions::parse_html_filtering_bodies` creates a source-aware
 `SelectorList` containing compounds, combinators, attributes, and pseudo-class
 arguments. The structured tree is authoritative for generation when present;
 otherwise the retained raw/default selector is used. AdGuard CSS keeps media,
@@ -216,22 +284,20 @@ while uBlock action pseudos are normalized without parsing a full selector AST.
 ## Comment parsing and generation
 
 ```rust
-use adblock_ast::generator::generate_rule;
-use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::{RuleGenerator, RuleParserPipeline};
 
-let rule = parse_rule(
+let rule = RuleParserPipeline::default().parse(
     "[AdGuard 4.0; uBlock Origin 1.55]",
-    &ParserOptions::default(),
 )?;
 assert_eq!(
-    generate_rule(&rule)?,
+    RuleGenerator::generate(&rule)?,
     "[AdGuard 4.0; uBlock Origin 1.55]"
 );
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Comments are recognized before scriptlet syntax. The direct
-`parse_comment_rule` entry point is always strict; `parse_rule` can retain
+The direct comment parser is always strict; `FilterListPipeline` can retain
 malformed comments as invalid rules in tolerant mode. Supported comment
 generation is canonical and does not reuse stale raw parameter spelling.
 AGLint configuration values are represented semantically for a dependency-free
@@ -243,15 +309,13 @@ errors rather than interpreted.
 ## Network and hosts parsing and generation
 
 ```rust
-use adblock_ast::generator::generate_rule;
-use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::{RuleGenerator, RuleParserPipeline};
 
-let rule = parse_rule(
+let rule = RuleParserPipeline::default().parse(
     "@@||example.org^$important,domain=example.org",
-    &ParserOptions::default(),
 )?;
 assert_eq!(
-    generate_rule(&rule)?,
+    RuleGenerator::generate(&rule)?,
     "@@||example.org^$important,domain=example.org"
 );
 # Ok::<(), Box<dyn std::error::Error>>(())
@@ -259,10 +323,39 @@ assert_eq!(
 
 `parse_network_rule` and `parse_host_rule` are strict direct entry points.
 Rule-level parsing recognizes comments and scriptlets first, then basic network
-rules; setting `ParserOptions::parse_host_rules` additionally recognizes hosts
+rules; setting `ParseOptions::parse_host_rules` additionally recognizes hosts
 syntax before falling back to a basic network rule. Network generation emits
 canonical comma-separated modifiers. Domain-only hosts rules carry an implicit
 `0.0.0.0` address and therefore generate in full hosts-file form.
+
+## AST traversal
+
+`walker` provides borrow-safe depth-first traversal over the public AST without
+requiring mutation or reparsing:
+
+```rust
+use adblock_ast::{NodeType, WalkAction, WalkOptions, RuleParserPipeline, walk};
+
+let rule = RuleParserPipeline::default().parse(
+    "||example.org^$script",
+)?;
+let mut options = WalkOptions::new(Vec::<NodeType>::new())
+    .with_filter([NodeType::NetworkRule, NodeType::Modifier])
+    .with_enter(|node, _parent, seen| {
+        seen.push(node.node_type());
+        WalkAction::Continue
+    });
+walk(&rule, &mut options);
+assert_eq!(
+    options.into_context(),
+    [NodeType::NetworkRule, NodeType::Modifier],
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`WalkOptions` also supports reverse traversal, enter/leave callbacks,
+caller-owned context, and `Skip`/`Stop`. `find`, `find_last`, and `find_all`
+return borrowed `AstNode` views in deterministic document order.
 
 ## Requirements
 
@@ -306,6 +399,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
 | `src/pipeline.rs` | Implemented bounded Tokio async stream processing behind `tokio-pipeline`. |
 | `src/validator.rs` | Implemented read-only compatibility and conservative JSONPath validation. |
 | `src/compatibility_tables/` | Implemented generated data-backed syntax and product support queries. |
+| `src/walker.rs` | Implemented read-only AST walk and search API. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |
 | `tests/` | Public API and behavior regression tests. |
 | `docs/architecture.md` | The TypeScript-to-Rust responsibility map and implementation order. |
