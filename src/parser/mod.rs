@@ -1,4 +1,8 @@
-//! Parsing of adblock rules and filter lists into AST values.
+//! Parser configuration and future parsing entry points.
 //!
-//! Parser implementations will be added after the node model and tokenizer
-//! contracts are defined.
+//! This phase defines and exports only parser options. No placeholder parser
+//! API or parsing behavior is exposed yet.
+
+mod options;
+
+pub use options::{ParseErrorHandler, ParseMode, ParserOptions};

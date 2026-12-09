@@ -1,4 +1,946 @@
-//! AST node definitions shared by parsing and generation.
+//! Owned, thread-safe AST contracts for adblock rules.
 //!
-//! Node types will be introduced incrementally from the documented behavior
-//! and compatibility requirements.
+//! The values in this module model parsed state only. Parsing and generation
+//! behavior is implemented separately and is not yet provided by this crate.
+
+use std::fmt;
+
+use crate::errors::{ParseError, SourceSpanError};
+
+/// A half-open UTF-8 byte range in source text.
+///
+/// The range may be empty, but its start byte may not be after its end byte.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SourceSpan {
+    start: usize,
+    end: usize,
+}
+
+impl SourceSpan {
+    /// Validates and creates a source span from half-open byte offsets.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SourceSpanError`] when `start` is greater than `end`.
+    pub const fn new(start: usize, end: usize) -> Result<Self, SourceSpanError> {
+        if start > end {
+            Err(SourceSpanError::new(start, end))
+        } else {
+            Ok(Self { start, end })
+        }
+    }
+
+    /// Returns the inclusive start byte offset.
+    #[must_use]
+    pub const fn start(self) -> usize {
+        self.start
+    }
+
+    /// Returns the exclusive end byte offset.
+    #[must_use]
+    pub const fn end(self) -> usize {
+        self.end
+    }
+
+    /// Returns the length of this range in UTF-8 bytes.
+    #[must_use]
+    pub const fn len(self) -> usize {
+        self.end - self.start
+    }
+
+    /// Returns whether the range has zero length.
+    #[must_use]
+    pub const fn is_empty(self) -> bool {
+        self.start == self.end
+    }
+}
+
+/// A line ending attached to an otherwise line-less raw rule.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum NewLine {
+    /// Carriage return followed by line feed (`"\r\n"`).
+    CrLf,
+    /// Line feed (`"\n"`).
+    Lf,
+    /// Carriage return (`"\r"`).
+    Cr,
+}
+
+impl NewLine {
+    /// Returns the exact lexical spelling of this line ending.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::CrLf => "\r\n",
+            Self::Lf => "\n",
+            Self::Cr => "\r",
+        }
+    }
+}
+
+/// Exact raw text and optional line ending for one source rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawRule {
+    /// The rule text, excluding its optional line ending.
+    pub text: String,
+    /// The line ending that followed `text`, if one was present.
+    pub newline: Option<NewLine>,
+}
+
+impl RawRule {
+    /// Creates raw rule text without a line ending.
+    #[must_use]
+    pub fn new(text: impl Into<String>) -> Self {
+        Self {
+            text: text.into(),
+            newline: None,
+        }
+    }
+
+    /// Adds an exact line ending to this raw rule.
+    #[must_use]
+    pub const fn with_newline(mut self, newline: NewLine) -> Self {
+        self.newline = Some(newline);
+        self
+    }
+}
+
+/// Adblock syntaxes recognized by AGTree's semantic contract.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum AdblockSyntax {
+    /// Syntax shared by supported products.
+    Common,
+    /// AdGuard-specific syntax.
+    AdGuard,
+    /// uBlock Origin-specific syntax.
+    UBlockOrigin,
+    /// Adblock Plus-specific syntax.
+    AdblockPlus,
+}
+
+impl AdblockSyntax {
+    /// Returns the exact semantic string used by the TypeScript contract.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Common => "Common",
+            Self::AdGuard => "AdGuard",
+            Self::UBlockOrigin => "UblockOrigin",
+            Self::AdblockPlus => "AdblockPlus",
+        }
+    }
+
+    /// Returns the product associated with a product-specific syntax.
+    #[must_use]
+    pub const fn product(self) -> Option<AdblockProduct> {
+        match self {
+            Self::Common => None,
+            Self::AdGuard => Some(AdblockProduct::AdGuard),
+            Self::UBlockOrigin => Some(AdblockProduct::UBlockOrigin),
+            Self::AdblockPlus => Some(AdblockProduct::AdblockPlus),
+        }
+    }
+}
+
+impl fmt::Display for AdblockSyntax {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+/// The semantic category of a parsed rule.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RuleCategory {
+    /// A blank or whitespace-only line.
+    Empty,
+    /// Input retained as an invalid rule in tolerant mode.
+    Invalid,
+    /// A cosmetic filtering rule.
+    Cosmetic,
+    /// A network filtering rule.
+    Network,
+    /// A comment.
+    Comment,
+}
+
+impl RuleCategory {
+    /// Returns the exact semantic string used by the TypeScript contract.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Empty => "Empty",
+            Self::Invalid => "Invalid",
+            Self::Cosmetic => "Cosmetic",
+            Self::Network => "Network",
+            Self::Comment => "Comment",
+        }
+    }
+}
+
+/// A supported adblock product with product-specific syntax.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum AdblockProduct {
+    /// AdGuard.
+    AdGuard,
+    /// uBlock Origin.
+    UBlockOrigin,
+    /// Adblock Plus.
+    AdblockPlus,
+}
+
+impl AdblockProduct {
+    /// Returns the exact semantic string used by the TypeScript contract.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::AdGuard => "AdGuard",
+            Self::UBlockOrigin => "UblockOrigin",
+            Self::AdblockPlus => "AdblockPlus",
+        }
+    }
+}
+
+impl fmt::Display for AdblockProduct {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+impl fmt::Display for RuleCategory {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+/// Metadata shared by concrete rule nodes.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RuleMetadata {
+    /// The syntax used to interpret this rule.
+    pub syntax: AdblockSyntax,
+    /// The complete source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// Exact source text, when raw preservation was requested.
+    pub raw: Option<RawRule>,
+}
+
+impl RuleMetadata {
+    /// Creates metadata without an optional source location or raw lexeme.
+    #[must_use]
+    pub const fn new(syntax: AdblockSyntax) -> Self {
+        Self {
+            syntax,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds a complete source span.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds exact raw source text.
+    #[must_use]
+    pub fn with_raw(mut self, raw: RawRule) -> Self {
+        self.raw = Some(raw);
+        self
+    }
+}
+
+/// A semantic AST value together with optional exact lexical information.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Value<T = String> {
+    /// The decoded or otherwise semantic value.
+    pub value: T,
+    /// The exact source lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+    /// The value's source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+}
+
+impl<T> Value<T> {
+    /// Creates a semantic value without source information.
+    #[must_use]
+    pub fn new(value: impl Into<T>) -> Self {
+        Self {
+            value: value.into(),
+            raw: None,
+            span: None,
+        }
+    }
+
+    /// Adds an exact raw lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+
+    /// Adds the source range of this value.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+}
+
+impl<T: Default> Default for Value<T> {
+    fn default() -> Self {
+        Self {
+            value: T::default(),
+            raw: None,
+            span: None,
+        }
+    }
+}
+
+/// The lexical quoting used for a scriptlet argument.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum QuoteKind {
+    /// The argument had no surrounding quotes.
+    Unquoted,
+    /// The argument was surrounded by single quotes.
+    Single,
+    /// The argument was surrounded by double quotes.
+    Double,
+    /// The argument was surrounded by backticks.
+    Backtick,
+}
+
+impl QuoteKind {
+    /// Returns the exact semantic string used by the TypeScript contract.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Unquoted => "none",
+            Self::Single => "single",
+            Self::Double => "double",
+            Self::Backtick => "backtick",
+        }
+    }
+}
+
+/// One scriptlet parameter value and its exact lexical state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScriptletArgument {
+    /// The decoded semantic parameter value.
+    pub value: String,
+    /// The exact parameter lexeme, including quotes when present.
+    pub raw: Option<String>,
+    /// The lexical quote form used by the parameter.
+    pub quote: QuoteKind,
+    /// The parameter's source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+}
+
+impl ScriptletArgument {
+    /// Creates an argument with no optional lexical information.
+    #[must_use]
+    pub fn new(value: impl Into<String>, quote: QuoteKind) -> Self {
+        Self {
+            value: value.into(),
+            raw: None,
+            quote,
+            span: None,
+        }
+    }
+
+    /// Adds an exact parameter lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+
+    /// Adds the source range of this parameter.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+}
+
+/// One lexical position in a scriptlet parameter list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Parameter {
+    /// An absent parameter slot.
+    Empty {
+        /// The source range of the absent slot.
+        span: Option<SourceSpan>,
+        /// Whether this empty slot follows a trailing list separator.
+        trailing_separator: bool,
+    },
+    /// A present parameter, including a quoted empty string.
+    Value(ScriptletArgument),
+}
+
+impl Parameter {
+    /// Creates an absent parameter slot.
+    #[must_use]
+    pub const fn empty(span: Option<SourceSpan>, trailing_separator: bool) -> Self {
+        Self::Empty {
+            span,
+            trailing_separator,
+        }
+    }
+}
+
+/// The ordered children and lexical state of a scriptlet parameter list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ParameterList {
+    /// Ordered present values and absent slots.
+    pub children: Vec<Parameter>,
+    /// The complete parenthesized list range, when available.
+    pub span: Option<SourceSpan>,
+    /// The exact parameter-list lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl ParameterList {
+    /// Creates a parameter list from its ordered children.
+    #[must_use]
+    pub const fn new(children: Vec<Parameter>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds the complete list source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds an exact list lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// A cosmetic-filter domain, optionally preceded by a negation marker.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Domain {
+    /// The semantic domain text and its optional lexical state.
+    pub value: Value<String>,
+    /// Whether this is an exception domain.
+    pub exception: bool,
+}
+
+impl Domain {
+    /// Creates a normal, non-exception domain.
+    #[must_use]
+    pub fn new(value: impl Into<String>) -> Self {
+        Self {
+            value: Value::new(value.into()),
+            exception: false,
+        }
+    }
+
+    /// Sets whether this is an exception domain.
+    #[must_use]
+    pub const fn with_exception(mut self, exception: bool) -> Self {
+        self.exception = exception;
+        self
+    }
+}
+
+/// The separator lexically used between domains.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub enum DomainListSeparator {
+    /// A comma separator.
+    #[default]
+    Comma,
+    /// A pipe separator.
+    Pipe,
+}
+
+impl DomainListSeparator {
+    /// Returns the separator's exact spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Comma => ",",
+            Self::Pipe => "|",
+        }
+    }
+}
+
+/// A homogeneous, ordered list of cosmetic-filter domains.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct DomainList {
+    /// Ordered domain entries.
+    pub children: Vec<Domain>,
+    /// The separator used throughout the list.
+    pub separator: DomainListSeparator,
+    /// The complete list source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact list lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl DomainList {
+    /// Creates a domain list with the selected separator.
+    #[must_use]
+    pub const fn new(separator: DomainListSeparator, children: Vec<Domain>) -> Self {
+        Self {
+            children,
+            separator,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds the complete list source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds an exact list lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// One named rule modifier and its optional value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Modifier {
+    /// The modifier name.
+    pub name: Value<String>,
+    /// The optional modifier value.
+    pub value: Option<Value<String>>,
+    /// Whether this modifier is an exception modifier.
+    pub exception: bool,
+    /// The complete modifier source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact modifier lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl Modifier {
+    /// Creates a valueless modifier.
+    #[must_use]
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: Value::new(name.into()),
+            value: None,
+            exception: false,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds a semantic modifier value.
+    #[must_use]
+    pub fn with_value(mut self, value: impl Into<String>) -> Self {
+        self.value = Some(Value::new(value.into()));
+        self
+    }
+
+    /// Sets whether this is an exception modifier.
+    #[must_use]
+    pub const fn with_exception(mut self, exception: bool) -> Self {
+        self.exception = exception;
+        self
+    }
+
+    /// Adds the complete modifier source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds an exact modifier lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// An ordered list of rule modifiers.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ModifierList {
+    /// Ordered modifier entries.
+    pub children: Vec<Modifier>,
+    /// The complete modifier-list source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact modifier-list lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl ModifierList {
+    /// Creates a modifier list from ordered entries.
+    #[must_use]
+    pub const fn new(children: Vec<Modifier>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds the complete modifier-list source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds an exact modifier-list lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// Semantic cosmetic-rule separator spellings.
+///
+/// AdGuard CSS injection and Adblock Plus snippets intentionally have
+/// distinct variants even though both are spelled `#$#`.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CosmeticRuleSeparator {
+    /// Common element-hiding separator (`##`).
+    ElementHiding,
+    /// Common element-hiding exception separator (`#@#`).
+    ElementHidingException,
+    /// Extended CSS element-hiding separator (`#?#`).
+    ExtendedCssElementHiding,
+    /// Extended CSS element-hiding exception separator (`#@?#`).
+    ExtendedCssElementHidingException,
+    /// AdGuard extended CSS element-hiding separator (`#$?#`).
+    AdGuardExtendedCssInjection,
+    /// AdGuard extended CSS element-hiding exception separator (`#@$?#`).
+    AdGuardExtendedCssInjectionException,
+    /// AdGuard CSS injection separator (`#$#`).
+    AdGuardCssInjection,
+    /// AdGuard CSS injection exception separator (`#@$#`).
+    AdGuardCssInjectionException,
+    /// AdGuard scriptlet injection separator (`#%#`).
+    AdGuardScriptletInjection,
+    /// AdGuard scriptlet injection exception separator (`#@%#`).
+    AdGuardScriptletInjectionException,
+    /// Adblock Plus snippet separator (`#$#`).
+    AdblockPlusSnippet,
+    /// Adblock Plus snippet exception separator (`#@$#`).
+    AdblockPlusSnippetException,
+    /// HTML filtering separator (`$$`).
+    HtmlFiltering,
+    /// HTML filtering exception separator (`$@$`).
+    HtmlFilteringException,
+}
+
+#[allow(non_upper_case_globals)]
+impl CosmeticRuleSeparator {
+    /// Concise alias for extended CSS element hiding.
+    pub const ExtendedCss: Self = Self::ExtendedCssElementHiding;
+    /// Concise alias for extended CSS exceptions.
+    pub const ExtendedCssException: Self = Self::ExtendedCssElementHidingException;
+    /// Concise alias for AdGuard CSS injection.
+    pub const CssInjection: Self = Self::AdGuardCssInjection;
+    /// Concise alias for AdGuard CSS injection exceptions.
+    pub const CssInjectionException: Self = Self::AdGuardCssInjectionException;
+    /// Concise alias for AdGuard scriptlet injection.
+    pub const ScriptletInjection: Self = Self::AdGuardScriptletInjection;
+    /// Concise alias for AdGuard scriptlet exceptions.
+    pub const ScriptletInjectionException: Self = Self::AdGuardScriptletInjectionException;
+    /// Abbreviation alias for Adblock Plus snippets.
+    pub const AbpSnippet: Self = Self::AdblockPlusSnippet;
+    /// Abbreviation alias for Adblock Plus snippet exceptions.
+    pub const AbpSnippetException: Self = Self::AdblockPlusSnippetException;
+    /// Concise alias for extended CSS injection.
+    pub const ExtendedCssInjection: Self = Self::AdGuardExtendedCssInjection;
+    /// Concise alias for extended CSS injection exceptions.
+    pub const ExtendedCssInjectionException: Self = Self::AdGuardExtendedCssInjectionException;
+
+    /// Returns this separator's exact lexical spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ElementHiding => "##",
+            Self::ElementHidingException => "#@#",
+            Self::ExtendedCssElementHiding => "#?#",
+            Self::ExtendedCssElementHidingException => "#@?#",
+            Self::AdGuardExtendedCssInjection => "#$?#",
+            Self::AdGuardExtendedCssInjectionException => "#@$?#",
+            Self::AdGuardCssInjection | Self::AdblockPlusSnippet => "#$#",
+            Self::AdGuardCssInjectionException | Self::AdblockPlusSnippetException => "#@$#",
+            Self::AdGuardScriptletInjection => "#%#",
+            Self::AdGuardScriptletInjectionException => "#@%#",
+            Self::HtmlFiltering => "$$",
+            Self::HtmlFilteringException => "$@$",
+        }
+    }
+}
+
+/// Ordered scriptlet calls making up a scriptlet rule body.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScriptletInjectionRuleBody {
+    /// Ordered scriptlet calls; the first parameter of each call is its name.
+    pub children: Vec<ParameterList>,
+    /// The complete body source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact scriptlet-body lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl ScriptletInjectionRuleBody {
+    /// Creates a scriptlet body.
+    #[must_use]
+    pub const fn new(children: Vec<ParameterList>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Returns the ordered scriptlet calls.
+    #[must_use]
+    pub fn calls(&self) -> &[ParameterList] {
+        &self.children
+    }
+
+    /// Returns the first scriptlet name, if the body has a first call and name.
+    #[must_use]
+    pub fn first_name(&self) -> Option<&ScriptletArgument> {
+        self.children
+            .first()
+            .and_then(|call| call.children.first())
+            .and_then(|parameter| match parameter {
+                Parameter::Value(argument) => Some(argument),
+                Parameter::Empty { .. } => None,
+            })
+    }
+
+    /// Adds the complete body source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds an exact body lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// A cosmetic scriptlet-injection rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ScriptletInjectionRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// Rule modifiers, when present.
+    pub modifiers: Option<ModifierList>,
+    /// Cosmetic domains; an empty list means no domain restriction.
+    pub domains: DomainList,
+    /// The semantic and exact cosmetic-rule separator.
+    pub separator: Value<CosmeticRuleSeparator>,
+    /// Whether this is an exception rule.
+    pub exception: bool,
+    /// The scriptlet invocation body.
+    pub body: ScriptletInjectionRuleBody,
+}
+
+/// The currently implemented cosmetic-rule AST variants.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CosmeticRule {
+    /// A scriptlet-injection cosmetic rule.
+    Scriptlet(ScriptletInjectionRule),
+}
+
+impl CosmeticRule {
+    /// Returns this cosmetic rule's shared metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        match self {
+            Self::Scriptlet(rule) => &rule.metadata,
+        }
+    }
+
+    /// Returns the scriptlet rule when this value is a scriptlet rule.
+    #[must_use]
+    pub const fn as_scriptlet(&self) -> Option<&ScriptletInjectionRule> {
+        match self {
+            Self::Scriptlet(rule) => Some(rule),
+        }
+    }
+}
+
+/// An empty rule line.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct EmptyRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+}
+
+impl EmptyRule {
+    /// Creates an empty rule with shared metadata.
+    #[must_use]
+    pub const fn new(metadata: RuleMetadata) -> Self {
+        Self { metadata }
+    }
+}
+
+/// An invalid rule retained by tolerant parsing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct InvalidRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The original invalid rule text, owned by this node.
+    pub text: String,
+    /// An owned copy of the typed parse error that rejected the rule.
+    pub error: ParseError,
+}
+
+impl InvalidRule {
+    /// Creates an invalid rule with an owned parse error.
+    #[must_use]
+    pub fn new(metadata: RuleMetadata, text: impl Into<String>, error: ParseError) -> Self {
+        Self {
+            metadata,
+            text: text.into(),
+            error,
+        }
+    }
+}
+
+/// A parsed rule.
+///
+/// Network and comment variants are deliberately absent until their
+/// corresponding AST contracts and implementations exist.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(clippy::large_enum_variant)]
+#[non_exhaustive]
+pub enum Rule {
+    /// An empty rule line.
+    Empty(EmptyRule),
+    /// An invalid rule retained by tolerant parsing.
+    Invalid(InvalidRule),
+    /// A cosmetic filtering rule.
+    Cosmetic(CosmeticRule),
+}
+
+impl Rule {
+    /// Returns this rule's syntax.
+    #[must_use]
+    pub const fn syntax(&self) -> AdblockSyntax {
+        self.metadata().syntax
+    }
+
+    /// Returns this rule's semantic category.
+    #[must_use]
+    pub const fn category(&self) -> RuleCategory {
+        match self {
+            Self::Empty(_) => RuleCategory::Empty,
+            Self::Invalid(_) => RuleCategory::Invalid,
+            Self::Cosmetic(_) => RuleCategory::Cosmetic,
+        }
+    }
+
+    /// Returns the complete source range when retained.
+    #[must_use]
+    pub const fn span(&self) -> Option<SourceSpan> {
+        self.metadata().span
+    }
+
+    /// Returns exact source text when retained.
+    #[must_use]
+    pub const fn raw_rule(&self) -> Option<&RawRule> {
+        self.metadata().raw.as_ref()
+    }
+
+    /// Returns the rule's shared metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        match self {
+            Self::Empty(rule) => &rule.metadata,
+            Self::Invalid(rule) => &rule.metadata,
+            Self::Cosmetic(rule) => rule.metadata(),
+        }
+    }
+
+    /// Returns an empty rule for convenient type-specific inspection.
+    #[must_use]
+    pub const fn as_empty(&self) -> Option<&EmptyRule> {
+        match self {
+            Self::Empty(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns an invalid rule for convenient type-specific inspection.
+    #[must_use]
+    pub const fn as_invalid(&self) -> Option<&InvalidRule> {
+        match self {
+            Self::Invalid(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns a cosmetic rule for convenient type-specific inspection.
+    #[must_use]
+    pub const fn as_cosmetic(&self) -> Option<&CosmeticRule> {
+        match self {
+            Self::Cosmetic(rule) => Some(rule),
+            _ => None,
+        }
+    }
+}
+
+/// An owned filter list represented by its ordered rules.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FilterList {
+    /// Ordered rules in the filter list.
+    pub rules: Vec<Rule>,
+    /// The complete filter-list source range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact complete filter-list text, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl FilterList {
+    /// Creates an owned filter list from ordered rules.
+    #[must_use]
+    pub const fn new(rules: Vec<Rule>) -> Self {
+        Self {
+            rules,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds the complete filter-list source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds exact complete filter-list text.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}

@@ -8,13 +8,25 @@ TypeScript AGTree package in
 
 ## Status
 
-This repository is currently a buildable scaffold. It exposes the planned
-module boundaries, but it does not yet parse, generate, convert, or validate
-adblock rules. The project is not published to crates.io.
+This repository is currently a buildable scaffold. It now exposes owned AST,
+typed error, and parser-option contracts through the public module layout, but
+it does not yet parse, generate, convert, or validate adblock rules. The
+project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
 targets may be added after behavior exists to test.
+
+## Implemented AST contract
+
+`adblock_ast::nodes` provides owned, thread-safe rule, filter-list, domain,
+modifier, and scriptlet values. Scriptlet arguments retain decoded text,
+optional raw spelling, quote style, and byte spans; absent parameters remain
+distinct from quoted empty strings. `adblock_ast::parser::ParserOptions`
+defines strict/tolerant, raw, location, and syntax controls, while
+`adblock_ast::errors` provides span-aware parse, conversion, and validation
+diagnostics. Parsing and generation entry points are intentionally not exposed
+yet.
 
 ## Requirements
 
@@ -41,8 +53,9 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | Path | Purpose |
 | --- | --- |
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Package metadata, reproducible dependencies, and Rust toolchain policy. |
-| `src/nodes.rs` | Planned shared AST types. |
-| `src/parser/` | Planned rule and filter-list parsers. |
+| `src/nodes.rs` | Owned shared AST contracts. |
+| `src/errors.rs` | Typed source-span, parse, conversion, and validation error contracts. |
+| `src/parser/` | Parser options; rule and filter-list parsing remains unimplemented. |
 | `src/generator/` | Planned AST-to-text generators. |
 | `src/converter/` | Planned syntax conversion APIs. |
 | `src/validator.rs` | Planned compatibility-aware validation. |

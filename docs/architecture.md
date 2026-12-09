@@ -11,16 +11,16 @@ ownership, allocation, or error implementation.
 
 | AGTree responsibility | Rust ownership | Initial scope |
 | --- | --- | --- |
-| AST node definitions | `nodes` | Public module scaffold |
+| AST node definitions | `nodes` | Owned rule/scriptlet contracts implemented |
 | AST mutation and helpers | `ast_utils` | Public module scaffold |
-| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Public module scaffold |
+| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Options implemented; parsing pending |
 | Rule and filter-list generation | `generator` | Public module scaffold |
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
 | Token streams and balancing | `tokenizer` | Public module scaffold |
 | Categorization and shared primitives | `utils` | Public module scaffold |
-| Syntax, conversion, and validation errors | `errors` | Public module scaffold |
+| Syntax, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Package version | `version` | Implemented as a crate constant |
 
 ## Core dependency direction
@@ -97,8 +97,8 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 ## Current non-goals
 
-The scaffold intentionally does not contain AST definitions, parser behavior,
-copied compatibility YAML, conversion rules, or placeholder production APIs.
-It does not promise wire compatibility with TypeScript object serialization.
-Those decisions belong to a future behavior specification and must be reviewed
-with tests.
+The AST and diagnostic contracts are implemented, but the scaffold still does
+not contain parser, generator, conversion, validation, or compatibility-table
+behavior. It does not copy compatibility YAML or promise wire compatibility
+with TypeScript object serialization. Those behaviors are introduced only with
+focused strict/tolerant and round-trip tests.

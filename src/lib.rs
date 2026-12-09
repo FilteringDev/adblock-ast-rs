@@ -1,10 +1,9 @@
 //! Rust AST toolkit for adblock filter lists.
 //!
-//! This repository is currently a scaffold for a Rust implementation of the
-//! responsibilities provided by AGTree. The public module layout is available
-//! so that parsing, generation, conversion, validation, and compatibility
-//! work can be developed independently, but no adblock rule behavior is
-//! implemented yet.
+//! The crate currently provides owned AST, typed error, and parser-option
+//! contracts. Parsing, generation, conversion, and validation behavior has not
+//! yet been implemented; the public module layout reserves those
+//! responsibilities for later phases.
 //!
 //! See [`CONTRIBUTING.md`](https://github.com/FilteringDev/adblock-ast-rs/blob/main/CONTRIBUTING.md)
 //! for development requirements and `docs/architecture.md` for the planned
