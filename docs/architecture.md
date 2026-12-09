@@ -21,6 +21,7 @@ ownership, allocation, or error implementation.
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
+| Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
 | Package version | `version` | Implemented as a crate constant |
 
 ## Core dependency direction
@@ -43,10 +44,29 @@ Validators consume AST values plus compatibility data. Lower-level utility
 modules must not depend on a higher-level parser or converter.
 
 Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
-`rt-multi-thread`, and `sync` is admitted for the future default-enabled
-pipeline; the exact scope and no-default-feature consequences are recorded in
+`rt-multi-thread`, and `sync` backs the implemented default-enabled pipeline;
+the exact scope and no-default-feature consequences are recorded in
 [`dependency-admissions.md`](dependency-admissions.md). No Tokio source or
-lockfile entries are added by that admission alone.
+implementation is loaded by a `--no-default-features` library build.
+
+`pipeline::process_filter_list` incrementally frames CRLF, LF, and CR across
+`AsyncBufRead` buffers, schedules bounded `spawn_blocking` chunks, and retains
+at most the configured outstanding work and one coordinator reservation.
+Completed chunks are reordered by source sequence before coordinator-owned
+writes. One reservation is six times the larger line/chunk limit plus the configured
+diagnostic byte budget, covering pending line, chunk bytes, parsed/conversion
+working space, generated output, and retained diagnostics. Structural token
+and per-reservation rule counts are preflighted before parsing, and output is
+appended under a twice-source-byte cap. `PipelineOptions` checks the aggregate
+budget before I/O and tolerant reports record diagnostics omitted by the
+explicit count/byte limits.
+
+Normal explicit cancellation stops new work and joins started blocking jobs
+before returning. Reader, writer, and job failures also join active jobs.
+Cancellation and writes are cooperative rather than transactional, so a
+reader or writer may have observed partial input/output. Dropping the future
+cannot execute coordinator cleanup; blocking jobs may finish, but no writer
+task is detached.
 
 ## External reference isolation
 
@@ -122,6 +142,7 @@ Base and wiki prose must pass the same source-license admission before retention
    JSONPath crossing. It does not implement arbitrary selector-language
    lowering or async I/O.
 10. Add bounded Tokio stream processing and reference-backed conformance.
+    **The bounded Tokio pipeline is implemented and default-enabled.**
 11. Add property, corpus, differential, fuzz, benchmark, and downstream
    integration tests when their corresponding behavior exists.
 
@@ -152,7 +173,9 @@ hosts/IP/domain validation; compatibility-sensitive modifier interpretation
 remains outside the parser. The converter handles ordinary HTML selector trees
 but deliberately rejects cross-product special selector semantics that have no
 proven transform. The crate still does not contain general selector conversion
-or async pipeline behavior. Generated compatibility metadata is copied
+or unimplemented async stages. The implemented pipeline itself covers bounded
+CPU processing and streaming I/O, but does not provide runtime reference
+conformance. Generated compatibility metadata is copied
 under the admitted AGTree MIT license; the YAML files themselves and reference
 checkout are not packaged. The crate does not promise wire compatibility with
 TypeScript object serialization. New behaviors are introduced only with focused

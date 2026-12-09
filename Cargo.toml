@@ -21,6 +21,18 @@ include = [
 ]
 
 [dependencies]
+tokio = { version = "1.54.1", optional = true, default-features = false, features = [
+    "io-util",
+    "rt-multi-thread",
+    "sync",
+] }
+
+[dev-dependencies]
+tokio = { version = "1.54.1", default-features = false, features = ["macros"] }
+
+[features]
+default = ["tokio-pipeline"]
+tokio-pipeline = ["dep:tokio"]
 
 [lints.rust]
 unsafe_code = "deny"

@@ -17,6 +17,7 @@ request notes. Run development commands from the repository root.
 | `src/parser/` | Rule, filter-list, comment, cosmetic, and network parsers. |
 | `src/generator/` | AST-to-filter-list serialization. |
 | `src/converter/` | Syntax conversion implemented over stable AST values. |
+| `src/pipeline.rs` | Default-enabled, optional-feature-gated bounded Tokio streaming. |
 | `src/validator.rs`, `src/compatibility_tables/` | Compatibility-aware validation and support data. |
 | `src/tokenizer.rs`, `src/utils.rs`, `src/ast_utils.rs` | Shared lexical, general, and AST-specific helpers. |
 | `src/errors.rs`, `src/version.rs` | Public error and version types. |
@@ -55,9 +56,18 @@ cargo clippy --all-targets --locked -- -D warnings
 RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 ```
 
-The two Clippy commands are intentional. The second one ensures code does not
-silently depend on optional features. Run `cargo fmt --all` only to apply
-formatting, then rerun the check.
+The two Clippy commands are intentional. The first covers every feature and the
+second covers the default feature set. Also run the complete no-default
+boundary:
+
+```sh
+cargo build --all-targets --no-default-features --locked
+cargo test --no-default-features --locked
+cargo clippy --all-targets --no-default-features --locked -- -D warnings
+RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
+```
+
+Run `cargo fmt --all` only to apply formatting, then rerun the check.
 
 The current MSRV and pinned toolchain are both `1.100.1`. Change
 `rust-toolchain.toml`, `Cargo.toml`, and the documented compatibility policy
@@ -156,6 +166,8 @@ Apache-2.0 crate.
 - verify whitespace, formatting, Clippy, and rustdoc;
 - reject vendored reference repositories and package-content leakage;
 - build and test all targets and features on Linux x86_64;
+- build and test without optional features on Linux x86_64, with no-default
+  Clippy and rustdoc covered by the lint job;
 - repeat the native build and test matrix on Linux AArch64; and
 - require `Cargo.lock` through locked commands.
 

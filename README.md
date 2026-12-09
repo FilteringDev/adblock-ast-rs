@@ -19,9 +19,10 @@ redirect, and scriptlet compatibility tables are generated from the pinned
 MIT-licensed AGTree data, and the validator performs platform, lifecycle,
 modifier, scriptlet-contract, trust, and conservative JSONPath checks without
 mutating the AST. Synchronous conversion now transforms owned AST values for a
-concrete AdGuard, uBlock Origin, or Adblock Plus target. General structured
-selector conversion and async pipelines are still planned. The project is not
-published to crates.io.
+concrete AdGuard, uBlock Origin, or Adblock Plus target. The default
+`tokio-pipeline` feature adds bounded asynchronous filter-list streaming.
+General structured selector conversion is still intentionally limited. The
+project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -104,6 +105,44 @@ one-to-many results (notably Adblock Plus multi-call snippets) expand in
 source order. Unchanged values are exact owned clones; changed rule-level raw
 text and source spans are cleared while retained line endings remain intact.
 Compatibility tables drive modifier, redirect, and scriptlet target names.
+
+## Bounded async pipeline
+
+With the default `tokio-pipeline` feature, `pipeline::process_filter_list`
+accepts any `tokio::io::AsyncBufRead` and `tokio::io::AsyncWrite`. It preserves
+CRLF, LF, and CR lexemes, processes chunks on Tokio's blocking pool, and writes
+results in source order.
+
+```rust
+use adblock_ast::pipeline::{PipelineOptions, process_filter_list};
+
+async fn stream_filter_list() -> Result<(), Box<dyn std::error::Error>> {
+    let input = b"! header\r\n||example.org^\n";
+    let mut reader = tokio::io::BufReader::new(&input[..]);
+    let mut writer = Vec::new();
+    let report =
+        process_filter_list(&mut reader, &mut writer, &PipelineOptions::default(), None).await?;
+    assert_eq!(writer, input);
+    assert_eq!(report.input_bytes, input.len());
+    Ok(())
+}
+```
+
+The limits are validated before I/O. A chunk reservation is six times the
+larger chunk/line bound plus the retained diagnostic-byte budget; output is
+appended incrementally and rejected if it exceeds twice the source bound. The
+aggregate budget covers the configured workers plus one coordinator
+reservation, while chunk line count and structural token count are preflighted
+to keep parsed AST allocation bounded. Tolerant diagnostics are retained only
+within explicit count/byte limits and the report records omissions. Explicit
+cancellation stops new reads and scheduling, then joins
+already-started blocking work before returning; it may follow partial I/O and
+is not instant cancellation. Dropping the future cannot perform that join, and
+started blocking work may finish, but no writer task is detached.
+
+`--no-default-features` excludes Tokio and the `pipeline` module while retaining
+the synchronous parser, generator, converter, and validator APIs. Tokio
+runtime construction is the caller's responsibility.
 
 The implemented subset includes basic network aliases, supported redirect
 resources, element/CSS rules, ordinary structured HTML selectors, scriptlet
@@ -245,6 +284,15 @@ cargo clippy --all-targets --locked -- -D warnings
 RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 ```
 
+Also run the no-default build, tests, and docs:
+
+```sh
+cargo build --all-targets --no-default-features --locked
+cargo test --no-default-features --locked
+cargo clippy --all-targets --no-default-features --locked -- -D warnings
+RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
+```
+
 ## Repository layout
 
 | Path | Purpose |
@@ -255,6 +303,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `src/parser/` | Comment, cosmetic, scriptlet, network, hosts, and filter-list parsing plus parser options. |
 | `src/generator/` | Comment, cosmetic, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Implemented read-only rule/filter-list AST conversion for concrete targets. |
+| `src/pipeline.rs` | Implemented bounded Tokio async stream processing behind `tokio-pipeline`. |
 | `src/validator.rs` | Implemented read-only compatibility and conservative JSONPath validation. |
 | `src/compatibility_tables/` | Implemented generated data-backed syntax and product support queries. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |

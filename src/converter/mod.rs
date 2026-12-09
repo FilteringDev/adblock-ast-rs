@@ -1194,17 +1194,20 @@ fn convert_scriptlet(
     if rule.metadata.syntax == AdblockSyntax::AdblockPlus
         && options.target.product() != AdblockProduct::AdblockPlus
     {
-        return Ok(calls
-            .into_iter()
-            .map(|call| {
-                let mut output = rule.clone();
-                output.domains = clone_domains(&domains);
-                output.modifiers = modifiers.clone();
-                prepare_scriptlet_shell_syntax(&mut output, options);
-                output.body = ScriptletInjectionRuleBody::new(vec![call]);
-                Rule::Cosmetic(CosmeticRule::Scriptlet(output))
-            })
-            .collect());
+        let mut template = rule.clone();
+        template.domains = domains;
+        template.modifiers = modifiers;
+        prepare_scriptlet_shell_syntax(&mut template, options);
+        template.body = ScriptletInjectionRuleBody::new(Vec::new());
+        let mut expanded = Vec::with_capacity(calls.len());
+        for call in calls {
+            let mut output = template.clone();
+            output.body = ScriptletInjectionRuleBody::new(vec![call]);
+            let mut output = Rule::Cosmetic(CosmeticRule::Scriptlet(output));
+            clear_rule_sources(&mut output);
+            expanded.push(output);
+        }
+        return Ok(expanded);
     }
 
     let mut output = rule.clone();

@@ -9,12 +9,12 @@ boundaries.
 
 Reviewed 2026-12-09.
 
-- **Decision:** admitted for a future `tokio-pipeline` implementation as
+- **Decision:** admitted and implemented for the `tokio-pipeline` feature as
   `tokio` 1.54.1, with Cargo semver resolution and the checked-in lockfile as
   the reproducibility boundary.
 - **Reason:** the approved pipeline requires `AsyncBufRead` input,
   `AsyncWrite` output, bounded coordination, and CPU work on a Tokio-managed
-  blocking pool. A future-per-line implementation is not
+  blocking pool. The earlier per-line implementation plan was not
   suitable because the accepted contract requires ordered output and aggregate
   byte, task, and in-flight bounds.
 - **Release evidence:** crates.io identifies 1.54.1 as a non-yanked release
@@ -43,15 +43,14 @@ Reviewed 2026-12-09.
 | `sync` | bounded channels, permits, and shutdown coordination | No time-dependent backpressure policy |
 | `macros` in development dependencies only | concise Tokio test runtimes | Not present in the runtime dependency feature set |
 
-The runtime dependency keeps `default-features = false`. The crate-level
-features are expected to be:
+The runtime dependency keeps `default-features = false`. The crate-level features are:
 
 ```toml
 default = ["tokio-pipeline"]
 tokio-pipeline = ["dep:tokio"]
 ```
 
-The planned runtime dependency is:
+The runtime dependency is:
 
 ```toml
 tokio = { version = "1.54.1", optional = true, default-features = false, features = [
@@ -84,13 +83,14 @@ unstable Tokio features or third-party process/network drivers.
 
 ### Build and lockfile consequences
 
-- The default build admits Tokio and the selected feature graph.
+- The default build admits Tokio and the implemented pipeline's selected
+  feature graph.
 - `--no-default-features` excludes the optional runtime dependency from the
   library build and leaves the synchronous parser/generator/converter/validator
   APIs available.
 - Pipeline source and tests are gated by `tokio-pipeline`; synchronous tests
   remain runnable without constructing a Tokio runtime.
-- The first manifest change must add Tokio, update `Cargo.lock`, and run both
+- The implementation adds Tokio, updates `Cargo.lock`, and runs both
   default-feature and no-default-feature locked checks. A dependency delta that
   enables an excluded feature, adds a Git source, or raises the MSRV requires a
   revised admission before merge.
