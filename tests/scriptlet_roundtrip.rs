@@ -60,7 +60,7 @@ fn tolerant_round_trip_preserves_invalid_rules_and_line_endings() {
         mode: ParseMode::Tolerant,
         ..ParserOptions::default()
     };
-    let input = "unsupported rule\r\n##+js(ok)\n";
+    let input = "ads$\r\n##+js(ok)\n";
     let list = parse_filter_list(input, &options).expect("tolerant filter list");
 
     assert_eq!(list.rules[0].category(), RuleCategory::Invalid);

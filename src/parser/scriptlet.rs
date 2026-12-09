@@ -312,9 +312,14 @@ fn find_cosmetic_separator(input: &str) -> Option<(usize, usize, &str)> {
         if find_next_unquoted_unescaped_non_regex_byte(input, marker, start) == Some(start) {
             return Some((start, end, &input[start..end]));
         }
+
         search_start = end;
     }
     None
+}
+
+pub(crate) fn is_cosmetic_rule(input: &str) -> bool {
+    find_cosmetic_separator(input).is_some()
 }
 
 fn trimmed_range(input: &str, start: usize, end: usize) -> (usize, usize) {

@@ -929,6 +929,195 @@ impl ModifierList {
     }
 }
 
+/// An owned basic network filtering rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BasicNetworkRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// Whether the leading `@@` exception marker is present.
+    pub exception: bool,
+    /// The network address pattern.
+    pub pattern: Value<String>,
+    /// The optional network modifier list.
+    pub modifiers: Option<ModifierList>,
+}
+
+impl BasicNetworkRule {
+    /// Creates a basic network rule from its semantic fields.
+    #[must_use]
+    pub fn new(
+        metadata: RuleMetadata,
+        exception: bool,
+        pattern: impl Into<String>,
+        modifiers: Option<ModifierList>,
+    ) -> Self {
+        Self {
+            metadata,
+            exception,
+            pattern: Value::new(pattern),
+            modifiers,
+        }
+    }
+
+    /// Returns the network address pattern.
+    #[must_use]
+    pub fn pattern(&self) -> &str {
+        &self.pattern.value
+    }
+
+    /// Returns the network modifiers, when present.
+    #[must_use]
+    pub const fn modifiers(&self) -> Option<&ModifierList> {
+        self.modifiers.as_ref()
+    }
+}
+
+/// An ordered list of hosts-rule hostnames.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HostnameList {
+    /// Ordered hostname entries.
+    pub children: Vec<Value<String>>,
+    /// The complete hostname-list source range, when retained.
+    pub span: Option<SourceSpan>,
+    /// The exact hostname-list lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl HostnameList {
+    /// Creates a hostname list from ordered entries.
+    #[must_use]
+    pub const fn new(children: Vec<Value<String>>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Returns the ordered hostname values.
+    #[must_use]
+    pub fn hostnames(&self) -> &[Value<String>] {
+        &self.children
+    }
+
+    /// Returns whether the list contains no hostname values.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.children.is_empty()
+    }
+
+    /// Adds the complete hostname-list source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds an exact hostname-list lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// An owned hosts-file-style network rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The address placed before the hostnames.
+    pub ip: Value<String>,
+    /// The ordered hostnames mapped to this address.
+    pub hostnames: HostnameList,
+    /// Optional inline comment text without its `#` marker.
+    pub comment: Option<Value<String>>,
+}
+
+impl HostRule {
+    /// Creates a hosts-file-style rule from semantic fields.
+    #[must_use]
+    pub fn new(
+        metadata: RuleMetadata,
+        ip: impl Into<String>,
+        hostnames: HostnameList,
+        comment: Option<Value<String>>,
+    ) -> Self {
+        Self {
+            metadata,
+            ip: Value::new(ip),
+            hostnames,
+            comment,
+        }
+    }
+
+    /// Returns the configured IP address.
+    #[must_use]
+    pub fn ip(&self) -> &str {
+        &self.ip.value
+    }
+
+    /// Returns the ordered hostnames.
+    #[must_use]
+    pub const fn hostnames(&self) -> &HostnameList {
+        &self.hostnames
+    }
+
+    /// Returns the optional inline comment text.
+    #[must_use]
+    pub fn comment(&self) -> Option<&str> {
+        self.comment.as_ref().map(|comment| comment.value.as_str())
+    }
+}
+
+/// The currently implemented network-rule AST variants.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum NetworkRule {
+    /// A basic blocking or exception network rule.
+    Basic(BasicNetworkRule),
+    /// A hosts-file-style mapping rule.
+    Host(HostRule),
+}
+
+impl NetworkRule {
+    /// Returns this network rule's shared metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        match self {
+            Self::Basic(rule) => &rule.metadata,
+            Self::Host(rule) => &rule.metadata,
+        }
+    }
+
+    /// Returns mutable shared metadata.
+    #[must_use]
+    pub const fn metadata_mut(&mut self) -> &mut RuleMetadata {
+        match self {
+            Self::Basic(rule) => &mut rule.metadata,
+            Self::Host(rule) => &mut rule.metadata,
+        }
+    }
+
+    /// Returns the basic rule when this is a basic network rule.
+    #[must_use]
+    pub const fn as_basic(&self) -> Option<&BasicNetworkRule> {
+        match self {
+            Self::Basic(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the host rule when this is a hosts-file-style rule.
+    #[must_use]
+    pub const fn as_host(&self) -> Option<&HostRule> {
+        match self {
+            Self::Host(rule) => Some(rule),
+            _ => None,
+        }
+    }
+}
+
 /// Semantic cosmetic-rule separator spellings.
 ///
 /// AdGuard CSS injection and Adblock Plus snippets intentionally have
@@ -1158,6 +1347,8 @@ pub enum Rule {
     Cosmetic(CosmeticRule),
     /// A comment rule.
     Comment(CommentRule),
+    /// A network filtering or hosts-style rule.
+    Network(NetworkRule),
 }
 
 impl Rule {
@@ -1175,6 +1366,7 @@ impl Rule {
             Self::Invalid(_) => RuleCategory::Invalid,
             Self::Cosmetic(_) => RuleCategory::Cosmetic,
             Self::Comment(_) => RuleCategory::Comment,
+            Self::Network(_) => RuleCategory::Network,
         }
     }
 
@@ -1204,6 +1396,7 @@ impl Rule {
             Self::Invalid(rule) => &rule.metadata,
             Self::Cosmetic(rule) => rule.metadata(),
             Self::Comment(rule) => rule.metadata(),
+            Self::Network(rule) => rule.metadata(),
         }
     }
 
@@ -1224,6 +1417,7 @@ impl Rule {
                 CommentRule::Hint(rule) => &mut rule.metadata,
                 CommentRule::Agent(rule) => &mut rule.metadata,
             },
+            Self::Network(rule) => rule.metadata_mut(),
         }
     }
 
@@ -1259,6 +1453,15 @@ impl Rule {
     pub const fn as_comment(&self) -> Option<&CommentRule> {
         match self {
             Self::Comment(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns a network rule for convenient type-specific inspection.
+    #[must_use]
+    pub const fn as_network(&self) -> Option<&NetworkRule> {
+        match self {
+            Self::Network(rule) => Some(rule),
             _ => None,
         }
     }

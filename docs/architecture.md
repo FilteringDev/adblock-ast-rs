@@ -11,10 +11,10 @@ ownership, allocation, or error implementation.
 
 | AGTree responsibility | Rust ownership | Initial scope |
 | --- | --- | --- |
-| AST node definitions | `nodes` | Owned rule/comment/scriptlet contracts implemented |
+| AST node definitions | `nodes` | Owned rule/comment/scriptlet/network/host contracts implemented |
 | AST mutation and helpers | `ast_utils` | Public module scaffold |
-| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/scriptlet/empty/invalid slice implemented |
-| Rule and filter-list generation | `generator` | Comment/scriptlet/empty/invalid slice implemented |
+| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/scriptlet/network/host/empty/invalid slice implemented |
+| Rule and filter-list generation | `generator` | Comment/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
@@ -86,7 +86,7 @@ Base and wiki prose must pass the same source-license admission before retention
    shared search/split/quote helpers. **Implemented.**
 4. Implement a scriptlet parser/AST/generator vertical slice. **Implemented.**
 5. Implement comment rules over the shared AST and lexical helpers. **Implemented.**
-6. Implement network and host rules.
+6. Implement network and host rules. **Implemented.**
 7. Add remaining cosmetic rule and selector coverage over the stable tokenizer.
 8. Add compatibility tables and validator queries.
 9. Add conversion APIs over the tested AST and generator.
@@ -100,12 +100,14 @@ requires the admission record described in `CONTRIBUTING.md`.
 ## Current non-goals
 
 The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, and
-scriptlet parse/generate slices are implemented. Comment preprocessor
+scriptlet, network, and hosts parse/generate slices are implemented. Comment preprocessor
 expressions intentionally remain raw semantic values. AGLint configuration is a
 dependency-free semantic object/array/string/number/boolean/null AST for common
 JSON5 input; unsupported comments and uncommon string escapes are typed parser
-errors. The crate still does not contain network, non-scriptlet cosmetic,
-conversion, validation, or compatibility-table behavior. It does not copy
+errors. Network parsing supports canonical basic modifiers and dependency-free
+hosts/IP/domain validation; compatibility-sensitive modifier interpretation
+remains outside the parser. The crate still does not contain non-scriptlet
+cosmetic, conversion, validation, or compatibility-table behavior. It does not copy
 compatibility YAML or promise wire compatibility with TypeScript object
 serialization. New behaviors are introduced only with focused strict/tolerant
 and round-trip tests.

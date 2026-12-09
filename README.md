@@ -11,10 +11,11 @@ TypeScript AGTree package in
 This repository has an implemented shared AST, typed diagnostics, tokenizer,
 line scanner, comment parser/generator slice, and scriptlet parser/generator
 slice. The parser and generator support simple, metadata, preprocessor, AGLint
-configuration, hint, and agent comments, plus AdGuard, uBlock Origin, and
-Adblock Plus scriptlet rules and empty/tolerant-invalid entries. Network rules,
-other cosmetic bodies, conversion, compatibility validation, and async
-pipelines are still planned. The project is not published to crates.io.
+configuration, hint, and agent comments, AdGuard, uBlock Origin, and Adblock
+Plus scriptlet rules, basic network rules, and hosts-file rules plus
+empty/tolerant-invalid entries. Other cosmetic bodies, conversion,
+compatibility validation, and async pipelines are still planned. The project is
+not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -22,11 +23,12 @@ targets may be added after behavior exists to test.
 
 ## Implemented AST contract
 
-`adblock_ast::nodes` provides owned, thread-safe rule, comment, filter-list,
-domain, modifier, and scriptlet values. Comment values retain metadata, source
-locations, and lexical state without a JSON dependency. Scriptlet and comment
-arguments retain decoded text, optional raw spelling, quote style, and byte
-spans; absent parameters remain distinct from quoted empty strings.
+`adblock_ast::nodes` provides owned, thread-safe rule, comment, network, host,
+filter-list, domain, modifier, and scriptlet values. Comment values retain
+metadata, source locations, and lexical state without a JSON dependency.
+Scriptlet and comment arguments retain decoded text, optional raw spelling,
+quote style, and byte spans; absent parameters remain distinct from quoted
+empty strings.
 `adblock_ast::parser::ParserOptions` defines strict/tolerant, raw, location,
 comment omission, and syntax controls, while `adblock_ast::errors` provides
 span-aware parse, generation, conversion, and validation diagnostics.
@@ -85,6 +87,30 @@ trailing commas). Generation emits compact JSON syntax without wrapper braces.
 JSON5 comments and uncommon escape forms are currently reported as typed syntax
 errors rather than interpreted.
 
+## Network and hosts parsing and generation
+
+```rust
+use adblock_ast::generator::generate_rule;
+use adblock_ast::parser::{ParserOptions, parse_rule};
+
+let rule = parse_rule(
+    "@@||example.org^$important,domain=example.org",
+    &ParserOptions::default(),
+)?;
+assert_eq!(
+    generate_rule(&rule)?,
+    "@@||example.org^$important,domain=example.org"
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`parse_network_rule` and `parse_host_rule` are strict direct entry points.
+Rule-level parsing recognizes comments and scriptlets first, then basic network
+rules; setting `ParserOptions::parse_host_rules` additionally recognizes hosts
+syntax before falling back to a basic network rule. Network generation emits
+canonical comma-separated modifiers. Domain-only hosts rules carry an implicit
+`0.0.0.0` address and therefore generate in full hosts-file form.
+
 ## Requirements
 
 - Rust 1.100.1, pinned in `rust-toolchain.toml`
@@ -112,8 +138,8 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Package metadata, reproducible dependencies, and Rust toolchain policy. |
 | `src/nodes.rs` | Owned shared AST contracts. |
 | `src/errors.rs` | Typed source-span and operation diagnostic contracts. |
-| `src/parser/` | Comment, scriptlet rule, and filter-list parsing plus parser options. |
-| `src/generator/` | Comment, scriptlet, invalid/empty rule, and filter-list generation. |
+| `src/parser/` | Comment, scriptlet, network, hosts, and filter-list parsing plus parser options. |
+| `src/generator/` | Comment, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Planned syntax conversion APIs. |
 | `src/validator.rs` | Planned compatibility-aware validation. |
 | `src/compatibility_tables/` | Planned data-backed syntax and product support queries. |

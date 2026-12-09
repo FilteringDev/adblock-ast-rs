@@ -1,17 +1,18 @@
 use crate::errors::{ParseError, ParseErrorKind};
 use crate::nodes::{
-    AdblockSyntax, CosmeticRule, EmptyRule, InvalidRule, RawRule, Rule, RuleMetadata,
+    AdblockSyntax, CosmeticRule, EmptyRule, InvalidRule, NetworkRule, RawRule, Rule, RuleMetadata,
 };
 
 use super::comment::{is_comment_rule, parse_comment_rule_at};
-use super::scriptlet::{parse_scriptlet_rule_at, syntax_hint};
+use super::network::{parse_host_rule_at, parse_network_rule_at};
+use super::scriptlet::{is_cosmetic_rule, parse_scriptlet_rule_at, syntax_hint};
 use super::{ParseMode, ParserOptions};
 
 /// Parses one filter rule from text that excludes its line ending.
 ///
 /// Whitespace-only input becomes an [`EmptyRule`]. Supported comments and
 /// scriptlet syntaxes become their semantic variants. Other nonempty input is
-/// unsupported in strict mode and retained as [`InvalidRule`] in tolerant mode.
+/// parsed as a network or optional hosts-style rule.
 ///
 /// # Errors
 ///
@@ -123,16 +124,35 @@ pub(crate) fn parse_rule_line(
         };
     }
 
-    match parse_scriptlet_rule_at(input, options, base_offset) {
+    let scriptlet_error = match parse_scriptlet_rule_at(input, options, base_offset) {
         Ok(mut scriptlet) => {
-            if options.include_raw {
-                scriptlet.metadata.raw = Some(RawRule {
-                    text: input.to_owned(),
-                    newline,
-                });
-            }
-            scriptlet.metadata.newline = newline;
-            Ok(Rule::Cosmetic(CosmeticRule::Scriptlet(scriptlet)))
+            prepare_metadata(&mut scriptlet.metadata, input, newline, options);
+            return Ok(Rule::Cosmetic(CosmeticRule::Scriptlet(scriptlet)));
+        }
+        Err(error) => error,
+    };
+    if is_cosmetic_rule(input) {
+        return recover_parse_error(
+            scriptlet_error,
+            input,
+            options,
+            base_offset,
+            newline,
+            text_with_newline,
+        );
+    }
+
+    if options.parse_host_rules
+        && let Ok(mut host) = parse_host_rule_at(input, options, base_offset)
+    {
+        prepare_metadata(&mut host.metadata, input, newline, options);
+        return Ok(Rule::Network(NetworkRule::Host(host)));
+    }
+
+    match parse_network_rule_at(input, options, base_offset) {
+        Ok(mut network) => {
+            prepare_metadata(&mut network.metadata, input, newline, options);
+            Ok(Rule::Network(NetworkRule::Basic(network)))
         }
         Err(error) => recover_parse_error(
             error,

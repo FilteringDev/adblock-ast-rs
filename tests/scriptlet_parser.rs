@@ -418,15 +418,15 @@ fn rejects_ubo_rules_combined_with_adguard_modifier_lists() {
 
 #[test]
 fn strict_rule_rejects_unsupported_syntax() {
-    for input in [
-        "example.com",
-        "##.element",
-        "a,,b##.element",
-        "||example^",
-        "   x",
-    ] {
+    for input in ["##.element", "a,,b##.element", "ads$"] {
         let error = parse_rule(input, &ParserOptions::default()).expect_err(input);
-        assert_eq!(error.kind(), ParseErrorKind::UnsupportedSyntax, "{input}");
+        assert!(
+            matches!(
+                error.kind(),
+                ParseErrorKind::UnsupportedSyntax | ParseErrorKind::ExpectedToken
+            ),
+            "{input}: {error:?}"
+        );
     }
 }
 
@@ -482,11 +482,11 @@ fn tolerant_rule_retains_invalid_input_and_invokes_callback() {
         ..ParserOptions::default()
     };
 
-    let invalid = parse_rule("not implemented", &options).expect("tolerant rule");
+    let invalid = parse_rule("ads$", &options).expect("tolerant rule");
     assert_eq!(invalid.category(), RuleCategory::Invalid);
     let invalid = invalid.as_invalid().expect("invalid node");
-    assert_eq!(invalid.text, "not implemented");
-    assert_eq!(invalid.error.kind(), ParseErrorKind::UnsupportedSyntax);
+    assert_eq!(invalid.text, "ads$");
+    assert_eq!(invalid.error.kind(), ParseErrorKind::ExpectedToken);
     assert_eq!(calls.load(Ordering::Relaxed), 1);
 
     parse_scriptlet_rule("not implemented", &options).expect_err("strict scriptlet entry");
@@ -607,12 +607,12 @@ fn filter_list_tolerant_mode_continues_and_base_offset_is_applied() {
         })),
         ..ParserOptions::default()
     };
-    let list = parse_filter_list_at("bad\r\n#$#ok\n", &options, 50).expect("list");
+    let list = parse_filter_list_at("ads$\r\n#$#ok\n", &options, 50).expect("list");
     assert_eq!(list.rules.len(), 3);
     assert_eq!(list.rules[0].category(), RuleCategory::Invalid);
     assert_eq!(list.rules[1].category(), RuleCategory::Cosmetic);
     assert_eq!(list.rules[2].category(), RuleCategory::Empty);
-    assert_eq!(list.rules[1].span().expect("span").start(), 55);
+    assert_eq!(list.rules[1].span().expect("span").start(), 56);
     assert_eq!(list.span.expect("span").start(), 50);
     assert_eq!(calls.load(Ordering::Relaxed), 1);
 }
