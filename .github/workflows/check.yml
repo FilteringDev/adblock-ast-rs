@@ -42,6 +42,18 @@ jobs:
       - name: Check locked package metadata
         run: cargo metadata --locked --no-deps --format-version 1 > /dev/null
 
+      - name: Test reference tooling
+        run: python3 -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Check reference isolation
+        run: python3 tools/reference_check.py check-repository
+
+      - name: Check reference workflow pins
+        run: python3 tools/reference_check.py check-workflow
+
+      - name: Check package contents
+        run: python3 tools/reference_check.py check-package
+
       - name: Check formatting
         run: cargo fmt --all --check
 

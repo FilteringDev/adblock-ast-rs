@@ -1,0 +1,100 @@
+name: Reference conformance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  reference-conformance:
+    name: Pinned public references
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Check out AGTree reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/tsurlfilter
+          ref: 97adc0ad93458b2723f5badca95458ea99e9664e
+          path: reference-stage/agtree
+          persist-credentials: false
+
+      - name: Check out Knowledge Base reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/KnowledgeBase
+          ref: c5b4779445739b2ac66c2723ea17684aff03ef60
+          path: reference-stage/knowledge-base
+          persist-credentials: false
+
+      - name: Check out AdGuard Scriptlets reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/Scriptlets
+          ref: 19382cface711699cc3b57d2941f65a307cf5173
+          path: reference-stage/scriptlets
+          persist-credentials: false
+
+      - name: Check out uBlock reference history
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gorhill/uBlock
+          ref: d68bab052e417af44d656f99a4aff862efcf91b2
+          path: reference-stage/ublock
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check out uBlock wiki reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gorhill/uBlock.wiki
+          ref: ddb461b39f3ee5eb31d6e502790fd9a5a35e9ee2
+          path: reference-stage/ublock-wiki
+          persist-credentials: false
+
+      - name: Isolate reference checkouts
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/adblock-ast-references"
+          mkdir -p "$destination"
+          for source in agtree knowledge-base scriptlets ublock ublock-wiki; do
+            mv "reference-stage/$source" "$destination/$source"
+          done
+          rmdir reference-stage
+          {
+            echo "ADBLOCK_AST_AGTREE_ROOT=$destination/agtree"
+            echo "ADBLOCK_AST_KNOWLEDGE_BASE_ROOT=$destination/knowledge-base"
+            echo "ADBLOCK_AST_SCRIPTLETS_ROOT=$destination/scriptlets"
+            echo "ADBLOCK_AST_UBO_ROOT=$destination/ublock"
+            echo "ADBLOCK_AST_UBO_WIKI_ROOT=$destination/ublock-wiki"
+          } >> "$GITHUB_ENV"
+
+      - name: Verify reference pins
+        working-directory: project
+        run: python3 tools/reference_check.py verify
+
+      - name: Test reference tooling
+        working-directory: project
+        run: python3 -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Report reference pin freshness
+        continue-on-error: true
+        working-directory: project
+        run: python3 tools/reference_check.py pin-freshness
+
+      - name: Check reference workflow pins
+        working-directory: project
+        run: python3 tools/reference_check.py check-workflow
+
+      - name: Check repository hygiene
+        working-directory: project
+        run: python3 tools/reference_check.py check-repository

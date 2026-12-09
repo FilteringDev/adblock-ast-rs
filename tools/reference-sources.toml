@@ -1,0 +1,92 @@
+schema_version = 1
+
+[[source]]
+key = "agtree"
+environment = "ADBLOCK_AST_AGTREE_ROOT"
+repository = "AdguardTeam/tsurlfilter"
+url = "https://github.com/AdguardTeam/tsurlfilter.git"
+commit = "97adc0ad93458b2723f5badca95458ea99e9664e"
+snapshot = "2026-12-09"
+license = "MIT"
+admitted_use = "behavior-only"
+authority = "Rust AST, parser, generator, converter, validator, and compatibility behavior baseline"
+history = false
+blobs = [
+    { path = "packages/agtree/LICENSE", sha = "a174fcbea0c83273d87a16e6e926a414dd1521a5" },
+    { path = "packages/agtree/src/nodes/index.ts", sha = "7959dbbee403d45437bd05f648cb353b5dc79cfc" },
+    { path = "packages/agtree/src/parser/cosmetic/scriptlet-body/adg-scriptlet-injection-body-parser.ts", sha = "aff57adf2fe0b5f84a4fa4c36e2314458b448f64" },
+    { path = "packages/agtree/src/parser/cosmetic/scriptlet-body/ubo-scriptlet-injection-body-parser.ts", sha = "64fbc3d2036919c1dcb03f09c32355e85f21e7e0" },
+    { path = "packages/agtree/src/converter/cosmetic/scriptlet.ts", sha = "fb419be0a30c7e94f7de025aacea4f95350c49ff" },
+    { path = "packages/agtree/src/compatibility-tables/scriptlets.ts", sha = "e191fdde1e501164bf17d9c4a7c54149ee65e9fb" },
+]
+
+[[source]]
+key = "knowledge-base"
+environment = "ADBLOCK_AST_KNOWLEDGE_BASE_ROOT"
+repository = "AdguardTeam/KnowledgeBase"
+url = "https://github.com/AdguardTeam/KnowledgeBase.git"
+commit = "c5b4779445739b2ac66c2723ea17684aff03ef60"
+snapshot = "2026-12-09"
+license = "UNDECLARED-REFERENCE-ONLY"
+admitted_use = "behavior-only"
+authority = "AdGuard product-facing filtering syntax, exceptions, and trusted-filter semantics"
+history = false
+blobs = [
+    { path = "docs/general/ad-filtering/create-own-filters.md", sha = "e738b3dd6f3e34a98bfb986def1589b5868afa78" },
+]
+
+[[source]]
+key = "scriptlets"
+environment = "ADBLOCK_AST_SCRIPTLETS_ROOT"
+repository = "AdguardTeam/Scriptlets"
+url = "https://github.com/AdguardTeam/Scriptlets.git"
+commit = "19382cface711699cc3b57d2941f65a307cf5173"
+snapshot = "2026-12-09"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "AdGuard scriptlet names, argument contracts, validation, and JSONPath semantics"
+history = false
+blobs = [
+    { path = "LICENSE", sha = "e72bfddabc15be5718a7cc061ac10e47741d8219" },
+    { path = "src/converters/converters.ts", sha = "0f8b064101dd024616ce235603719b2cc579a2a7" },
+    { path = "src/validators/validators.ts", sha = "50403ebf78911a4aa0cc9b1a3b81a71a07674611" },
+    { path = "src/helpers/json-path-utils.ts", sha = "b01b693e6058ecb6d080a4c9143fcf9b8e1bf323" },
+    { path = "wiki/about-scriptlets.md", sha = "3fb455beda9ca0f9c44d45db957f32922c91a34d" },
+]
+
+[[source]]
+key = "ublock"
+environment = "ADBLOCK_AST_UBO_ROOT"
+repository = "gorhill/uBlock"
+url = "https://github.com/gorhill/uBlock.git"
+commit = "d68bab052e417af44d656f99a4aff862efcf91b2"
+snapshot = "2026-12-09"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "Normative uBO parser, argument, resource, scriptlet, and JSONPath execution behavior"
+history = true
+blobs = [
+    { path = "LICENSE.txt", sha = "5e1c8e218d28dd1ff6451be169a0670119787225" },
+    { path = "src/js/static-filtering-parser.js", sha = "6bb4e13e7aaaaa7809aed19b54d1c111bf64f619" },
+    { path = "src/js/arglist-parser.js", sha = "708029e2d9a51d60cce682ce6f039a330b75b2bd" },
+    { path = "src/js/scriptlet-filtering-core.js", sha = "9236348052a078d18a3301335264ddb02657b2c8" },
+    { path = "src/js/jsonpath.js", sha = "bcdb90c578956f95978bb1b544bd97351c4b65e0" },
+    { path = "src/js/resources/scriptlets.js", sha = "cbb415a16e093ce4f5facfc745cdefe89e3c2e05" },
+]
+
+[[source]]
+key = "ublock-wiki"
+environment = "ADBLOCK_AST_UBO_WIKI_ROOT"
+repository = "gorhill/uBlock.wiki"
+url = "https://github.com/gorhill/uBlock.wiki.git"
+commit = "ddb461b39f3ee5eb31d6e502790fd9a5a35e9ee2"
+snapshot = "2026-12-09"
+license = "UNDECLARED-REFERENCE-ONLY"
+admitted_use = "behavior-only"
+authority = "Explanatory uBO syntax, resources, and JSONPath documentation below code and commit history"
+history = false
+blobs = [
+    { path = "Static-filter-syntax.md", sha = "5345bc468069d7b6f86a162357494441c3821746" },
+    { path = "Resources-Library.md", sha = "9fa6934af0cfb0dbd26cc16cc65687ac94b24d85" },
+    { path = "uBO-flavored-JSONPath.md", sha = "f41041bdc4e80c6047a6a92dced7751655975054" },
+]

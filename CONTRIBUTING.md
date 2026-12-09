@@ -105,11 +105,55 @@ capabilities behind Cargo features and test each feature independently.
 
 Review the complete `Cargo.lock` delta. Do not use an unpinned Git dependency.
 
+## External behavior references
+
+AGTree, AdGuard documentation/scriptlets, and uBlock are behavior references,
+not vendored dependencies. Do not add reference checkouts, git submodules,
+downloaded patches, or third-party implementation copies to this repository.
+The crate's normal build and tests must work with every reference environment
+variable unset and must not perform reference downloads.
+
+Use `tools/reference-sources.toml` for public repository URLs, exact 40-character
+commits, selected blob hashes, licenses, admitted use, and authority. GPL and
+undeclared sources are admitted for behavior reference only. For optional local
+conformance work, clone the public references outside this repository and set:
+
+- `ADBLOCK_AST_AGTREE_ROOT`
+- `ADBLOCK_AST_KNOWLEDGE_BASE_ROOT`
+- `ADBLOCK_AST_SCRIPTLETS_ROOT`
+- `ADBLOCK_AST_UBO_ROOT`
+- `ADBLOCK_AST_UBO_WIKI_ROOT`
+
+Then run:
+
+```sh
+python3 tools/reference_check.py verify
+tools/run-with-references.sh <build-or-debug-command>
+```
+
+The verifier rejects roots inside the project, dirty or shallow authoritative
+checkouts, unpinned commits, mismatched selected blobs, copied selected blobs,
+nested Git metadata, and forbidden reference paths. CI uses the separate
+`reference-conformance.yml` workflow, where pinned `actions/checkout` steps
+populate staging directories before they are moved to the runner's temporary
+directory. The workflow never uploads or packages those checkouts.
+
+Run `python3 tools/reference_check.py check-repository` and
+`python3 tools/reference_check.py check-workflow`; run
+`python3 tools/reference_check.py check-package` before committing changes that
+touch external-reference or compatibility-data tooling. The scheduled
+reference workflow also reports pin drift through
+`python3 tools/reference_check.py pin-freshness` without silently changing any
+pin. GPL-3.0 reference implementations may inform independently written
+behavior tests, but their code or generated catalogs must not be copied into the
+Apache-2.0 crate.
+
 ## Continuous integration
 
 `check.yml` is the required pull-request gate:
 
 - verify whitespace, formatting, Clippy, and rustdoc;
+- reject vendored reference repositories and package-content leakage;
 - build and test all targets and features on Linux x86_64;
 - repeat the native build and test matrix on Linux AArch64; and
 - require `Cargo.lock` through locked commands.

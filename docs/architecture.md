@@ -42,6 +42,26 @@ Converters should transform AST values instead of embedding another parser.
 Validators consume AST values plus compatibility data. Lower-level utility
 modules must not depend on a higher-level parser or converter.
 
+## External reference isolation
+
+Behavior references are not crate dependencies. Exact public revisions and
+selected blob hashes are recorded in `tools/reference-sources.toml`; no
+reference checkout is vendored, included by `Cargo.toml`, read by `build.rs`, or
+required by normal `cargo` commands.
+
+Local reference tooling accepts only explicitly supplied
+`ADBLOCK_AST_*_ROOT` environment variables. It rejects repository-internal,
+dirty, or incorrectly pinned roots. `tools/run-with-references.sh` verifies the
+roots before launching an optional build or debug command.
+
+The `reference-conformance.yml` workflow checks out public references at pinned
+commits with credential-free `actions/checkout` steps, moves them to runner
+temporary storage, and exposes only their paths to the tooling. For uBlock,
+current parser/resource code and relevant commit history outrank wiki prose.
+AGTree provides the MIT-licensed compatibility baseline; GPL-3.0 uBlock and
+AdGuard Scriptlets implementations remain behavior references only. Knowledge
+Base and wiki prose must pass the same source-license admission before retention.
+
 ## Contracts to define before implementation
 
 1. **AST and location model.** Define borrowed versus owned text, enum shapes,
@@ -59,13 +79,17 @@ modules must not depend on a higher-level parser or converter.
 
 ## Implementation order
 
-1. Introduce the minimal AST, source spans, raw text policy, and syntax enums.
-2. Implement empty rules, comments, and a filter-list line scanner.
-3. Add parse/generate tests for basic network and host rules.
-4. Add cosmetic rule and selector coverage after shared tokenization is stable.
-5. Add compatibility tables and validator queries.
-6. Add conversion APIs over the tested AST and generator.
-7. Add property, corpus, differential, fuzz, benchmark, and downstream
+1. Pin reference revisions, isolate optional checkouts, and establish
+   source/license provenance.
+2. Introduce the minimal AST, source spans, raw text policy, and syntax enums.
+3. Implement a scriptlet parser/AST/generator vertical slice.
+4. Implement empty rules, comments, filter-list scanning, and network/host rules.
+5. Add remaining cosmetic rule and selector coverage after shared tokenization
+   is stable.
+6. Add compatibility tables and validator queries.
+7. Add conversion APIs over the tested AST and generator.
+8. Add bounded Tokio stream processing and reference-backed conformance.
+9. Add property, corpus, differential, fuzz, benchmark, and downstream
    integration tests when their corresponding behavior exists.
 
 Each phase must add public documentation and focused tests. A new dependency
