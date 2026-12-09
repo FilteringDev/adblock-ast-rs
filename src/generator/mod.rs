@@ -9,6 +9,7 @@ mod filter_list;
 mod network;
 mod rule;
 mod scriptlet;
+mod selector;
 
 pub use comment::generate_comment_rule;
 pub use cosmetic::generate_cosmetic_rule;

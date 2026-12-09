@@ -1,7 +1,4 @@
-//! Parser configuration contracts.
-//!
-//! These options describe intended parser behavior. The crate intentionally
-//! exposes no parser entry point until parsing is implemented.
+//! Parser configuration contracts used by rule and filter-list entry points.
 
 use std::fmt;
 use std::sync::Arc;
@@ -24,11 +21,11 @@ pub enum ParseMode {
 /// parser constructs an invalid rule. Options alone do not invoke the callback.
 pub type ParseErrorHandler = dyn Fn(&ParseError) + Send + Sync;
 
-/// Configuration for future rule and filter-list parsers.
+/// Configuration for rule and filter-list parsers.
 ///
 /// Tolerant parsing will report each recoverable error to `on_parse_error` when
 /// configured and retain the affected input as an [`crate::nodes::InvalidRule`].
-/// This callback contract does not itself add parsing behavior.
+/// This callback contract does not itself parse or invoke the callback.
 #[derive(Clone)]
 pub struct ParserOptions {
     /// Whether parsing stops or recovers from invalid syntax.
@@ -45,7 +42,8 @@ pub struct ParserOptions {
     pub ignore_comments: bool,
     /// Whether hosts-style rules should be recognized.
     pub parse_host_rules: bool,
-    /// Whether HTML-filtering cosmetic bodies should be recognized.
+    /// Whether recognized HTML-filtering bodies should also be parsed into a
+    /// structured selector AST. Raw recognition is retained when this is false.
     pub parse_html_filtering_bodies: bool,
     /// Optional tolerant-mode parse-error callback.
     pub on_parse_error: Option<Arc<ParseErrorHandler>>,

@@ -12,6 +12,7 @@ use super::scriptlet::{
     looks_like_ubo_scriptlet, parse_cosmetic_pattern, parse_scriptlet_rule_at, reject_comment,
     reject_line_break, trimmed_range,
 };
+use super::selector::parse_selector_list;
 
 #[derive(Copy, Clone)]
 struct CosmeticParseContext<'a> {
@@ -487,6 +488,17 @@ fn parse_html_rule(
     )?;
     let mut body = HtmlFilteringRuleBody {
         selector,
+        parsed_selector: if options.parse_html_filtering_bodies {
+            Some(parse_selector_list(
+                input,
+                selector_start,
+                selector_end,
+                options,
+                offsetter,
+            )?)
+        } else {
+            None
+        },
         span: None,
         raw: None,
     };

@@ -1,7 +1,8 @@
 use adblock_ast::errors::ParseErrorKind;
 use adblock_ast::generator::{generate_cosmetic_rule, generate_rule};
 use adblock_ast::nodes::{
-    AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, Rule, RuleCategory, RuleMetadata, Value,
+    AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, PseudoClassArgument, Rule, RuleCategory,
+    RuleMetadata, SimpleSelector, Value,
 };
 use adblock_ast::parser::{
     ParseMode, ParserOptions, parse_cosmetic_rule, parse_cosmetic_rule_at, parse_filter_list,
@@ -202,6 +203,272 @@ fn round_trips_raw_javascript_and_html_bodies() {
 }
 
 #[test]
+fn html_selector_structure_is_opt_in_and_preserves_raw_text() {
+    let raw = parse_cosmetic_rule(
+        "example.org$$ div.ad, span[data-kind='ad'] ",
+        &ParserOptions::default(),
+    )
+    .unwrap();
+    let CosmeticRule::HtmlFiltering(raw) = raw else {
+        panic!("HTML filtering");
+    };
+    assert_eq!(raw.body.selector.value, "div.ad, span[data-kind='ad']");
+    assert!(raw.body.parsed_selector.is_none());
+    assert_eq!(
+        generate_cosmetic_rule(&CosmeticRule::HtmlFiltering(raw)).unwrap(),
+        "example.org$$div.ad, span[data-kind='ad']"
+    );
+
+    let parsed = cosmetic("example.org$$ div.ad, span[data-kind='ad'] ");
+    let CosmeticRule::HtmlFiltering(html) = parsed else {
+        panic!("HTML filtering");
+    };
+    let list = html
+        .body
+        .parsed_selector
+        .as_ref()
+        .expect("structured selector");
+    assert_eq!(list.children.len(), 2);
+    assert_eq!(html.body.selector.value, list.raw.as_deref().unwrap());
+    assert_eq!(list.raw.as_deref(), Some("div.ad, span[data-kind='ad']"));
+}
+
+#[test]
+fn parses_and_generates_compounds_combinators_and_nested_pseudos() {
+    for (input, expected) in [
+        (
+            r#"example.org$$div.ad#promo[data-kind="ad" i] > a:hover + span"#,
+            r#"example.org$$div.ad#promo[data-kind="ad" i] > a:hover + span"#,
+        ),
+        (
+            "example.org$$header .promotion[data-kind=ad], footer>span",
+            "example.org$$header .promotion[data-kind=ad], footer > span",
+        ),
+        (
+            "example.org$$div:not(.ad, [hidden]):has(section > span:hover)",
+            "example.org$$div:not(.ad, [hidden]):has(section > span:hover)",
+        ),
+        (
+            "example.org$$article:has(> .ad, + [data-slot='ad'])",
+            "example.org$$article:has(> .ad, + [data-slot='ad'])",
+        ),
+        (
+            "example.org$$séction.广告[data-值='公开'] ~ lien:focus",
+            "example.org$$séction.广告[data-值='公开'] ~ lien:focus",
+        ),
+        (
+            "example.org$$div.\u{a0}:h\\61s(.ad)",
+            "example.org$$div.\u{a0}:has(.ad)",
+        ),
+        (
+            "example.org$$div:not(\u{a0})",
+            "example.org$$div:not(\u{a0})",
+        ),
+        (
+            r#"example.org$$a[data-label="a\22 b"].\31 0"#,
+            r#"example.org$$a[data-label="a\"b"].\31 0"#,
+        ),
+        (
+            r#"example.org$$a[data-kind=ad \69]"#,
+            r#"example.org$$a[data-kind=ad i]"#,
+        ),
+        (
+            r#"example.org$$a[data-label="a\0 b"]"#,
+            "example.org$$a[data-label=\"a\u{fffd}b\"]",
+        ),
+    ] {
+        round_trip(input, expected);
+    }
+}
+
+#[test]
+fn html_selector_values_decode_css_escapes_from_retained_raw_lexemes() {
+    let CosmeticRule::HtmlFiltering(html) =
+        cosmetic(r#"example.org$$div.\31 0[data-label="a\22 b"]:h\61s(.ad)"#)
+    else {
+        panic!("HTML filtering");
+    };
+    let compound = &html.body.parsed_selector.as_ref().unwrap().children[0].compounds[0];
+    let SimpleSelector::Class(class) = &compound.children[1] else {
+        panic!("class selector");
+    };
+    assert_eq!(class.value, "10");
+    assert_eq!(class.raw.as_deref(), Some(r".\31 0"));
+
+    let SimpleSelector::Attribute(attribute) = &compound.children[2] else {
+        panic!("attribute selector");
+    };
+    assert_eq!(attribute.value.as_ref().unwrap().value.value, "a\"b");
+    assert_eq!(
+        attribute.value.as_ref().unwrap().value.raw.as_deref(),
+        Some(r#""a\22 b""#)
+    );
+
+    let SimpleSelector::PseudoClass(pseudo) = &compound.children[3] else {
+        panic!("pseudo-class selector");
+    };
+    assert_eq!(pseudo.name.value, "has");
+    assert_eq!(pseudo.raw.as_deref(), Some(r":h\61s(.ad)"));
+}
+
+#[test]
+fn html_selector_locations_and_raw_follow_parser_toggles() {
+    let options = ParserOptions {
+        parse_html_filtering_bodies: true,
+        include_locations: true,
+        include_raw: true,
+        ..ParserOptions::default()
+    };
+    let located = parse_cosmetic_rule_at("example.org$$div.ad", &options, 40).unwrap();
+    let html = located.as_html_filtering().expect("HTML filtering");
+    let list = html
+        .body
+        .parsed_selector
+        .as_ref()
+        .expect("structured selector");
+    assert_eq!(list.span.unwrap().start(), 53);
+    assert_eq!(list.span.unwrap().end(), 59);
+    assert_eq!(list.raw.as_deref(), Some("div.ad"));
+    let SimpleSelector::Class(class) = &list.children[0].compounds[0].children[1] else {
+        panic!("class selector");
+    };
+    assert_eq!(class.value, "ad");
+    assert_eq!(class.raw.as_deref(), Some(".ad"));
+    assert_eq!(class.span.unwrap().start(), 56);
+    assert_eq!(class.span.unwrap().end(), 59);
+
+    let no_lexical = ParserOptions {
+        parse_html_filtering_bodies: true,
+        include_locations: false,
+        include_raw: false,
+        ..ParserOptions::default()
+    };
+    let sparse = parse_cosmetic_rule("example.org$$div.ad", &no_lexical).unwrap();
+    let html = sparse.as_html_filtering().expect("HTML filtering");
+    let list = html
+        .body
+        .parsed_selector
+        .as_ref()
+        .expect("structured selector");
+    assert!(list.span.is_none());
+    assert!(list.raw.is_none());
+    assert!(list.children[0].span.is_none());
+    assert!(list.children[0].compounds[0].span.is_none());
+    assert!(
+        list.children[0].compounds[0]
+            .children
+            .iter()
+            .all(|simple| simple.span().is_none())
+    );
+}
+
+#[test]
+fn html_selector_parsing_rejects_empty_and_malformed_selectors_only_when_opted_in() {
+    for selector in [
+        "div,",
+        ",div",
+        "div,,span",
+        "div >",
+        "div + + span",
+        "div||span",
+        "div[",
+        "div[data=]",
+        r#"div[data-kind="ad]"#,
+        "div:not(",
+        "div:has(.ad",
+        "div.class)",
+        "div..ad",
+        "-1",
+        "div.-1",
+        "div:nth-child( )",
+        "div:has",
+        "div:not",
+        r"div:h\61s",
+        "div:has(.ad >)",
+        r"div:h\61s(.ad >)",
+    ] {
+        let input = format!("example.org$${selector}");
+        assert!(
+            parse_cosmetic_rule(&input, &ParserOptions::default()).is_ok(),
+            "{selector}"
+        );
+        assert!(
+            parse_cosmetic_rule(&input, &html_options()).is_err(),
+            "{selector}"
+        );
+    }
+    assert!(
+        parse_cosmetic_rule(
+            "example.org$$div[data-label=\"line\nbreak\"]",
+            &html_options(),
+        )
+        .is_err()
+    );
+    assert!(parse_cosmetic_rule("example.org$$div:nth-child(2n\n+1)", &html_options(),).is_err());
+    for invalid in [
+        "example.org$$div[data-label=\"a\0b\"]",
+        "example.org$$div:nth-child(2n\0+1)",
+    ] {
+        assert!(parse_cosmetic_rule(invalid, &html_options()).is_err());
+    }
+}
+
+#[test]
+fn html_selector_generation_uses_semantic_ast_and_rejects_impossible_states() {
+    let parsed = cosmetic("example.org$$div.ad > a[data-kind='ad']");
+    let CosmeticRule::HtmlFiltering(mut html) = parsed else {
+        panic!("HTML filtering");
+    };
+    let list = html
+        .body
+        .parsed_selector
+        .as_mut()
+        .expect("structured selector");
+    let SimpleSelector::Class(class) = &mut list.children[0].compounds[0].children[1] else {
+        panic!("class selector");
+    };
+    class.value = "promotion".to_owned();
+    assert_eq!(
+        generate_cosmetic_rule(&CosmeticRule::HtmlFiltering(html)).unwrap(),
+        "example.org$$div.promotion > a[data-kind='ad']"
+    );
+
+    let parsed = cosmetic("example.org$$div.ad");
+    let CosmeticRule::HtmlFiltering(mut html) = parsed else {
+        panic!("HTML filtering");
+    };
+    html.body.selector.value = "ignored legacy snapshot".to_owned();
+    assert_eq!(
+        generate_cosmetic_rule(&CosmeticRule::HtmlFiltering(html)).unwrap(),
+        "example.org$$div.ad"
+    );
+
+    for invalid in ["2n\n+1", "2n\0+1"] {
+        let parsed = cosmetic("example.org$$div:nth-child(2n)");
+        let CosmeticRule::HtmlFiltering(mut html) = parsed else {
+            panic!("HTML filtering");
+        };
+        let pseudo =
+            &mut html.body.parsed_selector.as_mut().unwrap().children[0].compounds[0].children[1];
+        let SimpleSelector::PseudoClass(pseudo) = pseudo else {
+            panic!("pseudo-class selector");
+        };
+        let PseudoClassArgument::Raw(argument) = pseudo.argument.as_mut().unwrap() else {
+            panic!("opaque pseudo-class argument");
+        };
+        argument.value = invalid.to_owned();
+        assert!(generate_cosmetic_rule(&CosmeticRule::HtmlFiltering(html)).is_err());
+    }
+
+    let parsed = cosmetic("example.org$$div.ad");
+    let CosmeticRule::HtmlFiltering(mut html) = parsed else {
+        panic!("HTML filtering");
+    };
+    html.body.parsed_selector.as_mut().unwrap().children.clear();
+    assert!(generate_cosmetic_rule(&CosmeticRule::HtmlFiltering(html)).is_err());
+}
+
+#[test]
 fn scriptlet_bodies_take_precedence_over_raw_and_css_dispatch() {
     for input in [
         "example.org#%#//scriptlet('name')",
@@ -346,7 +613,7 @@ fn raw_and_location_toggles_cover_cosmetic_components() {
 #[test]
 fn rule_integration_discriminates_comments_network_and_tolerant_errors() {
     let list = parse_filter_list(
-        "! ## comment\nexample.org##.ad\n||example.org^\nexample.org##.ad:remove(arg)\n",
+        "! ## comment\nexample.org##.ad\n||example.org^\nexample.org##.ad:remove(arg)\nexample.org$$div >\n",
         &ParserOptions {
             mode: ParseMode::Tolerant,
             parse_html_filtering_bodies: true,
@@ -358,7 +625,8 @@ fn rule_integration_discriminates_comments_network_and_tolerant_errors() {
     assert!(matches!(list.rules[1], Rule::Cosmetic(_)));
     assert!(matches!(list.rules[2], Rule::Network(_)));
     assert!(matches!(list.rules[3], Rule::Invalid(_)));
-    assert!(matches!(list.rules[4], Rule::Empty(_)));
+    assert!(matches!(list.rules[4], Rule::Invalid(_)));
+    assert!(matches!(list.rules[5], Rule::Empty(_)));
 }
 
 #[test]

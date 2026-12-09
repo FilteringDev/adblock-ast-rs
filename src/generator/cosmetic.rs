@@ -5,6 +5,7 @@ use crate::nodes::{
 };
 
 use super::scriptlet::{generate_domains, generate_modifiers, generate_scriptlet_rule};
+use super::selector::generate_selector_list;
 
 /// Generates one cosmetic rule from semantic AST values.
 ///
@@ -203,15 +204,6 @@ fn generate_html_rule(rule: &HtmlFilteringRule) -> Result<String, GenerationErro
         rule.modifiers.as_ref(),
         rule.metadata.span,
     )?;
-    ensure_nonempty(
-        &rule.body.selector.value,
-        "HTML-filtering selector cannot be empty",
-        rule.body
-            .selector
-            .span
-            .or(rule.body.span)
-            .or(rule.metadata.span),
-    )?;
     let expected = expected_html_separator(rule.metadata.syntax, rule.exception);
     ensure_separator(
         rule.separator.value,
@@ -232,7 +224,20 @@ fn generate_html_rule(rule: &HtmlFilteringRule) -> Result<String, GenerationErro
     if rule.metadata.syntax == AdblockSyntax::UBlockOrigin {
         output.push('^');
     }
-    output.push_str(&rule.body.selector.value);
+    if let Some(selector) = &rule.body.parsed_selector {
+        output.push_str(&generate_selector_list(selector)?);
+    } else {
+        ensure_nonempty(
+            &rule.body.selector.value,
+            "HTML-filtering selector cannot be empty",
+            rule.body
+                .selector
+                .span
+                .or(rule.body.span)
+                .or(rule.metadata.span),
+        )?;
+        output.push_str(&rule.body.selector.value);
+    }
     Ok(output)
 }
 

@@ -7,6 +7,7 @@ mod network;
 mod options;
 mod rule;
 mod scriptlet;
+mod selector;
 
 pub use comment::parse_comment_rule;
 pub use cosmetic::{parse_cosmetic_rule, parse_cosmetic_rule_at};

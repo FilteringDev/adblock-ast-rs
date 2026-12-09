@@ -10,13 +10,13 @@ TypeScript AGTree package in
 
 This repository has an implemented shared AST, typed diagnostics, tokenizer,
 line scanner, comment parser/generator slice, scriptlet parser/generator slice,
-and the raw/default cosmetic-rule slice. The parser and generator support
-simple, metadata, preprocessor, AGLint configuration, hint, and agent comments,
-scriptlets, raw element and HTML selectors, AdGuard/uBlock/Adblock Plus CSS
-bodies, raw JavaScript bodies, basic network rules, and hosts-file rules plus
-empty/tolerant-invalid entries. Structured selector conversion, compatibility
-validation, and async pipelines are still planned. The project is not published
-to crates.io.
+and the cosmetic-rule slice. The parser and generator support simple, metadata,
+preprocessor, AGLint configuration, hint, and agent comments, scriptlets,
+element selectors, AdGuard/uBlock/Adblock Plus CSS bodies, raw JavaScript
+bodies, raw/default or structured opt-in HTML selectors, basic network rules,
+and hosts-file rules plus empty/tolerant-invalid entries. Structured selector
+conversion, compatibility validation, and async pipelines are still planned.
+The project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -25,11 +25,11 @@ targets may be added after behavior exists to test.
 ## Implemented AST contract
 
 `adblock_ast::nodes` provides owned, thread-safe rule, comment, network, host,
-filter-list, domain, modifier, and scriptlet values. Comment values retain
-metadata, source locations, and lexical state without a JSON dependency.
-Scriptlet and comment arguments retain decoded text, optional raw spelling,
-quote style, and byte spans; absent parameters remain distinct from quoted
-empty strings.
+filter-list, domain, modifier, selector, and scriptlet values. Comment values
+retain metadata, source locations, and lexical state without a JSON dependency.
+Scriptlet, comment, and selector values retain decoded semantic text, optional
+raw spelling, and byte spans as applicable; absent scriptlet parameters remain
+distinct from quoted empty strings.
 `adblock_ast::parser::ParserOptions` defines strict/tolerant, raw, location,
 comment omission, and syntax controls, while `adblock_ast::errors` provides
 span-aware parse, generation, conversion, and validation diagnostics.
@@ -85,12 +85,14 @@ Comments are recognized first and cosmetic syntax is recognized before network
 rules. The direct parser always reports typed strict errors; tolerant rule and
 filter-list parsing retain invalid input.
 
-Element selectors and JavaScript/HTML bodies remain semantic `Value<String>`
-text in this slice. `ParserOptions::parse_html_filtering_bodies` does not gate
-this raw representation: HTML selectors are retained directly and no HTML
-selector AST is synthesized. AdGuard CSS keeps media, selector, declarations,
-and removal state separately for compact generation, while uBlock action pseudos
-are normalized without parsing a full selector AST.
+Element selectors and JavaScript bodies remain semantic `Value<String>` text.
+HTML filtering also retains its selector text by default, but setting
+`ParserOptions::parse_html_filtering_bodies` creates a source-aware
+`SelectorList` containing compounds, combinators, attributes, and pseudo-class
+arguments. The structured tree is authoritative for generation when present;
+otherwise the retained raw/default selector is used. AdGuard CSS keeps media,
+selector, declarations, and removal state separately for compact generation,
+while uBlock action pseudos are normalized without parsing a full selector AST.
 
 ## Comment parsing and generation
 

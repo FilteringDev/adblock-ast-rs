@@ -90,8 +90,9 @@ Base and wiki prose must pass the same source-license admission before retention
 7. Add raw/default cosmetic rule coverage over the stable tokenizer.
    **Implemented.** Element, CSS-injection, raw JavaScript, and raw HTML
    filtering bodies now share the cosmetic pattern/separator parser, while
-   scriptlet-shaped bodies retain the scriptlet parser. This phase deliberately
-   models element and HTML selectors as semantic raw `Value<String>` text.
+   scriptlet-shaped bodies retain the scriptlet parser. Element selectors
+   remain semantic raw `Value<String>` text. HTML filtering retains that raw
+   default and additionally supports an opt-in structured selector AST.
 8. Add compatibility tables and validator queries.
 9. Add conversion APIs over the tested AST and generator.
 10. Add bounded Tokio stream processing and reference-backed conformance.
@@ -103,21 +104,19 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 ## Current non-goals
 
-The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, raw
-cosmetic, scriptlet, network, and hosts parse/generate slices are implemented.
-The cosmetic slice structurally models CSS blocks but does not create CSS
-declaration, element-selector, or HTML-selector ASTs. HTML filtering remains a
-raw semantic selector even when `parse_html_filtering_bodies` is enabled.
-Comment preprocessor
-expressions intentionally remain raw semantic values. AGLint configuration is a
+The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, cosmetic,
+scriptlet, network, and hosts parse/generate slices are implemented. The
+cosmetic slice structurally models CSS blocks but does not create CSS
+declaration or element-selector ASTs. HTML filtering retains a raw selector by
+default and creates compound/combinator/attribute/pseudo-class selector nodes
+when `parse_html_filtering_bodies` is enabled. Comment preprocessor expressions
+intentionally remain raw semantic values. AGLint configuration is a
 dependency-free semantic object/array/string/number/boolean/null AST for common
 JSON5 input; unsupported comments and uncommon string escapes are typed parser
 errors. Network parsing supports canonical basic modifiers and dependency-free
 hosts/IP/domain validation; compatibility-sensitive modifier interpretation
-remains outside the parser. The crate still does not contain structured
-selector parsing, conversion, validation, or compatibility-table behavior. The
-raw HTML body is parsed independently of
-`ParserOptions::parse_html_filtering_bodies`, whose future use may select a
-structured body representation. It does not copy compatibility YAML or promise
-wire compatibility with TypeScript object serialization. New behaviors are
-introduced only with focused strict/tolerant and round-trip tests.
+remains outside the parser. The crate still does not contain selector
+conversion, validation, or compatibility-table behavior. It does not copy
+compatibility YAML or promise wire compatibility with TypeScript object
+serialization. New behaviors are introduced only with focused strict/tolerant
+and round-trip tests.
