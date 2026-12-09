@@ -16,7 +16,7 @@ ownership, allocation, or error implementation.
 | Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Public module scaffold |
-| Compatibility validation | `validator` | Public module scaffold |
+| Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Generated static metadata, provenance, platforms, and query APIs implemented |
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
@@ -110,8 +110,9 @@ Base and wiki prose must pass the same source-license admission before retention
    scriptlet-shaped bodies retain the scriptlet parser. Element selectors
    remain semantic raw `Value<String>` text. HTML filtering retains that raw
    default and additionally supports an opt-in structured selector AST.
-8. Add compatibility tables and validator queries. **Compatibility tables and
-   static provenance/query APIs implemented; validation remains planned.**
+8. Add compatibility tables and validator queries. **Compatibility tables,
+   static provenance/query APIs, read-only validation, and the conservative
+   JSONPath analyzer are implemented.**
 9. Add conversion APIs over the tested AST and generator.
 10. Add bounded Tokio stream processing and reference-backed conformance.
 11. Add property, corpus, differential, fuzz, benchmark, and downstream
@@ -124,7 +125,13 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, cosmetic,
 scriptlet, network, and hosts parse/generate slices are implemented. The
-cosmetic slice structurally models CSS blocks but does not create CSS
+compatibility validator consumes those AST values without reparsing or
+mutation, aggregates ordered errors and warnings, enforces concrete-platform
+modifier and scriptlet contracts plus separate trust permissions, and
+classifies a proven subset of AdGuard, uBlock Origin, and Adblock Plus
+JSONPath-like arguments. It is a syntax/diagnostic analyzer, not an evaluator;
+unsupported constructs remain explicit warnings and no full AGTree parity is
+claimed. The cosmetic slice structurally models CSS blocks but does not create CSS
 declaration or element-selector ASTs. HTML filtering retains a raw selector by
 default and creates compound/combinator/attribute/pseudo-class selector nodes
 when `parse_html_filtering_bodies` is enabled. Comment preprocessor expressions
@@ -134,7 +141,7 @@ JSON5 input; unsupported comments and uncommon string escapes are typed parser
 errors. Network parsing supports canonical basic modifiers and dependency-free
 hosts/IP/domain validation; compatibility-sensitive modifier interpretation
 remains outside the parser. The crate still does not contain selector
-conversion or validation behavior. Generated compatibility metadata is copied
+conversion or async pipeline behavior. Generated compatibility metadata is copied
 under the admitted AGTree MIT license; the YAML files themselves and reference
 checkout are not packaged. The crate does not promise wire compatibility with
 TypeScript object serialization. New behaviors are introduced only with focused

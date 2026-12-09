@@ -738,6 +738,11 @@ pub struct ScriptletData {
     pub metadata: CompatibilityMetadata,
     /// Ordered positional parameters.
     pub parameters: &'static [ScriptletParameter],
+    /// Whether the source specifies an arity/position contract.
+    ///
+    /// An empty slice with `parameters_known == false` represents omitted
+    /// metadata, not a declaration that zero arguments are the only valid use.
+    pub parameters_known: bool,
     /// Whether the canonical product-specific scriptlet requires a trusted context.
     pub requires_trust: bool,
     /// Provenance disposition for the `requires_trust` annotation.

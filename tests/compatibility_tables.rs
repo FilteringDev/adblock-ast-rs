@@ -24,8 +24,8 @@ fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) 
 
 #[test]
 fn generated_manifest_has_complete_set_and_provenance_coverage() {
-    assert_eq!(GENERATED_SCHEMA_VERSION, 1);
-    assert_eq!(GENERATOR_VERSION, 1);
+    assert_eq!(GENERATED_SCHEMA_VERSION, 2);
+    assert_eq!(GENERATOR_VERSION, 2);
     assert_eq!(
         GENERATED_AT_SOURCE_COMMIT,
         "97adc0ad93458b2723f5badca95458ea99e9664e"
@@ -362,6 +362,7 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
         Some(JsonPathDialect::UBlockOrigin)
     );
     let abp_json = scriptlets().one("json-prune", abp).expect("ABP");
+    assert!(abp_json.parameters_known);
     assert_eq!(abp_json.metadata.name, "json-prune");
     assert_eq!(abp_json.parameters[0].name, "rawPrunePaths");
     assert_eq!(abp_json.parameters[0].role, ArgumentRole::JsonPath);
@@ -371,6 +372,13 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
     );
 
     let constant = scriptlets().one("set-constant", adg).expect("set-constant");
+    assert!(constant.parameters_known);
+    assert!(
+        !scriptlets()
+            .one("amazon-apstag", adg)
+            .expect("metadata without a parameter contract")
+            .parameters_known
+    );
     assert_eq!(
         constant
             .parameters

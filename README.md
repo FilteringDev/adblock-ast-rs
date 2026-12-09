@@ -16,9 +16,10 @@ element selectors, AdGuard/uBlock/Adblock Plus CSS bodies, raw JavaScript
 bodies, raw/default or structured opt-in HTML selectors, basic network rules,
 and hosts-file rules plus empty/tolerant-invalid entries. Static modifier,
 redirect, and scriptlet compatibility tables are generated from the pinned
-MIT-licensed AGTree data. Structured selector conversion, compatibility
-validation, and async pipelines are still planned. The project is not
-published to crates.io.
+MIT-licensed AGTree data, and the validator performs platform, lifecycle,
+modifier, scriptlet-contract, trust, and conservative JSONPath checks without
+mutating the AST. Structured selector conversion and async pipelines are still
+planned. The project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -44,6 +45,33 @@ Lookups distinguish logical-row aliases from platform-variant existence and
 include copied source paths, commits, blob hashes, licenses, and independently
 authored scriptlet argument/trust provenance. Normal runtime use does not read
 reference files or the network.
+
+## Validation
+
+```rust
+use adblock_ast::compatibility_tables::SpecificPlatform;
+use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::validator::{ValidationOptions, validate_rule};
+
+let rule = parse_rule(
+    "||example.org^$domain=example.org",
+    &ParserOptions::default(),
+)?;
+let result = validate_rule(
+    &rule,
+    &ValidationOptions::new(SpecificPlatform::AdgExtChrome),
+);
+assert!(result.is_valid());
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Validation is read-only: it consumes the existing AST and never reparses raw
+text. Errors are fatal; typed warnings such as deprecation or recognized but
+not-yet-analyzed JSONPath constructs do not change `is_valid()`. Diagnostics
+retain the narrowest available source span, or `None` when locations were not
+collected. Safe options disable trusted-list, trusted-resource, and JSONPath
+assignment permission independently. Scriptlet scope comes from the AST
+exception marker and domains; it is not inferred from raw rule text.
 
 ## Implemented lexical contracts
 
@@ -186,8 +214,8 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `src/parser/` | Comment, cosmetic, scriptlet, network, hosts, and filter-list parsing plus parser options. |
 | `src/generator/` | Comment, cosmetic, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Planned syntax conversion APIs. |
-| `src/validator.rs` | Planned compatibility-aware validation. |
-| `src/compatibility_tables/` | Planned data-backed syntax and product support queries. |
+| `src/validator.rs` | Implemented read-only compatibility and conservative JSONPath validation. |
+| `src/compatibility_tables/` | Implemented generated data-backed syntax and product support queries. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |
 | `src/ast_utils.rs` | Planned AST-specific utilities. |
 | `tests/` | Public API and behavior regression tests. |

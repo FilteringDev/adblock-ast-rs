@@ -6,8 +6,8 @@ use super::{
     RedirectData, ResourceType, ScriptletData, ScriptletParameter, SourceRowManifest,
 };
 
-pub const GENERATED_SCHEMA_VERSION: u32 = 1;
-pub const GENERATOR_VERSION: u32 = 1;
+pub const GENERATED_SCHEMA_VERSION: u32 = 2;
+pub const GENERATOR_VERSION: u32 = 2;
 pub const GENERATED_AT_SOURCE_COMMIT: &str = "97adc0ad93458b2723f5badca95458ea99e9664e";
 pub const GENERATED_AGGREGATE_SHA256: &str = "9e2cb3d407be610881abaaa83414a1872434b6b9ea72e4adc296b193cb5aa91b";
 pub const MODIFIER_ROW_COUNT: usize = 58;
@@ -10434,6 +10434,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10477,6 +10478,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10520,6 +10522,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10567,6 +10570,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10599,6 +10603,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10642,6 +10647,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10689,6 +10695,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10721,6 +10728,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10764,6 +10772,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10822,6 +10831,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10865,6 +10875,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10934,6 +10945,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -10988,6 +11000,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11057,6 +11070,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11111,6 +11125,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11146,6 +11161,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11193,6 +11209,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11225,6 +11242,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11272,6 +11290,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11304,6 +11323,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11362,6 +11382,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11409,6 +11430,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11456,6 +11478,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11491,6 +11514,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11538,6 +11562,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11573,6 +11598,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11593,6 +11619,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11662,6 +11689,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11716,6 +11744,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11751,6 +11780,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11786,6 +11816,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11821,6 +11852,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11856,6 +11888,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11891,6 +11924,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11926,6 +11960,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11946,6 +11981,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -11981,6 +12017,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12016,6 +12053,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12074,6 +12112,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12132,6 +12171,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12175,6 +12215,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12233,6 +12274,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12302,6 +12344,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12356,6 +12399,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12399,6 +12443,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12479,6 +12524,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12544,6 +12590,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12624,6 +12671,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12689,6 +12737,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12736,6 +12785,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12771,6 +12821,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12806,6 +12857,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12853,6 +12905,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12911,6 +12964,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12954,6 +13008,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -12989,6 +13044,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13024,6 +13080,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13059,6 +13116,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13094,6 +13152,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13129,6 +13188,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13164,6 +13224,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13199,6 +13260,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13234,6 +13296,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13254,6 +13317,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13289,6 +13353,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13324,6 +13389,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13382,6 +13448,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13425,6 +13492,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13479,6 +13547,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13514,6 +13583,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13549,6 +13619,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13569,6 +13640,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13616,6 +13688,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13648,6 +13721,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13706,6 +13780,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13753,6 +13828,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13785,6 +13861,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13820,6 +13897,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13840,6 +13918,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13909,6 +13988,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -13963,6 +14043,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14021,6 +14102,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14064,6 +14146,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14099,6 +14182,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14146,6 +14230,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14178,6 +14263,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14225,6 +14311,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14257,6 +14344,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14315,6 +14403,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14358,6 +14447,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14416,6 +14506,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14459,6 +14550,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14528,6 +14620,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14582,6 +14675,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14640,6 +14734,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14683,6 +14778,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14752,6 +14848,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14806,6 +14903,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14875,6 +14973,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14929,6 +15028,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -14976,6 +15076,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15008,6 +15109,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15051,6 +15153,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15109,6 +15212,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15167,6 +15271,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15210,6 +15315,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15245,6 +15351,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15314,6 +15421,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15368,6 +15476,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15459,6 +15568,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15513,6 +15623,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15567,6 +15678,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15636,6 +15748,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15690,6 +15803,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15770,6 +15884,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15835,6 +15950,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15893,6 +16009,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15936,6 +16053,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -15971,6 +16089,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         removal_message: None,
                     },
                     parameters: &[],
+                    parameters_known: false,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16029,6 +16148,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16072,6 +16192,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16141,6 +16262,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16206,6 +16328,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16275,6 +16398,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16366,6 +16490,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16424,6 +16549,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16504,6 +16630,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16573,6 +16700,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16653,6 +16781,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16722,6 +16851,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16791,6 +16921,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16860,6 +16991,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -16951,6 +17083,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -17042,6 +17175,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -17100,6 +17234,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -17180,6 +17315,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: true,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -17249,6 +17385,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },
@@ -17303,6 +17440,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
                     requires_trust: false,
                     trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                 },

@@ -11,6 +11,8 @@ mod rule;
 mod scriptlet;
 mod selector;
 
+pub(crate) use selector::generate_selector_list;
+
 pub use comment::generate_comment_rule;
 pub use cosmetic::generate_cosmetic_rule;
 pub use filter_list::generate_filter_list;

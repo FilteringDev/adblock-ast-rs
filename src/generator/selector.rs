@@ -5,7 +5,7 @@ use crate::nodes::{
     SimpleSelector, SourceSpan,
 };
 
-pub(super) fn generate_selector_list(list: &SelectorList) -> Result<String, GenerationError> {
+pub(crate) fn generate_selector_list(list: &SelectorList) -> Result<String, GenerationError> {
     generate_selector_list_with_context(list, false)
 }
 
