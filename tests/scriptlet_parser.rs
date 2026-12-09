@@ -220,7 +220,14 @@ fn trims_body_whitespace_but_preserves_full_rule_metadata_and_raw() {
         );
         assert_eq!(rule.body.span.expect("body span").start(), body_start);
 
-        let offset_rule = parse_rule_at(input, &ParserOptions::default(), 40).expect("offset rule");
+        let (offset_input, offset_body_start, offset_body_raw) = match syntax {
+            AdblockSyntax::AdGuard => ("#%#//scriptlet('name')", 3, "//scriptlet('name')"),
+            AdblockSyntax::UBlockOrigin => ("##+js(name)", 2, "+js(name)"),
+            AdblockSyntax::AdblockPlus => ("#$#name", 3, "name"),
+            _ => unreachable!(),
+        };
+        let offset_rule =
+            parse_rule_at(offset_input, &ParserOptions::default(), 40).expect("offset rule");
         let offset_body = offset_rule
             .as_cosmetic()
             .expect("cosmetic")
@@ -229,8 +236,11 @@ fn trims_body_whitespace_but_preserves_full_rule_metadata_and_raw() {
             .body
             .span
             .expect("offset body");
-        assert_eq!(offset_body.start(), 40 + body_start, "{input}");
-        assert_eq!(offset_body.end(), 40 + body_start + body_raw.len());
+        assert_eq!(offset_body.start(), 40 + offset_body_start, "{input}");
+        assert_eq!(
+            offset_body.end(),
+            40 + offset_body_start + offset_body_raw.len()
+        );
     }
 }
 
@@ -409,7 +419,6 @@ fn rejects_ubo_rules_combined_with_adguard_modifier_lists() {
 #[test]
 fn strict_rule_rejects_unsupported_syntax() {
     for input in [
-        "! comment",
         "example.com",
         "##.element",
         "a,,b##.element",
@@ -422,32 +431,32 @@ fn strict_rule_rejects_unsupported_syntax() {
 }
 
 #[test]
-fn comments_with_embedded_separators_are_unsupported_and_hint_common() {
+fn comments_with_embedded_separators_stay_comments() {
     let mut options = ParserOptions {
         mode: ParseMode::Tolerant,
         ..ParserOptions::default()
     };
     for input in [
+        "## p",
+        "#@$# note",
         " ! comment ##+js(name)",
-        "# comment #%#//scriptlet('name')",
-        "\t#free-comment ##+js(name)",
+        "################",
     ] {
         let rule = parse_rule(input, &options).expect("tolerant comment");
-        assert_eq!(rule.category(), RuleCategory::Invalid, "{input}");
+        assert_eq!(rule.category(), RuleCategory::Comment, "{input}");
         assert_eq!(rule.syntax(), AdblockSyntax::Common, "{input}");
-        assert_eq!(
-            rule.as_invalid().expect("invalid").error.kind(),
-            ParseErrorKind::UnsupportedSyntax,
-            "{input}"
-        );
     }
 
     options.mode = ParseMode::Strict;
-    assert_eq!(
-        parse_rule("# comment ##+js(name)", &options)
-            .expect_err("strict comment")
-            .kind(),
-        ParseErrorKind::UnsupportedSyntax
+    let hash_comment = parse_rule("## p", &options).expect("strict comment");
+    assert_eq!(hash_comment.category(), RuleCategory::Comment);
+
+    assert!(
+        parse_rule(
+            "# comment #%#//scriptlet('name')",
+            &ParserOptions::default()
+        )
+        .is_err()
     );
 }
 

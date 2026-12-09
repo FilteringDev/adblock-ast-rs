@@ -3,14 +3,15 @@ use crate::nodes::{
     AdblockSyntax, CosmeticRule, EmptyRule, InvalidRule, RawRule, Rule, RuleMetadata,
 };
 
+use super::comment::{is_comment_rule, parse_comment_rule_at};
 use super::scriptlet::{parse_scriptlet_rule_at, syntax_hint};
 use super::{ParseMode, ParserOptions};
 
 /// Parses one filter rule from text that excludes its line ending.
 ///
-/// Whitespace-only input becomes an [`EmptyRule`]. Supported scriptlet
-/// syntaxes become cosmetic rules. Other nonempty input is unsupported in
-/// strict mode and retained as [`InvalidRule`] in tolerant mode.
+/// Whitespace-only input becomes an [`EmptyRule`]. Supported comments and
+/// scriptlet syntaxes become their semantic variants. Other nonempty input is
+/// unsupported in strict mode and retained as [`InvalidRule`] in tolerant mode.
 ///
 /// # Errors
 ///
@@ -67,6 +68,61 @@ pub(crate) fn parse_rule_line(
         return Ok(Rule::Empty(EmptyRule::new(metadata)));
     }
 
+    if is_comment_rule(input) {
+        if options.ignore_comments {
+            let mut metadata = metadata(
+                AdblockSyntax::Common,
+                input,
+                options,
+                base_offset,
+                newline,
+                text_with_newline,
+            )?;
+            if options.include_raw {
+                metadata = metadata.with_raw(RawRule {
+                    text: input.to_owned(),
+                    newline,
+                });
+            }
+            return Ok(Rule::Empty(EmptyRule::new(metadata)));
+        }
+        return match parse_comment_rule_at(input, options, base_offset) {
+            Ok(mut comment) => {
+                match &mut comment {
+                    crate::nodes::CommentRule::Simple(rule) => {
+                        prepare_metadata(&mut rule.metadata, input, newline, options);
+                    }
+                    crate::nodes::CommentRule::Metadata(rule) => {
+                        prepare_metadata(&mut rule.metadata, input, newline, options);
+                    }
+                    crate::nodes::CommentRule::PreProcessor(rule) => {
+                        prepare_metadata(&mut rule.metadata, input, newline, options);
+                    }
+                    crate::nodes::CommentRule::Config(rule) => {
+                        prepare_metadata(&mut rule.metadata, input, newline, options);
+                    }
+                    crate::nodes::CommentRule::Hint(rule) => {
+                        prepare_metadata(&mut rule.metadata, input, newline, options);
+                    }
+                    crate::nodes::CommentRule::Agent(rule) => {
+                        prepare_metadata(&mut rule.metadata, input, newline, options);
+                    }
+                    #[allow(unreachable_patterns)]
+                    _ => {}
+                }
+                Ok(Rule::Comment(comment))
+            }
+            Err(error) => recover_parse_error(
+                error,
+                input,
+                options,
+                base_offset,
+                newline,
+                text_with_newline,
+            ),
+        };
+    }
+
     match parse_scriptlet_rule_at(input, options, base_offset) {
         Ok(mut scriptlet) => {
             if options.include_raw {
@@ -104,7 +160,11 @@ fn recover_parse_error(
         handler(&error);
     }
     let mut metadata = metadata(
-        syntax_hint(input),
+        if is_comment_rule(input) {
+            super::comment::syntax_hint(input)
+        } else {
+            syntax_hint(input)
+        },
         input,
         options,
         base_offset,
@@ -118,6 +178,21 @@ fn recover_parse_error(
         });
     }
     Ok(Rule::Invalid(InvalidRule::new(metadata, input, error)))
+}
+
+fn prepare_metadata(
+    metadata: &mut RuleMetadata,
+    input: &str,
+    newline: Option<crate::nodes::NewLine>,
+    options: &ParserOptions,
+) {
+    metadata.newline = newline;
+    if options.include_raw {
+        metadata.raw = Some(RawRule {
+            text: input.to_owned(),
+            newline,
+        });
+    }
 }
 
 fn metadata(

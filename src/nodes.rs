@@ -1,7 +1,7 @@
 //! Owned, thread-safe AST contracts for adblock rules.
 //!
-//! The values in this module model parsed state only. Parsing and generation
-//! behavior is implemented separately and is not yet provided by this crate.
+//! The values in this module model parsed state. Parsing and generation are
+//! implemented separately over these owned values.
 
 use std::fmt;
 
@@ -437,6 +437,316 @@ impl ParameterList {
     }
 }
 
+/// The leading marker of a comment rule.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum CommentMarker {
+    /// The regular exclamation-mark comment marker (`!`).
+    Regular,
+    /// The hashmark comment marker (`#`).
+    Hashmark,
+}
+
+impl CommentMarker {
+    /// Returns the marker's exact spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Regular => "!",
+            Self::Hashmark => "#",
+        }
+    }
+}
+
+/// A simple comment without specialized metadata.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SimpleCommentRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The semantic and exact comment marker.
+    pub marker: Value<CommentMarker>,
+    /// Text immediately following the marker, retaining its internal spacing.
+    pub text: Value<String>,
+}
+
+/// A recognized filter-list metadata comment.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MetadataCommentRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The semantic and exact comment marker.
+    pub marker: Value<CommentMarker>,
+    /// The source metadata header and its optional exact lexical spelling.
+    pub header: Value<String>,
+    /// The metadata value.
+    pub value: Value<String>,
+}
+
+/// Parameters attached to a preprocessor directive.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum PreProcessorCommentParams {
+    /// Raw directive text, including a logical expression that is not interpreted yet.
+    Value(Value<String>),
+    /// A semantic comma-separated parameter list.
+    ParameterList(ParameterList),
+}
+
+/// A preprocessor comment such as `!#if` or `!#include`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PreProcessorCommentRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The preprocessor directive name without `!#`.
+    pub name: Value<String>,
+    /// Optional directive parameters.
+    pub params: Option<PreProcessorCommentParams>,
+}
+
+/// Parameters attached to an AGLint configuration comment.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ConfigCommentParams {
+    /// A semantic AGLint JSON5-compatible configuration object.
+    Config(ConfigValue),
+    /// A semantic comma-separated parameter list.
+    ParameterList(ParameterList),
+}
+
+/// One named property in an AGLint configuration object.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfigNode {
+    /// The decoded object key and its lexical state.
+    pub key: Value<String>,
+    /// The property's semantic value.
+    pub value: ConfigValue,
+    /// The complete property range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact property lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl ConfigNode {
+    /// Creates one semantic configuration property.
+    #[must_use]
+    pub fn new(key: impl Into<String>, value: ConfigValue) -> Self {
+        Self {
+            key: Value::new(key),
+            value,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds the complete property source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds the exact property lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// One semantic AGLint configuration value and its lexical state.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfigValue {
+    /// The decoded semantic value kind.
+    pub kind: ConfigValueKind,
+    /// The complete value range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact value lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl ConfigValue {
+    /// Creates a configuration value with no optional lexical information.
+    #[must_use]
+    pub const fn new(kind: ConfigValueKind) -> Self {
+        Self {
+            kind,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Adds the complete value source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds the exact value lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// Supported semantic JSON5-compatible AGLint configuration values.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum ConfigValueKind {
+    /// An ordered configuration object.
+    Object(Vec<ConfigNode>),
+    /// An ordered array.
+    Array(Vec<ConfigValue>),
+    /// A decoded string.
+    String(String),
+    /// A semantic decimal spelling normalized for JSON-compatible generation.
+    Number(String),
+    /// A boolean value.
+    Boolean(bool),
+    /// The null value.
+    Null,
+}
+
+/// An AGLint configuration or disable/enable comment.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfigCommentRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The semantic and exact comment marker.
+    pub marker: Value<CommentMarker>,
+    /// The case-insensitive AGLint command.
+    pub command: Value<String>,
+    /// Optional command parameters.
+    pub params: Option<ConfigCommentParams>,
+    /// Optional trailing comment value, including its leading `--`.
+    pub comment: Option<Value<String>>,
+}
+
+/// One named AdGuard comment hint and its optional parameters.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hint {
+    /// The hint name.
+    pub name: Value<String>,
+    /// Optional comma-separated hint parameters.
+    pub params: Option<ParameterList>,
+}
+
+/// An AdGuard hint comment containing one or more hints.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HintCommentRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The ordered hints in the comment.
+    pub hints: Vec<Hint>,
+}
+
+/// One adblock product declaration in an agent comment.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Agent {
+    /// The product name as written semantically.
+    pub adblock: Value<String>,
+    /// The optional dotted-numeric product version in the final token.
+    pub version: Option<Value<String>>,
+    /// The recognized product syntax, or [`AdblockSyntax::Common`] for unknown products.
+    pub product: AdblockSyntax,
+}
+
+/// A bracketed adblock agent comment.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AgentCommentRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The ordered product declarations.
+    pub agents: Vec<Agent>,
+}
+
+/// A supported comment-rule variant.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum CommentRule {
+    /// A simple unclassified comment.
+    Simple(SimpleCommentRule),
+    /// A recognized filter-list metadata header.
+    Metadata(MetadataCommentRule),
+    /// A preprocessor directive.
+    PreProcessor(PreProcessorCommentRule),
+    /// An AGLint configuration comment.
+    Config(ConfigCommentRule),
+    /// One or more AdGuard hints.
+    Hint(HintCommentRule),
+    /// A bracketed adblock-agent declaration.
+    Agent(AgentCommentRule),
+}
+
+impl CommentRule {
+    /// Returns this comment rule's shared metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        match self {
+            Self::Simple(rule) => &rule.metadata,
+            Self::Metadata(rule) => &rule.metadata,
+            Self::PreProcessor(rule) => &rule.metadata,
+            Self::Config(rule) => &rule.metadata,
+            Self::Hint(rule) => &rule.metadata,
+            Self::Agent(rule) => &rule.metadata,
+        }
+    }
+
+    /// Returns the simple comment when this is a simple comment.
+    #[must_use]
+    pub const fn as_simple(&self) -> Option<&SimpleCommentRule> {
+        match self {
+            Self::Simple(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the metadata comment when this is a metadata comment.
+    #[must_use]
+    pub const fn as_metadata(&self) -> Option<&MetadataCommentRule> {
+        match self {
+            Self::Metadata(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the preprocessor comment when this is a preprocessor comment.
+    #[must_use]
+    pub const fn as_preprocessor(&self) -> Option<&PreProcessorCommentRule> {
+        match self {
+            Self::PreProcessor(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the config comment when this is a config comment.
+    #[must_use]
+    pub const fn as_config(&self) -> Option<&ConfigCommentRule> {
+        match self {
+            Self::Config(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the hint comment when this is a hint comment.
+    #[must_use]
+    pub const fn as_hint(&self) -> Option<&HintCommentRule> {
+        match self {
+            Self::Hint(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the agent comment when this is an agent comment.
+    #[must_use]
+    pub const fn as_agent(&self) -> Option<&AgentCommentRule> {
+        match self {
+            Self::Agent(rule) => Some(rule),
+            _ => None,
+        }
+    }
+}
+
 /// A cosmetic-filter domain, optionally preceded by a negation marker.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Domain {
@@ -836,9 +1146,6 @@ impl InvalidRule {
 }
 
 /// A parsed rule.
-///
-/// Network and comment variants are deliberately absent until their
-/// corresponding AST contracts and implementations exist.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[allow(clippy::large_enum_variant)]
 #[non_exhaustive]
@@ -849,6 +1156,8 @@ pub enum Rule {
     Invalid(InvalidRule),
     /// A cosmetic filtering rule.
     Cosmetic(CosmeticRule),
+    /// A comment rule.
+    Comment(CommentRule),
 }
 
 impl Rule {
@@ -865,6 +1174,7 @@ impl Rule {
             Self::Empty(_) => RuleCategory::Empty,
             Self::Invalid(_) => RuleCategory::Invalid,
             Self::Cosmetic(_) => RuleCategory::Cosmetic,
+            Self::Comment(_) => RuleCategory::Comment,
         }
     }
 
@@ -893,6 +1203,7 @@ impl Rule {
             Self::Empty(rule) => &rule.metadata,
             Self::Invalid(rule) => &rule.metadata,
             Self::Cosmetic(rule) => rule.metadata(),
+            Self::Comment(rule) => rule.metadata(),
         }
     }
 
@@ -904,6 +1215,14 @@ impl Rule {
             Self::Invalid(rule) => &mut rule.metadata,
             Self::Cosmetic(rule) => match rule {
                 CosmeticRule::Scriptlet(rule) => &mut rule.metadata,
+            },
+            Self::Comment(rule) => match rule {
+                CommentRule::Simple(rule) => &mut rule.metadata,
+                CommentRule::Metadata(rule) => &mut rule.metadata,
+                CommentRule::PreProcessor(rule) => &mut rule.metadata,
+                CommentRule::Config(rule) => &mut rule.metadata,
+                CommentRule::Hint(rule) => &mut rule.metadata,
+                CommentRule::Agent(rule) => &mut rule.metadata,
             },
         }
     }
@@ -931,6 +1250,15 @@ impl Rule {
     pub const fn as_cosmetic(&self) -> Option<&CosmeticRule> {
         match self {
             Self::Cosmetic(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns a comment rule for convenient type-specific inspection.
+    #[must_use]
+    pub const fn as_comment(&self) -> Option<&CommentRule> {
+        match self {
+            Self::Comment(rule) => Some(rule),
             _ => None,
         }
     }

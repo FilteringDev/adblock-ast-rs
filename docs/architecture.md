@@ -11,10 +11,10 @@ ownership, allocation, or error implementation.
 
 | AGTree responsibility | Rust ownership | Initial scope |
 | --- | --- | --- |
-| AST node definitions | `nodes` | Owned rule/scriptlet contracts implemented |
+| AST node definitions | `nodes` | Owned rule/comment/scriptlet contracts implemented |
 | AST mutation and helpers | `ast_utils` | Public module scaffold |
-| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Scriptlet/empty/invalid slice implemented |
-| Rule and filter-list generation | `generator` | Scriptlet/empty/invalid slice implemented |
+| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/scriptlet/empty/invalid slice implemented |
+| Rule and filter-list generation | `generator` | Comment/scriptlet/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
@@ -85,12 +85,13 @@ Base and wiki prose must pass the same source-license admission before retention
 3. Implement borrowed lexical primitives: tokenization, rule boundaries, and
    shared search/split/quote helpers. **Implemented.**
 4. Implement a scriptlet parser/AST/generator vertical slice. **Implemented.**
-5. Implement empty rules, comments, and network/host rules.
-6. Add remaining cosmetic rule and selector coverage over the stable tokenizer.
-7. Add compatibility tables and validator queries.
-8. Add conversion APIs over the tested AST and generator.
-9. Add bounded Tokio stream processing and reference-backed conformance.
-10. Add property, corpus, differential, fuzz, benchmark, and downstream
+5. Implement comment rules over the shared AST and lexical helpers. **Implemented.**
+6. Implement network and host rules.
+7. Add remaining cosmetic rule and selector coverage over the stable tokenizer.
+8. Add compatibility tables and validator queries.
+9. Add conversion APIs over the tested AST and generator.
+10. Add bounded Tokio stream processing and reference-backed conformance.
+11. Add property, corpus, differential, fuzz, benchmark, and downstream
    integration tests when their corresponding behavior exists.
 
 Each phase must add public documentation and focused tests. A new dependency
@@ -98,9 +99,13 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 ## Current non-goals
 
-The AST, diagnostic, tokenizer, line-scanner, lexical-helper, and scriptlet
-parse/generate slice are implemented. The crate still does not contain comment,
-network, non-scriptlet cosmetic, conversion, validation, or compatibility-table
-behavior. It does not copy compatibility YAML or promise wire compatibility
-with TypeScript object serialization. New behaviors are introduced only with
-focused strict/tolerant and round-trip tests.
+The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, and
+scriptlet parse/generate slices are implemented. Comment preprocessor
+expressions intentionally remain raw semantic values. AGLint configuration is a
+dependency-free semantic object/array/string/number/boolean/null AST for common
+JSON5 input; unsupported comments and uncommon string escapes are typed parser
+errors. The crate still does not contain network, non-scriptlet cosmetic,
+conversion, validation, or compatibility-table behavior. It does not copy
+compatibility YAML or promise wire compatibility with TypeScript object
+serialization. New behaviors are introduced only with focused strict/tolerant
+and round-trip tests.

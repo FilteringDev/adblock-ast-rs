@@ -9,11 +9,12 @@ TypeScript AGTree package in
 ## Status
 
 This repository has an implemented shared AST, typed diagnostics, tokenizer,
-line scanner, and scriptlet parser/generator slice. The current parser and
-generator support AdGuard, uBlock Origin, and Adblock Plus scriptlet rules plus
-empty and tolerant-invalid filter-list entries. Comments, network rules, other
-cosmetic bodies, conversion, compatibility validation, and async pipelines are
-still planned. The project is not published to crates.io.
+line scanner, comment parser/generator slice, and scriptlet parser/generator
+slice. The parser and generator support simple, metadata, preprocessor, AGLint
+configuration, hint, and agent comments, plus AdGuard, uBlock Origin, and
+Adblock Plus scriptlet rules and empty/tolerant-invalid entries. Network rules,
+other cosmetic bodies, conversion, compatibility validation, and async
+pipelines are still planned. The project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -21,13 +22,14 @@ targets may be added after behavior exists to test.
 
 ## Implemented AST contract
 
-`adblock_ast::nodes` provides owned, thread-safe rule, filter-list, domain,
-modifier, and scriptlet values. Scriptlet arguments retain decoded text,
-optional raw spelling, quote style, and byte spans; absent parameters remain
-distinct from quoted empty strings. `adblock_ast::parser::ParserOptions`
-defines strict/tolerant, raw, location, and syntax controls, while
-`adblock_ast::errors` provides span-aware parse, generation, conversion, and
-validation diagnostics.
+`adblock_ast::nodes` provides owned, thread-safe rule, comment, filter-list,
+domain, modifier, and scriptlet values. Comment values retain metadata, source
+locations, and lexical state without a JSON dependency. Scriptlet and comment
+arguments retain decoded text, optional raw spelling, quote style, and byte
+spans; absent parameters remain distinct from quoted empty strings.
+`adblock_ast::parser::ParserOptions` defines strict/tolerant, raw, location,
+comment omission, and syntax controls, while `adblock_ast::errors` provides
+span-aware parse, generation, conversion, and validation diagnostics.
 
 ## Implemented lexical contracts
 
@@ -56,6 +58,33 @@ assert_eq!(text, "example.org#%#//scriptlet('set-constant', 'ads', 'false')");
 Both rule-level and filter-list entry points preserve strict/tolerant errors,
 half-open UTF-8 byte spans, optional raw text, and CRLF/LF/CR boundaries.
 
+## Comment parsing and generation
+
+```rust
+use adblock_ast::generator::generate_rule;
+use adblock_ast::parser::{ParserOptions, parse_rule};
+
+let rule = parse_rule(
+    "[AdGuard 4.0; uBlock Origin 1.55]",
+    &ParserOptions::default(),
+)?;
+assert_eq!(
+    generate_rule(&rule)?,
+    "[AdGuard 4.0; uBlock Origin 1.55]"
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Comments are recognized before scriptlet syntax. The direct
+`parse_comment_rule` entry point is always strict; `parse_rule` can retain
+malformed comments as invalid rules in tolerant mode. Supported comment
+generation is canonical and does not reuse stale raw parameter spelling.
+AGLint configuration values are represented semantically for a dependency-free
+JSON5-compatible subset (objects, arrays, strings, booleans, null, numbers, and
+trailing commas). Generation emits compact JSON syntax without wrapper braces.
+JSON5 comments and uncommon escape forms are currently reported as typed syntax
+errors rather than interpreted.
+
 ## Requirements
 
 - Rust 1.100.1, pinned in `rust-toolchain.toml`
@@ -83,8 +112,8 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Package metadata, reproducible dependencies, and Rust toolchain policy. |
 | `src/nodes.rs` | Owned shared AST contracts. |
 | `src/errors.rs` | Typed source-span and operation diagnostic contracts. |
-| `src/parser/` | Scriptlet rule and filter-list parsing plus parser options. |
-| `src/generator/` | Scriptlet, invalid/empty rule, and filter-list generation. |
+| `src/parser/` | Comment, scriptlet rule, and filter-list parsing plus parser options. |
+| `src/generator/` | Comment, scriptlet, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Planned syntax conversion APIs. |
 | `src/validator.rs` | Planned compatibility-aware validation. |
 | `src/compatibility_tables/` | Planned data-backed syntax and product support queries. |
