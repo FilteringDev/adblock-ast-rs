@@ -1270,10 +1270,374 @@ pub struct ScriptletInjectionRule {
     pub body: ScriptletInjectionRuleBody,
 }
 
+impl ScriptletInjectionRule {
+    /// Returns the rule metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        &self.metadata
+    }
+
+    /// Returns the optional modifier list.
+    #[must_use]
+    pub const fn modifiers(&self) -> Option<&ModifierList> {
+        self.modifiers.as_ref()
+    }
+
+    /// Returns the domain list.
+    #[must_use]
+    pub const fn domains(&self) -> &DomainList {
+        &self.domains
+    }
+
+    /// Returns the scriptlet body.
+    #[must_use]
+    pub const fn body(&self) -> &ScriptletInjectionRuleBody {
+        &self.body
+    }
+}
+
+/// The raw selector body of an element-hiding cosmetic rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ElementHidingRuleBody {
+    /// The semantic selector, retained as raw text in this slice.
+    pub selector: Value<String>,
+    /// The complete body range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact body lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl ElementHidingRuleBody {
+    /// Creates an element-hiding body from a semantic selector.
+    #[must_use]
+    pub fn new(selector: impl Into<String>) -> Self {
+        Self {
+            selector: Value::new(selector),
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Returns the semantic selector.
+    #[must_use]
+    pub fn selector(&self) -> &str {
+        &self.selector.value
+    }
+
+    /// Adds the complete body range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds the exact body lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// A cosmetic element-hiding rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ElementHidingRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// Rule modifiers, when present.
+    pub modifiers: Option<ModifierList>,
+    /// Cosmetic domains; an empty list means no domain restriction.
+    pub domains: DomainList,
+    /// The semantic and exact cosmetic-rule separator.
+    pub separator: Value<CosmeticRuleSeparator>,
+    /// Whether this is an exception rule.
+    pub exception: bool,
+    /// The element-hiding selector.
+    pub body: ElementHidingRuleBody,
+}
+
+impl ElementHidingRule {
+    /// Returns the rule metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        &self.metadata
+    }
+
+    /// Returns the optional modifier list.
+    #[must_use]
+    pub const fn modifiers(&self) -> Option<&ModifierList> {
+        self.modifiers.as_ref()
+    }
+
+    /// Returns the domain list.
+    #[must_use]
+    pub const fn domains(&self) -> &DomainList {
+        &self.domains
+    }
+
+    /// Returns the element-hiding body.
+    #[must_use]
+    pub const fn body(&self) -> &ElementHidingRuleBody {
+        &self.body
+    }
+}
+
+/// The structured semantic body of a CSS-injection rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CssInjectionRuleBody {
+    /// Optional `@media` query text.
+    pub media_query: Option<Value<String>>,
+    /// The semantic selector text.
+    pub selector: Value<String>,
+    /// Semantic declaration text, or empty text for a removal action.
+    pub declarations: Value<String>,
+    /// Whether the body uses the special removal action.
+    pub remove: bool,
+    /// The complete body range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact body lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl CssInjectionRuleBody {
+    /// Creates a CSS-injection body from semantic components.
+    #[must_use]
+    pub fn new(
+        media_query: Option<String>,
+        selector: impl Into<String>,
+        declarations: impl Into<String>,
+        remove: bool,
+    ) -> Self {
+        Self {
+            media_query: media_query.map(Value::new),
+            selector: Value::new(selector),
+            declarations: Value::new(declarations),
+            remove,
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Returns the optional media query.
+    #[must_use]
+    pub fn media_query(&self) -> Option<&str> {
+        self.media_query.as_ref().map(|value| value.value.as_str())
+    }
+
+    /// Returns the selector.
+    #[must_use]
+    pub fn selector(&self) -> &str {
+        &self.selector.value
+    }
+
+    /// Returns the declarations.
+    #[must_use]
+    pub fn declarations(&self) -> &str {
+        &self.declarations.value
+    }
+
+    /// Adds the complete body range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds the exact body lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// A cosmetic CSS-injection rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CssInjectionRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// Rule modifiers, when present.
+    pub modifiers: Option<ModifierList>,
+    /// Cosmetic domains; an empty list means no domain restriction.
+    pub domains: DomainList,
+    /// The semantic and exact cosmetic-rule separator.
+    pub separator: Value<CosmeticRuleSeparator>,
+    /// Whether this is an exception rule.
+    pub exception: bool,
+    /// The structured CSS body.
+    pub body: CssInjectionRuleBody,
+}
+
+impl CssInjectionRule {
+    /// Returns the rule metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        &self.metadata
+    }
+
+    /// Returns the optional modifier list.
+    #[must_use]
+    pub const fn modifiers(&self) -> Option<&ModifierList> {
+        self.modifiers.as_ref()
+    }
+
+    /// Returns the domain list.
+    #[must_use]
+    pub const fn domains(&self) -> &DomainList {
+        &self.domains
+    }
+
+    /// Returns the structured CSS body.
+    #[must_use]
+    pub const fn body(&self) -> &CssInjectionRuleBody {
+        &self.body
+    }
+}
+
+/// The semantic raw-selector body of an HTML-filtering rule.
+///
+/// This slice intentionally retains the selector as text rather than defining
+/// a separate HTML selector AST.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HtmlFilteringRuleBody {
+    /// The semantic HTML selector text.
+    pub selector: Value<String>,
+    /// The complete body range, when locations were requested.
+    pub span: Option<SourceSpan>,
+    /// The exact body lexeme, when raw preservation was requested.
+    pub raw: Option<String>,
+}
+
+impl HtmlFilteringRuleBody {
+    /// Creates an HTML-filtering body from a semantic selector.
+    #[must_use]
+    pub fn new(selector: impl Into<String>) -> Self {
+        Self {
+            selector: Value::new(selector),
+            span: None,
+            raw: None,
+        }
+    }
+
+    /// Returns the semantic HTML selector.
+    #[must_use]
+    pub fn selector(&self) -> &str {
+        &self.selector.value
+    }
+
+    /// Adds the complete body range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Adds the exact body lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+}
+
+/// A cosmetic HTML-filtering rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HtmlFilteringRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// Rule modifiers, when present.
+    pub modifiers: Option<ModifierList>,
+    /// Cosmetic domains; an empty list means no domain restriction.
+    pub domains: DomainList,
+    /// The semantic and exact cosmetic-rule separator.
+    pub separator: Value<CosmeticRuleSeparator>,
+    /// Whether this is an exception rule.
+    pub exception: bool,
+    /// The raw semantic HTML selector.
+    pub body: HtmlFilteringRuleBody,
+}
+
+impl HtmlFilteringRule {
+    /// Returns the rule metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        &self.metadata
+    }
+
+    /// Returns the optional modifier list.
+    #[must_use]
+    pub const fn modifiers(&self) -> Option<&ModifierList> {
+        self.modifiers.as_ref()
+    }
+
+    /// Returns the domain list.
+    #[must_use]
+    pub const fn domains(&self) -> &DomainList {
+        &self.domains
+    }
+
+    /// Returns the raw semantic body.
+    #[must_use]
+    pub const fn body(&self) -> &HtmlFilteringRuleBody {
+        &self.body
+    }
+}
+
+/// A cosmetic raw JavaScript-injection rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct JsInjectionRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// Rule modifiers, when present.
+    pub modifiers: Option<ModifierList>,
+    /// Cosmetic domains; an empty list means no domain restriction.
+    pub domains: DomainList,
+    /// The semantic and exact cosmetic-rule separator.
+    pub separator: Value<CosmeticRuleSeparator>,
+    /// Whether this is an exception rule.
+    pub exception: bool,
+    /// The raw JavaScript body and its optional lexical state.
+    pub body: Value<String>,
+}
+
+impl JsInjectionRule {
+    /// Returns the rule metadata.
+    #[must_use]
+    pub const fn metadata(&self) -> &RuleMetadata {
+        &self.metadata
+    }
+
+    /// Returns the optional modifier list.
+    #[must_use]
+    pub const fn modifiers(&self) -> Option<&ModifierList> {
+        self.modifiers.as_ref()
+    }
+
+    /// Returns the domain list.
+    #[must_use]
+    pub const fn domains(&self) -> &DomainList {
+        &self.domains
+    }
+
+    /// Returns the raw JavaScript body.
+    #[must_use]
+    pub const fn body(&self) -> &Value<String> {
+        &self.body
+    }
+}
+
 /// The currently implemented cosmetic-rule AST variants.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum CosmeticRule {
+    /// A common, extended, or AdGuard element-hiding rule.
+    ElementHiding(ElementHidingRule),
+    /// A structured CSS-injection rule.
+    CssInjection(CssInjectionRule),
+    /// A raw HTML-filtering rule.
+    HtmlFiltering(HtmlFilteringRule),
+    /// A raw JavaScript-injection rule.
+    JsInjection(JsInjectionRule),
     /// A scriptlet-injection cosmetic rule.
     Scriptlet(ScriptletInjectionRule),
 }
@@ -1283,7 +1647,47 @@ impl CosmeticRule {
     #[must_use]
     pub const fn metadata(&self) -> &RuleMetadata {
         match self {
+            Self::ElementHiding(rule) => &rule.metadata,
+            Self::CssInjection(rule) => &rule.metadata,
+            Self::HtmlFiltering(rule) => &rule.metadata,
+            Self::JsInjection(rule) => &rule.metadata,
             Self::Scriptlet(rule) => &rule.metadata,
+        }
+    }
+
+    /// Returns the element-hiding rule for this variant.
+    #[must_use]
+    pub const fn as_element_hiding(&self) -> Option<&ElementHidingRule> {
+        match self {
+            Self::ElementHiding(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the CSS-injection rule for this variant.
+    #[must_use]
+    pub const fn as_css_injection(&self) -> Option<&CssInjectionRule> {
+        match self {
+            Self::CssInjection(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the HTML-filtering rule for this variant.
+    #[must_use]
+    pub const fn as_html_filtering(&self) -> Option<&HtmlFilteringRule> {
+        match self {
+            Self::HtmlFiltering(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
+    /// Returns the JavaScript-injection rule for this variant.
+    #[must_use]
+    pub const fn as_js_injection(&self) -> Option<&JsInjectionRule> {
+        match self {
+            Self::JsInjection(rule) => Some(rule),
+            _ => None,
         }
     }
 
@@ -1292,6 +1696,7 @@ impl CosmeticRule {
     pub const fn as_scriptlet(&self) -> Option<&ScriptletInjectionRule> {
         match self {
             Self::Scriptlet(rule) => Some(rule),
+            _ => None,
         }
     }
 }
@@ -1407,6 +1812,10 @@ impl Rule {
             Self::Empty(rule) => &mut rule.metadata,
             Self::Invalid(rule) => &mut rule.metadata,
             Self::Cosmetic(rule) => match rule {
+                CosmeticRule::ElementHiding(rule) => &mut rule.metadata,
+                CosmeticRule::CssInjection(rule) => &mut rule.metadata,
+                CosmeticRule::HtmlFiltering(rule) => &mut rule.metadata,
+                CosmeticRule::JsInjection(rule) => &mut rule.metadata,
                 CosmeticRule::Scriptlet(rule) => &mut rule.metadata,
             },
             Self::Comment(rule) => match rule {

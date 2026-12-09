@@ -1,7 +1,7 @@
 use crate::errors::{GenerationError, GenerationErrorKind};
 use crate::nodes::Rule;
 
-use super::{generate_comment_rule, generate_network_rule, generate_scriptlet_rule};
+use super::{generate_comment_rule, generate_cosmetic_rule, generate_network_rule};
 
 /// Generates one rule without its source line ending.
 ///
@@ -19,15 +19,7 @@ pub fn generate_rule(rule: &Rule) -> Result<String, GenerationError> {
         Rule::Invalid(rule) => Ok(rule.text.clone()),
         Rule::Comment(rule) => generate_comment_rule(rule),
         Rule::Network(rule) => generate_network_rule(rule),
-        Rule::Cosmetic(rule) => match rule {
-            crate::nodes::CosmeticRule::Scriptlet(rule) => generate_scriptlet_rule(rule),
-            #[allow(unreachable_patterns)]
-            _ => Err(generation_error(
-                GenerationErrorKind::UnsupportedRule,
-                "unsupported cosmetic rule variant",
-                rule.metadata().span,
-            )),
-        },
+        Rule::Cosmetic(rule) => generate_cosmetic_rule(rule),
         #[allow(unreachable_patterns)]
         _ => Err(generation_error(
             GenerationErrorKind::UnsupportedRule,

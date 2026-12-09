@@ -12,13 +12,13 @@ use crate::utils::{
 use super::ParserOptions;
 
 #[derive(Copy, Clone)]
-struct Offsetter {
+pub(super) struct Offsetter {
     base: usize,
     length: usize,
 }
 
 impl Offsetter {
-    fn new(base: usize, input: &str) -> Result<Self, ParseError> {
+    pub(super) fn new(base: usize, input: &str) -> Result<Self, ParseError> {
         base.checked_add(input.len()).ok_or_else(|| {
             ParseError::new(
                 ParseErrorKind::InvalidConfiguration,
@@ -31,7 +31,7 @@ impl Offsetter {
         })
     }
 
-    fn span(self, start: usize, end: usize) -> Result<SourceSpan, ParseError> {
+    pub(super) fn span(self, start: usize, end: usize) -> Result<SourceSpan, ParseError> {
         if start > end || end > self.length {
             return Err(ParseError::new(
                 ParseErrorKind::InvalidConfiguration,
@@ -58,7 +58,7 @@ impl Offsetter {
         })
     }
 
-    fn error(
+    pub(super) fn error(
         self,
         kind: ParseErrorKind,
         message: impl Into<String>,
@@ -228,25 +228,7 @@ pub(crate) fn parse_scriptlet_rule_at(
     })
 }
 
-pub(crate) fn syntax_hint(input: &str) -> AdblockSyntax {
-    if is_comment_rule(input) {
-        return AdblockSyntax::Common;
-    }
-    let Some((_, end, lexeme)) = find_cosmetic_separator(input) else {
-        return AdblockSyntax::Common;
-    };
-    let (body_start, body_end) = trimmed_range(input, end, input.len());
-    match lexeme {
-        "#%#" | "#@%#" => AdblockSyntax::AdGuard,
-        "##" | "#@#" if looks_like_ubo_scriptlet(&input[body_start..body_end]) => {
-            AdblockSyntax::UBlockOrigin
-        }
-        "#$#" | "#@$#" => AdblockSyntax::AdblockPlus,
-        _ => AdblockSyntax::Common,
-    }
-}
-
-fn reject_line_break(input: &str, offsetter: Offsetter) -> Result<(), ParseError> {
+pub(super) fn reject_line_break(input: &str, offsetter: Offsetter) -> Result<(), ParseError> {
     if let Some(index) = input
         .as_bytes()
         .iter()
@@ -262,7 +244,7 @@ fn reject_line_break(input: &str, offsetter: Offsetter) -> Result<(), ParseError
     Ok(())
 }
 
-fn reject_comment(input: &str, offsetter: Offsetter) -> Result<(), ParseError> {
+pub(super) fn reject_comment(input: &str, offsetter: Offsetter) -> Result<(), ParseError> {
     if is_comment_rule(input) {
         let start = input
             .as_bytes()
@@ -279,7 +261,7 @@ fn reject_comment(input: &str, offsetter: Offsetter) -> Result<(), ParseError> {
     Ok(())
 }
 
-fn is_comment_rule(input: &str) -> bool {
+pub(super) fn is_comment_rule(input: &str) -> bool {
     let start = input
         .as_bytes()
         .iter()
@@ -291,13 +273,15 @@ fn is_comment_rule(input: &str) -> bool {
     if input.as_bytes().get(start) != Some(&b'#') {
         return false;
     }
-    const SCRIPTLET_PREFIXES: &[&str] = &["#%#", "#@%#", "##", "#@#", "#$#", "#@$#"];
-    !SCRIPTLET_PREFIXES
+    const COSMETIC_PREFIXES: &[&str] = &[
+        "#@$?#", "#@$#", "#@%#", "#@?#", "#@#", "#$?#", "#%#", "#$#", "#?#", "##", "$@$", "$$",
+    ];
+    !COSMETIC_PREFIXES
         .iter()
         .any(|prefix| input[start..].starts_with(prefix))
 }
 
-fn find_cosmetic_separator(input: &str) -> Option<(usize, usize, &str)> {
+pub(super) fn find_cosmetic_separator(input: &str) -> Option<(usize, usize, &str)> {
     let mut search_start = 0;
     while search_start < input.len() {
         let token = tokenize(&input[search_start..]).find(|token| {
@@ -322,7 +306,7 @@ pub(crate) fn is_cosmetic_rule(input: &str) -> bool {
     find_cosmetic_separator(input).is_some()
 }
 
-fn trimmed_range(input: &str, start: usize, end: usize) -> (usize, usize) {
+pub(super) fn trimmed_range(input: &str, start: usize, end: usize) -> (usize, usize) {
     let trimmed_start = input.as_bytes()[start..end]
         .iter()
         .position(|byte| !is_space_or_tab(*byte))
@@ -338,7 +322,7 @@ fn is_space_or_tab(byte: u8) -> bool {
     matches!(byte, b' ' | b'\t')
 }
 
-fn parse_cosmetic_pattern(
+pub(super) fn parse_cosmetic_pattern(
     input: &str,
     separator_start: usize,
     options: &ParserOptions,
@@ -1157,13 +1141,64 @@ fn make_body(
     Ok(body)
 }
 
-fn looks_like_ubo_scriptlet(body: &str) -> bool {
+pub(super) fn looks_like_ubo_scriptlet(body: &str) -> bool {
     body.starts_with("+js")
         || body.starts_with("script:inject")
         || body.starts_with("script:inject(")
 }
 
-fn looks_like_css_injection(body: &str) -> bool {
-    body.trim_start_matches(|character: char| character.is_ascii_whitespace())
-        .starts_with('{')
+pub(super) fn looks_like_css_injection(body: &str) -> bool {
+    let body = body.trim_matches(|character: char| matches!(character, ' ' | '\t'));
+    let bytes = body.as_bytes();
+    let mut quote = None;
+    let mut nested = Vec::new();
+    let mut outer_open = None;
+    for (index, byte) in body.as_bytes().iter().copied().enumerate() {
+        if is_escaped_at(body, index) {
+            continue;
+        }
+        if let Some(current) = quote {
+            if byte == current {
+                quote = None;
+            }
+            continue;
+        }
+        if matches!(byte, b'\'' | b'"' | b'`') {
+            quote = Some(byte);
+            continue;
+        }
+        match byte {
+            b'(' | b'[' | b'{' => {
+                if byte == b'{' && nested.is_empty() {
+                    outer_open = Some(index);
+                }
+                nested.push(byte);
+            }
+            b')' => {
+                if nested.pop() != Some(b'(') {
+                    return false;
+                }
+            }
+            b']' => {
+                if nested.pop() != Some(b'[') {
+                    return false;
+                }
+            }
+            b'}' => {
+                if nested.pop() != Some(b'{') {
+                    return false;
+                }
+                if nested.is_empty()
+                    && outer_open.is_some()
+                    && bytes[index + 1..]
+                        .iter()
+                        .all(|remaining| matches!(remaining, b' ' | b'\t'))
+                {
+                    return quote.is_none();
+                }
+            }
+            _ => {}
+        }
+    }
+    false
 }

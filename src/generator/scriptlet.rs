@@ -2,8 +2,8 @@ use std::fmt::Write;
 
 use crate::errors::{GenerationError, GenerationErrorKind};
 use crate::nodes::{
-    AdblockSyntax, CosmeticRuleSeparator, Parameter, ParameterList, QuoteKind,
-    ScriptletInjectionRule, ScriptletInjectionRuleBody, SourceSpan,
+    AdblockSyntax, CosmeticRuleSeparator, DomainList, ModifierList, Parameter, ParameterList,
+    QuoteKind, ScriptletInjectionRule, ScriptletInjectionRuleBody, SourceSpan,
 };
 use crate::utils::escape_unescaped_occurrences;
 
@@ -22,8 +22,10 @@ pub fn generate_scriptlet_rule(rule: &ScriptletInjectionRule) -> Result<String, 
     ensure_compatible_separator(rule)?;
 
     let mut output = String::new();
-    generate_modifiers(rule, &mut output)?;
-    generate_domains(rule, &mut output);
+    if let Some(modifiers) = &rule.modifiers {
+        generate_modifiers(modifiers, &mut output);
+    }
+    generate_domains(&rule.domains, &mut output);
     output.push_str(rule.separator.value.as_str());
     generate_body(rule, &mut output)?;
     Ok(output)
@@ -96,15 +98,7 @@ fn ensure_compatible_separator(rule: &ScriptletInjectionRule) -> Result<(), Gene
     }
 }
 
-fn generate_modifiers(
-    rule: &ScriptletInjectionRule,
-    output: &mut String,
-) -> Result<(), GenerationError> {
-    let Some(modifiers) = &rule.modifiers else {
-        return Ok(());
-    };
-
-    debug_assert_eq!(rule.metadata.syntax, AdblockSyntax::AdGuard);
+pub(super) fn generate_modifiers(modifiers: &ModifierList, output: &mut String) {
     output.push_str("[$");
     for (index, modifier) in modifiers.children.iter().enumerate() {
         if index > 0 {
@@ -120,13 +114,12 @@ fn generate_modifiers(
         }
     }
     output.push(']');
-    Ok(())
 }
 
-fn generate_domains(rule: &ScriptletInjectionRule, output: &mut String) {
-    for (index, domain) in rule.domains.children.iter().enumerate() {
+pub(super) fn generate_domains(domains: &DomainList, output: &mut String) {
+    for (index, domain) in domains.children.iter().enumerate() {
         if index > 0 {
-            output.push_str(rule.domains.separator.as_str());
+            output.push_str(domains.separator.as_str());
         }
         if domain.exception {
             output.push('~');

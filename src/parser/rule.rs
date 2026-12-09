@@ -4,15 +4,16 @@ use crate::nodes::{
 };
 
 use super::comment::{is_comment_rule, parse_comment_rule_at};
+use super::cosmetic::{parse_cosmetic_rule_at, syntax_hint};
 use super::network::{parse_host_rule_at, parse_network_rule_at};
-use super::scriptlet::{is_cosmetic_rule, parse_scriptlet_rule_at, syntax_hint};
+use super::scriptlet::is_cosmetic_rule;
 use super::{ParseMode, ParserOptions};
 
 /// Parses one filter rule from text that excludes its line ending.
 ///
 /// Whitespace-only input becomes an [`EmptyRule`]. Supported comments and
-/// scriptlet syntaxes become their semantic variants. Other nonempty input is
-/// parsed as a network or optional hosts-style rule.
+/// supported cosmetic syntaxes become their semantic variants. Other nonempty
+/// input is parsed as a network or optional hosts-style rule.
 ///
 /// # Errors
 ///
@@ -124,16 +125,21 @@ pub(crate) fn parse_rule_line(
         };
     }
 
-    let scriptlet_error = match parse_scriptlet_rule_at(input, options, base_offset) {
-        Ok(mut scriptlet) => {
-            prepare_metadata(&mut scriptlet.metadata, input, newline, options);
-            return Ok(Rule::Cosmetic(CosmeticRule::Scriptlet(scriptlet)));
+    let cosmetic_error = match parse_cosmetic_rule_at(input, options, base_offset) {
+        Ok(mut cosmetic) => {
+            prepare_metadata(
+                cosmetic_metadata_mut(&mut cosmetic),
+                input,
+                newline,
+                options,
+            );
+            return Ok(Rule::Cosmetic(cosmetic));
         }
         Err(error) => error,
     };
     if is_cosmetic_rule(input) {
         return recover_parse_error(
-            scriptlet_error,
+            cosmetic_error,
             input,
             options,
             base_offset,
@@ -198,6 +204,18 @@ fn recover_parse_error(
         });
     }
     Ok(Rule::Invalid(InvalidRule::new(metadata, input, error)))
+}
+
+fn cosmetic_metadata_mut(cosmetic: &mut CosmeticRule) -> &mut RuleMetadata {
+    match cosmetic {
+        CosmeticRule::ElementHiding(rule) => &mut rule.metadata,
+        CosmeticRule::CssInjection(rule) => &mut rule.metadata,
+        CosmeticRule::HtmlFiltering(rule) => &mut rule.metadata,
+        CosmeticRule::JsInjection(rule) => &mut rule.metadata,
+        CosmeticRule::Scriptlet(rule) => &mut rule.metadata,
+        #[allow(unreachable_patterns)]
+        _ => unreachable!("supported cosmetic variants are exhaustive"),
+    }
 }
 
 fn prepare_metadata(

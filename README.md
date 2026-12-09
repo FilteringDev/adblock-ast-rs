@@ -9,13 +9,14 @@ TypeScript AGTree package in
 ## Status
 
 This repository has an implemented shared AST, typed diagnostics, tokenizer,
-line scanner, comment parser/generator slice, and scriptlet parser/generator
-slice. The parser and generator support simple, metadata, preprocessor, AGLint
-configuration, hint, and agent comments, AdGuard, uBlock Origin, and Adblock
-Plus scriptlet rules, basic network rules, and hosts-file rules plus
-empty/tolerant-invalid entries. Other cosmetic bodies, conversion,
-compatibility validation, and async pipelines are still planned. The project is
-not published to crates.io.
+line scanner, comment parser/generator slice, scriptlet parser/generator slice,
+and the raw/default cosmetic-rule slice. The parser and generator support
+simple, metadata, preprocessor, AGLint configuration, hint, and agent comments,
+scriptlets, raw element and HTML selectors, AdGuard/uBlock/Adblock Plus CSS
+bodies, raw JavaScript bodies, basic network rules, and hosts-file rules plus
+empty/tolerant-invalid entries. Structured selector conversion, compatibility
+validation, and async pipelines are still planned. The project is not published
+to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -59,6 +60,37 @@ assert_eq!(text, "example.org#%#//scriptlet('set-constant', 'ads', 'false')");
 
 Both rule-level and filter-list entry points preserve strict/tolerant errors,
 half-open UTF-8 byte spans, optional raw text, and CRLF/LF/CR boundaries.
+
+## Cosmetic parsing and generation
+
+```rust
+use adblock_ast::generator::generate_rule;
+use adblock_ast::parser::{ParserOptions, parse_rule};
+
+let rule = parse_rule(
+    "example.org#$#@media screen {.ad { color: red }}",
+    &ParserOptions::default(),
+)?;
+assert_eq!(
+    generate_rule(&rule)?,
+    "example.org#$#@media screen { .ad { color: red } }"
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`parse_cosmetic_rule` and `parse_rule` recognize all implemented cosmetic
+separators, including common and extended element hiding, AdGuard/uBlock
+Origin/Adblock Plus CSS, scriptlets, raw JavaScript, and raw HTML filtering.
+Comments are recognized first and cosmetic syntax is recognized before network
+rules. The direct parser always reports typed strict errors; tolerant rule and
+filter-list parsing retain invalid input.
+
+Element selectors and JavaScript/HTML bodies remain semantic `Value<String>`
+text in this slice. `ParserOptions::parse_html_filtering_bodies` does not gate
+this raw representation: HTML selectors are retained directly and no HTML
+selector AST is synthesized. AdGuard CSS keeps media, selector, declarations,
+and removal state separately for compact generation, while uBlock action pseudos
+are normalized without parsing a full selector AST.
 
 ## Comment parsing and generation
 
@@ -138,8 +170,8 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Package metadata, reproducible dependencies, and Rust toolchain policy. |
 | `src/nodes.rs` | Owned shared AST contracts. |
 | `src/errors.rs` | Typed source-span and operation diagnostic contracts. |
-| `src/parser/` | Comment, scriptlet, network, hosts, and filter-list parsing plus parser options. |
-| `src/generator/` | Comment, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
+| `src/parser/` | Comment, cosmetic, scriptlet, network, hosts, and filter-list parsing plus parser options. |
+| `src/generator/` | Comment, cosmetic, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Planned syntax conversion APIs. |
 | `src/validator.rs` | Planned compatibility-aware validation. |
 | `src/compatibility_tables/` | Planned data-backed syntax and product support queries. |

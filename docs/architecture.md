@@ -11,10 +11,10 @@ ownership, allocation, or error implementation.
 
 | AGTree responsibility | Rust ownership | Initial scope |
 | --- | --- | --- |
-| AST node definitions | `nodes` | Owned rule/comment/scriptlet/network/host contracts implemented |
+| AST node definitions | `nodes` | Owned rule/comment/cosmetic/scriptlet/network/host contracts implemented |
 | AST mutation and helpers | `ast_utils` | Public module scaffold |
-| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/scriptlet/network/host/empty/invalid slice implemented |
-| Rule and filter-list generation | `generator` | Comment/scriptlet/network/host/empty/invalid slice implemented |
+| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
+| Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
@@ -87,7 +87,11 @@ Base and wiki prose must pass the same source-license admission before retention
 4. Implement a scriptlet parser/AST/generator vertical slice. **Implemented.**
 5. Implement comment rules over the shared AST and lexical helpers. **Implemented.**
 6. Implement network and host rules. **Implemented.**
-7. Add remaining cosmetic rule and selector coverage over the stable tokenizer.
+7. Add raw/default cosmetic rule coverage over the stable tokenizer.
+   **Implemented.** Element, CSS-injection, raw JavaScript, and raw HTML
+   filtering bodies now share the cosmetic pattern/separator parser, while
+   scriptlet-shaped bodies retain the scriptlet parser. This phase deliberately
+   models element and HTML selectors as semantic raw `Value<String>` text.
 8. Add compatibility tables and validator queries.
 9. Add conversion APIs over the tested AST and generator.
 10. Add bounded Tokio stream processing and reference-backed conformance.
@@ -99,15 +103,21 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 ## Current non-goals
 
-The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, and
-scriptlet, network, and hosts parse/generate slices are implemented. Comment preprocessor
+The AST, diagnostic, tokenizer, line-scanner, lexical-helper, comment, raw
+cosmetic, scriptlet, network, and hosts parse/generate slices are implemented.
+The cosmetic slice structurally models CSS blocks but does not create CSS
+declaration, element-selector, or HTML-selector ASTs. HTML filtering remains a
+raw semantic selector even when `parse_html_filtering_bodies` is enabled.
+Comment preprocessor
 expressions intentionally remain raw semantic values. AGLint configuration is a
 dependency-free semantic object/array/string/number/boolean/null AST for common
 JSON5 input; unsupported comments and uncommon string escapes are typed parser
 errors. Network parsing supports canonical basic modifiers and dependency-free
 hosts/IP/domain validation; compatibility-sensitive modifier interpretation
-remains outside the parser. The crate still does not contain non-scriptlet
-cosmetic, conversion, validation, or compatibility-table behavior. It does not copy
-compatibility YAML or promise wire compatibility with TypeScript object
-serialization. New behaviors are introduced only with focused strict/tolerant
-and round-trip tests.
+remains outside the parser. The crate still does not contain structured
+selector parsing, conversion, validation, or compatibility-table behavior. The
+raw HTML body is parsed independently of
+`ParserOptions::parse_html_filtering_bodies`, whose future use may select a
+structured body representation. It does not copy compatibility YAML or promise
+wire compatibility with TypeScript object serialization. New behaviors are
+introduced only with focused strict/tolerant and round-trip tests.

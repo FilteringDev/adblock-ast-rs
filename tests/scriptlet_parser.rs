@@ -418,7 +418,7 @@ fn rejects_ubo_rules_combined_with_adguard_modifier_lists() {
 
 #[test]
 fn strict_rule_rejects_unsupported_syntax() {
-    for input in ["##.element", "a,,b##.element", "ads$"] {
+    for input in ["x##", "a,,b##.element", "ads$"] {
         let error = parse_rule(input, &ParserOptions::default()).expect_err(input);
         assert!(
             matches!(

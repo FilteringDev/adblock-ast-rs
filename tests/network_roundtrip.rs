@@ -343,7 +343,10 @@ fn comments_scriptlets_and_cosmetic_errors_do_not_become_network_rules() {
         parse_rule("example.org#%#//scriptlet('name')", &options()).unwrap(),
         Rule::Cosmetic(_)
     ));
-    assert!(parse_rule("example.org##.ad", &options()).is_err());
+    assert!(matches!(
+        parse_rule("example.org##.ad", &options()).unwrap(),
+        Rule::Cosmetic(_)
+    ));
     assert!(parse_rule("example.org#$#{ color: red; }", &options()).is_err());
 }
 
