@@ -18,8 +18,8 @@ ownership, allocation, or error implementation.
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
-| Token streams and balancing | `tokenizer` | Public module scaffold |
-| Categorization and shared primitives | `utils` | Public module scaffold |
+| Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
+| Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Package version | `version` | Implemented as a crate constant |
 
@@ -82,14 +82,15 @@ Base and wiki prose must pass the same source-license admission before retention
 1. Pin reference revisions, isolate optional checkouts, and establish
    source/license provenance.
 2. Introduce the minimal AST, source spans, raw text policy, and syntax enums.
-3. Implement a scriptlet parser/AST/generator vertical slice.
-4. Implement empty rules, comments, filter-list scanning, and network/host rules.
-5. Add remaining cosmetic rule and selector coverage after shared tokenization
-   is stable.
-6. Add compatibility tables and validator queries.
-7. Add conversion APIs over the tested AST and generator.
-8. Add bounded Tokio stream processing and reference-backed conformance.
-9. Add property, corpus, differential, fuzz, benchmark, and downstream
+3. Implement borrowed lexical primitives: tokenization, rule boundaries, and
+   shared search/split/quote helpers.
+4. Implement a scriptlet parser/AST/generator vertical slice.
+5. Implement empty rules, comments, and network/host rules.
+6. Add remaining cosmetic rule and selector coverage over the stable tokenizer.
+7. Add compatibility tables and validator queries.
+8. Add conversion APIs over the tested AST and generator.
+9. Add bounded Tokio stream processing and reference-backed conformance.
+10. Add property, corpus, differential, fuzz, benchmark, and downstream
    integration tests when their corresponding behavior exists.
 
 Each phase must add public documentation and focused tests. A new dependency
@@ -97,8 +98,10 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 ## Current non-goals
 
-The AST and diagnostic contracts are implemented, but the scaffold still does
-not contain parser, generator, conversion, validation, or compatibility-table
-behavior. It does not copy compatibility YAML or promise wire compatibility
-with TypeScript object serialization. Those behaviors are introduced only with
-focused strict/tolerant and round-trip tests.
+The AST, diagnostic, tokenizer, line-scanner, and lexical-helper contracts are
+implemented, but the scaffold still does not contain parser, generator,
+conversion, validation, or compatibility-table behavior. Tokenization helpers
+do not claim parser compatibility on their own. The crate does not copy
+compatibility YAML or promise wire compatibility with TypeScript object
+serialization. Those behaviors are introduced only with focused strict/tolerant
+and round-trip tests.

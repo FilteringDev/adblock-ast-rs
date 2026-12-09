@@ -8,10 +8,10 @@ TypeScript AGTree package in
 
 ## Status
 
-This repository is currently a buildable scaffold. It now exposes owned AST,
-typed error, and parser-option contracts through the public module layout, but
-it does not yet parse, generate, convert, or validate adblock rules. The
-project is not published to crates.io.
+This repository is currently a buildable scaffold with implemented owned AST,
+typed error, parser-option, tokenizer, line-scanning, and shared lexical-helper
+contracts. It does not yet parse, generate, convert, or validate adblock rules.
+The project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -27,6 +27,15 @@ defines strict/tolerant, raw, location, and syntax controls, while
 `adblock_ast::errors` provides span-aware parse, conversion, and validation
 diagnostics. Parsing and generation entry points are intentionally not exposed
 yet.
+
+## Implemented lexical contracts
+
+`adblock_ast::tokenizer` provides borrowed UTF-8 token and filter-list line
+iterators with half-open byte spans. Cosmetic separators retain their AGTree
+raw-content behavior, while line scanning recognizes CRLF, LF, and CR.
+`adblock_ast::utils` provides parity-aware escape, quote/regex-aware search and
+split, quote, and rule-whitespace helpers. These primitives do not constitute
+parser or generator behavior.
 
 ## Requirements
 
@@ -60,7 +69,8 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `src/converter/` | Planned syntax conversion APIs. |
 | `src/validator.rs` | Planned compatibility-aware validation. |
 | `src/compatibility_tables/` | Planned data-backed syntax and product support queries. |
-| `src/tokenizer.rs`, `src/utils.rs`, `src/ast_utils.rs` | Planned shared lexical and AST utilities. |
+| `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |
+| `src/ast_utils.rs` | Planned AST-specific utilities. |
 | `tests/` | Public API and behavior regression tests. |
 | `docs/architecture.md` | The TypeScript-to-Rust responsibility map and implementation order. |
 | `.github/workflows/` | Required repository and moving-toolchain checks. |
