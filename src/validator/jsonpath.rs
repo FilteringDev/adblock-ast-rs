@@ -187,11 +187,30 @@ pub fn analyze_jsonpath_with_mode(
             requires_assignment_permission: false,
         };
     }
+    if role == ArgumentRole::JsonPathNeedle && is_response_needle(trimmed) {
+        return JsonPathAnalysis {
+            expression: expression.to_owned(),
+            span,
+            state: JsonPathAnalysisState::Supported,
+            syntax: Some(match dialect {
+                JsonPathDialect::AdGuard => JsonPathSyntax::AdGuardLegacy,
+                JsonPathDialect::UBlockOrigin => JsonPathSyntax::UBlockOriginLegacy,
+                JsonPathDialect::AdblockPlus => JsonPathSyntax::AdblockPlusRaw,
+            }),
+            operation: JsonPathOperation::Prune,
+            diagnostic: None,
+            requires_assignment_permission: false,
+        };
+    }
     match dialect {
         JsonPathDialect::AdGuard => analyze_adguard(expression, span, trimmed, mode),
         JsonPathDialect::UBlockOrigin => analyze_ubo(expression, span, trimmed),
         JsonPathDialect::AdblockPlus => analyze_abp(expression, span, trimmed),
     }
+}
+
+fn is_response_needle(value: &str) -> bool {
+    value.starts_with('/') || value.starts_with("url:")
 }
 
 fn analyze_adguard(

@@ -18,8 +18,10 @@ and hosts-file rules plus empty/tolerant-invalid entries. Static modifier,
 redirect, and scriptlet compatibility tables are generated from the pinned
 MIT-licensed AGTree data, and the validator performs platform, lifecycle,
 modifier, scriptlet-contract, trust, and conservative JSONPath checks without
-mutating the AST. Structured selector conversion and async pipelines are still
-planned. The project is not published to crates.io.
+mutating the AST. Synchronous conversion now transforms owned AST values for a
+concrete AdGuard, uBlock Origin, or Adblock Plus target. General structured
+selector conversion and async pipelines are still planned. The project is not
+published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -72,6 +74,45 @@ retain the narrowest available source span, or `None` when locations were not
 collected. Safe options disable trusted-list, trusted-resource, and JSONPath
 assignment permission independently. Scriptlet scope comes from the AST
 exception marker and domains; it is not inferred from raw rule text.
+
+## Conversion
+
+```rust
+use adblock_ast::compatibility_tables::SpecificPlatform;
+use adblock_ast::converter::{ConversionOptions, convert_rule};
+use adblock_ast::generator::generate_rule;
+use adblock_ast::parser::{ParserOptions, parse_rule};
+
+let rule = parse_rule(
+    "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
+    &ParserOptions::default(),
+)?;
+let converted = convert_rule(
+    &rule,
+    &ConversionOptions::new(SpecificPlatform::UboExtChrome),
+)?;
+assert_eq!(
+    generate_rule(&converted.rules[0])?,
+    "example.org##+js(set-constant.js, ads, [])"
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`convert_rule` and `convert_filter_list` are transactional, deterministic,
+read-only AST operations with no parser round trip or runtime I/O. Compatible
+one-to-many results (notably Adblock Plus multi-call snippets) expand in
+source order. Unchanged values are exact owned clones; changed rule-level raw
+text and source spans are cleared while retained line endings remain intact.
+Compatibility tables drive modifier, redirect, and scriptlet target names.
+
+The implemented subset includes basic network aliases, supported redirect
+resources, element/CSS rules, ordinary structured HTML selectors, scriptlet
+prefix/alias normalization, the domain-modifier bridge, and the documented
+set-constant, prevent-fetch, remove selector, and prune-response transforms.
+Hosts rules, raw JavaScript cross-syntax conversion, arbitrary special
+selector rewriting, unsupported platform modifiers/resources, ABP raw JSONPath
+crossing, mutation JSONPath, and untrusted `v2:`/AdGuard JSONPath mode crossing
+return typed errors rather than lossy output.
 
 ## Implemented lexical contracts
 
@@ -213,7 +254,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | `src/errors.rs` | Typed source-span and operation diagnostic contracts. |
 | `src/parser/` | Comment, cosmetic, scriptlet, network, hosts, and filter-list parsing plus parser options. |
 | `src/generator/` | Comment, cosmetic, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
-| `src/converter/` | Planned syntax conversion APIs. |
+| `src/converter/` | Implemented read-only rule/filter-list AST conversion for concrete targets. |
 | `src/validator.rs` | Implemented read-only compatibility and conservative JSONPath validation. |
 | `src/compatibility_tables/` | Implemented generated data-backed syntax and product support queries. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |

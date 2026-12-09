@@ -3,10 +3,11 @@
 //! The crate currently provides owned AST, typed diagnostics, lexical
 //! primitives, strict/tolerant parser-to-generator behavior, generated
 //! static modifier, redirect, and scriptlet compatibility data, and
-//! read-only compatibility validation. Conversion remains unimplemented.
+//! read-only compatibility validation, plus deterministic owned-AST
+//! conversion for concrete AdGuard, uBlock Origin, and Adblock Plus targets.
 //!
 //! See [`CONTRIBUTING.md`](https://github.com/FilteringDev/adblock-ast-rs/blob/main/CONTRIBUTING.md)
-//! for development requirements and `docs/architecture.md` for the planned
+//! for development requirements and `docs/architecture.md` for the
 //! TypeScript-to-Rust mapping.
 
 pub mod ast_utils;

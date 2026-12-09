@@ -15,7 +15,7 @@ ownership, allocation, or error implementation.
 | AST mutation and helpers | `ast_utils` | Public module scaffold |
 | Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
-| Raw and AST conversion | `converter` | Public module scaffold |
+| Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
 | Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Generated static metadata, provenance, platforms, and query APIs implemented |
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
@@ -113,7 +113,14 @@ Base and wiki prose must pass the same source-license admission before retention
 8. Add compatibility tables and validator queries. **Compatibility tables,
    static provenance/query APIs, read-only validation, and the conservative
    JSONPath analyzer are implemented.**
-9. Add conversion APIs over the tested AST and generator.
+9. Add conversion APIs over the tested AST and generator. **Implemented as a
+   synchronous, non-mutating AST converter.** Concrete AdGuard, uBlock
+   Origin, and Adblock Plus platforms select compatibility variants.
+   Conversion supports common/network modifier and redirect normalization,
+   stable cosmetic bodies, scriptlet aliases and bounded special cases, ABP
+   one-to-many expansion, transactional filter lists, and conservative
+   JSONPath crossing. It does not implement arbitrary selector-language
+   lowering or async I/O.
 10. Add bounded Tokio stream processing and reference-backed conformance.
 11. Add property, corpus, differential, fuzz, benchmark, and downstream
    integration tests when their corresponding behavior exists.
@@ -131,7 +138,9 @@ modifier and scriptlet contracts plus separate trust permissions, and
 classifies a proven subset of AdGuard, uBlock Origin, and Adblock Plus
 JSONPath-like arguments. It is a syntax/diagnostic analyzer, not an evaluator;
 unsupported constructs remain explicit warnings and no full AGTree parity is
-claimed. The cosmetic slice structurally models CSS blocks but does not create CSS
+claimed. Conversion is implemented only for the proven subsets documented in
+`src/converter/mod.rs`; all changed values are generated and validated before
+return. The cosmetic slice structurally models CSS blocks but does not create CSS
 declaration or element-selector ASTs. HTML filtering retains a raw selector by
 default and creates compound/combinator/attribute/pseudo-class selector nodes
 when `parse_html_filtering_bodies` is enabled. Comment preprocessor expressions
@@ -140,8 +149,10 @@ dependency-free semantic object/array/string/number/boolean/null AST for common
 JSON5 input; unsupported comments and uncommon string escapes are typed parser
 errors. Network parsing supports canonical basic modifiers and dependency-free
 hosts/IP/domain validation; compatibility-sensitive modifier interpretation
-remains outside the parser. The crate still does not contain selector
-conversion or async pipeline behavior. Generated compatibility metadata is copied
+remains outside the parser. The converter handles ordinary HTML selector trees
+but deliberately rejects cross-product special selector semantics that have no
+proven transform. The crate still does not contain general selector conversion
+or async pipeline behavior. Generated compatibility metadata is copied
 under the admitted AGTree MIT license; the YAML files themselves and reference
 checkout are not packaged. The crate does not promise wire compatibility with
 TypeScript object serialization. New behaviors are introduced only with focused

@@ -1783,7 +1783,14 @@ fn validate_scriptlet_parameters(
     }
     let supplied = &call[1..];
     let mode = trailing_jsonpath_mode(data, supplied);
-    let extra_start = data.parameters.len() + usize::from(mode.is_some());
+    let extra_start = if matches!(
+        data.metadata.name,
+        "json-prune-fetch-response.js" | "json-prune-xhr-response.js"
+    ) {
+        supplied.len()
+    } else {
+        data.parameters.len() + usize::from(mode.is_some())
+    };
     if supplied.len() > extra_start {
         for extra in &supplied[extra_start..] {
             push_error(
