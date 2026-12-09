@@ -47,11 +47,11 @@ fn round_trips_supported_filter_lists_with_mixed_newlines() {
     let list = parse_filter_list(input, &ParserOptions::default()).expect("filter list");
 
     assert_eq!(generate_filter_list(&list).expect("generate list"), input);
-    assert_eq!(list.rules.len(), 4);
-    assert_eq!(list.rules[0].newline(), Some(NewLine::CrLf));
-    assert_eq!(list.rules[1].newline(), Some(NewLine::Lf));
-    assert_eq!(list.rules[2].newline(), Some(NewLine::Cr));
-    assert!(list.rules[3].category() == RuleCategory::Empty);
+    assert_eq!(list.children.len(), 4);
+    assert_eq!(list.children[0].newline(), Some(NewLine::CrLf));
+    assert_eq!(list.children[1].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[2].newline(), Some(NewLine::Cr));
+    assert!(list.children[3].category() == RuleCategory::Empty);
 }
 
 #[test]
@@ -63,8 +63,8 @@ fn tolerant_round_trip_preserves_invalid_rules_and_line_endings() {
     let input = "ads$\r\n##+js(ok)\n";
     let list = parse_filter_list(input, &options).expect("tolerant filter list");
 
-    assert_eq!(list.rules[0].category(), RuleCategory::Invalid);
-    assert_eq!(list.rules[1].syntax(), AdblockSyntax::UBlockOrigin);
+    assert_eq!(list.children[0].category(), RuleCategory::Invalid);
+    assert_eq!(list.children[1].syntax(), AdblockSyntax::UBlockOrigin);
     assert_eq!(
         generate_filter_list(&list).expect("generate tolerant list"),
         input

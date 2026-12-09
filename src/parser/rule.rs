@@ -1,6 +1,7 @@
 use crate::errors::{ParseError, ParseErrorKind};
 use crate::nodes::{
-    AdblockSyntax, CosmeticRule, EmptyRule, InvalidRule, NetworkRule, RawRule, Rule, RuleMetadata,
+    AdblockSyntax, CosmeticRule, EmptyRule, InvalidRule, NetworkRule, RawRule, RawSource, Rule,
+    RuleCategory, RuleMetadata,
 };
 
 use super::comment::{is_comment_rule, parse_comment_rule_at};
@@ -62,7 +63,7 @@ pub(crate) fn parse_rule_line(
             text_with_newline,
         )?;
         if options.include_raw {
-            metadata = metadata.with_raw(RawRule {
+            metadata = metadata.with_raw(RawSource {
                 text: input.to_owned(),
                 newline,
             });
@@ -81,7 +82,7 @@ pub(crate) fn parse_rule_line(
                 text_with_newline,
             )?;
             if options.include_raw {
-                metadata = metadata.with_raw(RawRule {
+                metadata = metadata.with_raw(RawSource {
                     text: input.to_owned(),
                     newline,
                 });
@@ -125,6 +126,10 @@ pub(crate) fn parse_rule_line(
         };
     }
 
+    if options.ignore_cosmetic && is_cosmetic_rule(input) {
+        return ignored_rule(input, RuleCategory::Cosmetic, options, base_offset, newline);
+    }
+
     let cosmetic_error = match parse_cosmetic_rule_at(input, options, base_offset) {
         Ok(mut cosmetic) => {
             prepare_metadata(
@@ -146,6 +151,10 @@ pub(crate) fn parse_rule_line(
             newline,
             text_with_newline,
         );
+    }
+
+    if options.ignore_network {
+        return ignored_rule(input, RuleCategory::Network, options, base_offset, newline);
     }
 
     if options.parse_host_rules
@@ -198,7 +207,7 @@ fn recover_parse_error(
         None,
     )?;
     if options.include_raw {
-        metadata = metadata.with_raw(RawRule {
+        metadata = metadata.with_raw(RawSource {
             text: input.to_owned(),
             newline,
         });
@@ -226,11 +235,33 @@ fn prepare_metadata(
 ) {
     metadata.newline = newline;
     if options.include_raw {
-        metadata.raw = Some(RawRule {
+        metadata.raw = Some(RawSource {
             text: input.to_owned(),
             newline,
         });
     }
+}
+
+fn ignored_rule(
+    input: &str,
+    kind: RuleCategory,
+    options: &ParserOptions,
+    base_offset: usize,
+    newline: Option<crate::nodes::NewLine>,
+) -> Result<Rule, ParseError> {
+    let syntax = match kind {
+        RuleCategory::Cosmetic => syntax_hint(input),
+        RuleCategory::Network => AdblockSyntax::Common,
+        _ => AdblockSyntax::Common,
+    };
+    let mut metadata = metadata(syntax, input, options, base_offset, newline, None)?;
+    if options.include_raw {
+        metadata = metadata.with_raw(RawSource {
+            text: input.to_owned(),
+            newline,
+        });
+    }
+    Ok(Rule::Raw(RawRule::new(metadata, input, kind)))
 }
 
 fn metadata(

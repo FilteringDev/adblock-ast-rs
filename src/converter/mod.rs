@@ -1,14 +1,16 @@
 //! Deterministic conversion between supported adblock syntaxes.
 //!
 //! Conversion consumes the shared owned AST and never mutates, reparses, or
-//! downloads data. The target is always a concrete compatibility platform;
-//! its product determines the requested syntax. Common rules which are valid
-//! for that product may remain [`AdblockSyntax::Common`].
+//! downloads data. The target is a concrete [`Platform`] resolved through an
+//! explicitly supplied [`PlatformRegistry`]; its inherited compatibility
+//! platform determines the requested syntax. Common rules that are valid for
+//! that product may remain [`AdblockSyntax::Common`]. Undefined or explicitly
+//! denied custom feature support fails closed.
 //!
 //! A rule conversion can produce more than one rule. In particular, Adblock
 //! Plus snippet filters with several calls are expanded in place when the
 //! target syntax supports only one call per rule. Unchanged rules, including
-//! comments, empty/invalid nodes, and same-syntax input, are owned clones and
+//! comments, empty/invalid/raw nodes, and same-syntax input, are owned clones and
 //! compare equal to their inputs.
 //!
 //! Converted values clear rule-level raw lexemes and source spans because the
@@ -25,10 +27,17 @@
 //! access, or parser round trip is performed.
 
 use std::collections::HashSet;
+use std::sync::Arc;
+
+mod pipeline;
+
+pub use pipeline::{
+    ConversionResult, FilterListConverter, RawFilterListConverter, RawRuleConverter, RuleConverter,
+};
 
 use crate::compatibility_tables::{
-    ArgumentRole, GenericPlatform, JsonPathDialect, ResourceType, ScriptletData, SpecificPlatform,
-    modifiers, redirects, scriptlets,
+    ArgumentRole, GenericPlatform, JsonPathDialect, Platform, PlatformRegistry, ResourceType,
+    ScriptletData, SpecificPlatform, modifiers, redirects, scriptlets,
 };
 use crate::errors::{ConversionError, ConversionErrorKind};
 use crate::generator::generate_rule;
@@ -49,10 +58,14 @@ use crate::validator::{ValidationOptions, validate_rule};
 ///
 /// The destination platform determines the target syntax and compatibility
 /// table variant. All trust permissions default to disabled.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct ConversionOptions {
-    /// Concrete product/platform receiving the generated rules.
+    /// Concrete generated compatibility platform retained by the converter.
     pub target: SpecificPlatform,
+    /// Canonical public platform identity, including custom registry names.
+    pub platform: Platform,
+    /// Immutable custom platform and support definitions.
+    pub registry: Arc<PlatformRegistry>,
     /// Whether source provenance is a trusted filter-list context.
     pub filter_list_trusted: bool,
     /// Whether trusted scriptlet resources are allowed in the target context.
@@ -67,39 +80,71 @@ pub struct ConversionOptions {
 impl ConversionOptions {
     /// Creates safe options for a concrete target platform.
     #[must_use]
-    pub const fn new(target: SpecificPlatform) -> Self {
+    pub fn new(target: SpecificPlatform) -> Self {
         Self {
+            platform: Platform::from(target),
             target,
+            registry: Arc::new(PlatformRegistry::builtins()),
             filter_list_trusted: false,
             trusted_resource_eligible: false,
             jsonpath_assignment_allowed: false,
         }
     }
 
+    /// Creates safe conversion options for a built-in or registered custom
+    /// concrete platform.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed conversion configuration error when `platform` is not
+    /// a registered concrete platform.
+    pub fn for_platform(
+        platform: impl Into<Platform>,
+        registry: Arc<PlatformRegistry>,
+    ) -> Result<Self, ConversionError> {
+        let platform = platform.into();
+        let target = registry
+            .specific_platform(platform.clone())
+            .map_err(|error| {
+                ConversionError::new(
+                    ConversionErrorKind::InvalidConfiguration,
+                    format!("invalid conversion platform: {error}"),
+                )
+            })?;
+        Ok(Self {
+            platform,
+            target,
+            registry,
+            filter_list_trusted: false,
+            trusted_resource_eligible: false,
+            jsonpath_assignment_allowed: false,
+        })
+    }
+
     /// Sets the trusted filter-list permission.
     #[must_use]
-    pub const fn with_filter_list_trusted(mut self, trusted: bool) -> Self {
+    pub fn with_filter_list_trusted(mut self, trusted: bool) -> Self {
         self.filter_list_trusted = trusted;
         self
     }
 
     /// Sets trusted-resource eligibility.
     #[must_use]
-    pub const fn with_trusted_resource_eligible(mut self, eligible: bool) -> Self {
+    pub fn with_trusted_resource_eligible(mut self, eligible: bool) -> Self {
         self.trusted_resource_eligible = eligible;
         self
     }
 
     /// Explicitly permits the bounded trust-gated JSONPath conversion subset.
     #[must_use]
-    pub const fn with_jsonpath_assignment_allowed(mut self, allowed: bool) -> Self {
+    pub fn with_jsonpath_assignment_allowed(mut self, allowed: bool) -> Self {
         self.jsonpath_assignment_allowed = allowed;
         self
     }
 
     /// Returns the requested product-specific syntax.
     #[must_use]
-    pub const fn target_syntax(self) -> AdblockSyntax {
+    pub const fn target_syntax(&self) -> AdblockSyntax {
         match self.target.product() {
             AdblockProduct::AdGuard => AdblockSyntax::AdGuard,
             AdblockProduct::UBlockOrigin => AdblockSyntax::UBlockOrigin,
@@ -107,15 +152,30 @@ impl ConversionOptions {
         }
     }
 
-    const fn validation(self) -> ValidationOptions {
+    fn validation(&self) -> ValidationOptions {
         ValidationOptions {
             platform: self.target,
+            target: self.platform.clone(),
+            registry: Arc::clone(&self.registry),
             filter_list_trusted: self.filter_list_trusted,
             trusted_resource_eligible: self.trusted_resource_eligible,
             jsonpath_assignment_allowed: self.jsonpath_assignment_allowed,
         }
     }
 }
+
+impl PartialEq for ConversionOptions {
+    fn eq(&self, other: &Self) -> bool {
+        self.target == other.target
+            && self.platform == other.platform
+            && self.filter_list_trusted == other.filter_list_trusted
+            && self.trusted_resource_eligible == other.trusted_resource_eligible
+            && self.jsonpath_assignment_allowed == other.jsonpath_assignment_allowed
+            && self.registry == other.registry
+    }
+}
+
+impl Eq for ConversionOptions {}
 
 impl Default for ConversionOptions {
     fn default() -> Self {
@@ -136,6 +196,8 @@ pub struct RuleConversionResult {
     pub target_syntax: AdblockSyntax,
     /// Concrete compatibility platform selected for output.
     pub target: SpecificPlatform,
+    /// Canonical public platform identity, including custom registry names.
+    pub target_platform: Platform,
 }
 
 impl RuleConversionResult {
@@ -163,6 +225,8 @@ pub struct FilterListConversionResult {
     pub target_syntax: AdblockSyntax,
     /// Concrete compatibility platform selected for output.
     pub target: SpecificPlatform,
+    /// Canonical public platform identity, including custom registry names.
+    pub target_platform: Platform,
 }
 
 impl FilterListConversionResult {
@@ -199,19 +263,28 @@ pub fn convert_rule(
     let target_syntax = options.target_syntax();
 
     if rule.syntax() == target_syntax
-        || matches!(rule, Rule::Empty(_) | Rule::Comment(_) | Rule::Invalid(_))
+        || matches!(
+            rule,
+            Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) | Rule::Invalid(_)
+        )
     {
+        if !options.platform.is_built_in() {
+            validate_custom_target(rule, options)?;
+        }
         return Ok(RuleConversionResult {
             rules: vec![rule.clone()],
             converted: false,
             source_syntax: rule.syntax(),
             target_syntax,
             target: options.target,
+            target_platform: options.platform.clone(),
         });
     }
 
     let rules = match rule {
-        Rule::Empty(_) | Rule::Comment(_) | Rule::Invalid(_) => vec![rule.clone()],
+        Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) | Rule::Invalid(_) => {
+            vec![rule.clone()]
+        }
         Rule::Network(network) => convert_network(network, options)?,
         Rule::Cosmetic(cosmetic) => convert_cosmetic(cosmetic, options)?,
     };
@@ -241,7 +314,7 @@ pub fn convert_filter_list(
     let mut converted = false;
     let mut output = Vec::new();
 
-    for rule in &filter_list.rules {
+    for rule in &filter_list.children {
         let result = convert_rule(rule, options)?;
         converted |= result.converted;
         if result.rules.len() > 1 {
@@ -264,6 +337,7 @@ pub fn convert_filter_list(
             converted: false,
             target_syntax: options.target_syntax(),
             target: options.target,
+            target_platform: options.platform.clone(),
         });
     }
 
@@ -272,6 +346,7 @@ pub fn convert_filter_list(
         converted: true,
         target_syntax: options.target_syntax(),
         target: options.target,
+        target_platform: options.platform.clone(),
     })
 }
 
@@ -291,6 +366,37 @@ fn validate_options(
     Ok(())
 }
 
+fn validate_custom_target(rule: &Rule, options: &ConversionOptions) -> Result<(), ConversionError> {
+    if matches!(rule, Rule::Invalid(_)) {
+        return Ok(());
+    }
+    if let Rule::Raw(raw) = rule {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!(
+                "custom target {} requires semantic inspection; the {:?} rule was intentionally raw",
+                options.platform, raw.kind
+            ),
+            rule.span(),
+        ));
+    }
+    let result = validate_rule(rule, &options.validation());
+    if let Some(error) = result.errors.into_iter().next() {
+        return Err(match error.span() {
+            Some(span) => ConversionError::at(
+                ConversionErrorKind::UnsupportedSyntax,
+                format!("custom platform rejected output: {error}"),
+                span,
+            ),
+            None => ConversionError::new(
+                ConversionErrorKind::UnsupportedSyntax,
+                format!("custom platform rejected output: {error}"),
+            ),
+        });
+    }
+    Ok(())
+}
+
 fn finish_rule_conversion(
     input: &Rule,
     mut rules: Vec<Rule>,
@@ -305,12 +411,16 @@ fn finish_rule_conversion(
     }
     let converted = rules.len() != 1 || rules[0] != *input;
     if !converted {
+        if !options.platform.is_built_in() {
+            validate_custom_target(input, options)?;
+        }
         return Ok(RuleConversionResult {
             rules,
             converted: false,
             source_syntax: input.syntax(),
             target_syntax: options.target_syntax(),
             target: options.target,
+            target_platform: options.platform.clone(),
         });
     }
 
@@ -348,6 +458,7 @@ fn finish_rule_conversion(
         source_syntax: input.syntax(),
         target_syntax: options.target_syntax(),
         target: options.target,
+        target_platform: options.platform.clone(),
     })
 }
 
@@ -850,11 +961,11 @@ fn convert_element(
     )?;
     output.modifiers = modifiers;
     output.domains = domains;
-    output.metadata.syntax = if output.modifiers.is_some() {
+    output.metadata.set_syntax(if output.modifiers.is_some() {
         options.target_syntax()
     } else {
         AdblockSyntax::Common
-    };
+    });
     output.separator = Value::new(exception_separator(
         options.target_syntax(),
         rule.exception,
@@ -881,7 +992,7 @@ fn convert_css(
     )?;
     output.modifiers = modifiers;
     output.domains = domains;
-    output.metadata.syntax = options.target_syntax();
+    output.metadata.set_syntax(options.target_syntax());
     let extended = matches!(
         rule.separator.value,
         CosmeticRuleSeparator::ExtendedCssElementHiding
@@ -936,7 +1047,7 @@ fn convert_html(
     )?;
     output.modifiers = modifiers;
     output.domains = domains;
-    output.metadata.syntax = options.target_syntax();
+    output.metadata.set_syntax(options.target_syntax());
     output.separator = Value::new(match (options.target.product(), rule.exception) {
         (AdblockProduct::AdGuard, false) => CosmeticRuleSeparator::HtmlFiltering,
         (AdblockProduct::AdGuard, true) => CosmeticRuleSeparator::HtmlFilteringException,
@@ -1234,7 +1345,7 @@ fn prepare_scriptlet_shell_syntax(
     output: &mut ScriptletInjectionRule,
     options: &ConversionOptions,
 ) {
-    output.metadata.syntax = options.target_syntax();
+    output.metadata.set_syntax(options.target_syntax());
     output.separator = Value::new(match (options.target.product(), output.exception) {
         (AdblockProduct::AdGuard, false) => CosmeticRuleSeparator::AdGuardScriptletInjection,
         (AdblockProduct::AdGuard, true) => {

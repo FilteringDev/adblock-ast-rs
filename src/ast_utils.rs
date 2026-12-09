@@ -28,7 +28,7 @@ pub(crate) fn clear_converted_rule_sources(rule: &mut Rule) {
             }
         },
         Rule::Cosmetic(cosmetic) => clear_cosmetic_sources(cosmetic),
-        Rule::Empty(_) | Rule::Comment(_) | Rule::Invalid(_) => {}
+        Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) | Rule::Invalid(_) => {}
     }
 }
 

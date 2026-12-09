@@ -1,13 +1,16 @@
 //! Rust AST toolkit for adblock filter lists.
 //!
-//! The crate currently provides owned AST, typed diagnostics, lexical
-//! primitives, strict/tolerant parser-to-generator behavior, generated
-//! static modifier, redirect, and scriptlet compatibility data, and
-//! read-only compatibility validation, plus deterministic owned-AST
-//! conversion for concrete AdGuard, uBlock Origin, and Adblock Plus targets.
-//! With the default `tokio-pipeline` feature, the `pipeline` module also
-//! processes filter lists incrementally over bounded asynchronous input and
-//! output.
+//! The crate provides an AGTree v5-style public surface over an owned AST:
+//! reusable rule/filter-list parser pipelines, typed generators, AST and raw
+//! converters, compatibility-aware validators, deterministic walk/find
+//! traversal, and an immutable platform registry for built-in or custom
+//! targets. Modifier, redirect, scriptlet, selector, JSONPath, and trust
+//! support are represented as independently tagged capabilities and unknown
+//! support fails closed.
+//!
+//! The parser/generator/converter/validator flow is synchronous. With the
+//! default `tokio-pipeline` feature, the separate `pipeline` module also
+//! processes filter lists over bounded asynchronous input and output.
 //!
 //! See [`CONTRIBUTING.md`](https://github.com/FilteringDev/adblock-ast-rs/blob/main/CONTRIBUTING.md)
 //! for development requirements and `docs/architecture.md` for the
@@ -26,5 +29,48 @@ pub mod tokenizer;
 pub mod utils;
 pub mod validator;
 pub mod version;
+pub mod walker;
 
+pub use compatibility_tables::{
+    FeatureCategory, FeatureSupport, FeatureSupportResult, Platform, PlatformDefinition,
+    PlatformDefinitionError, PlatformExpressionError, PlatformExpressionEvaluator,
+    PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition, PlatformQuery,
+    PlatformQueryError, PlatformRegistry, PlatformRegistryBuilder, RuleFamily, SelectorDialect,
+    SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
+};
+pub use converter::{
+    ConversionOptions, ConversionResult, FilterListConverter, RawFilterListConverter,
+    RawRuleConverter, RuleConverter,
+};
+pub use errors::{
+    CapacityOverflowError, CapacityRegion, ConversionError, ConversionErrorKind, GenerationError,
+    GenerationErrorKind, ParseError, ParseErrorKind, SourceSpanError, ValidationError,
+    ValidationErrorKind,
+};
+pub use generator::{FilterListGenerator, RuleGenerator};
+pub use nodes::{
+    AdblockProduct, AdblockSyntax, AnyCosmeticRule, AnyNetworkRule, AnyRule, App, AppList, AstNode,
+    AttributeSelectorCase, AttributeSelectorFlagValue, AttributeSelectorOperator,
+    AttributeSelectorOperatorValue, BasicNetworkRule, CommentMarker, CommentRule, CommentRuleType,
+    CosmeticRule, CosmeticRuleSeparator, CosmeticRuleType, Domain, DomainList, DomainListSeparator,
+    ElementHidingRule, ElementHidingRuleBody, EmptyRule, FilterList, InvalidRule, ListItemNodeType,
+    ListNodeType, Method, MethodList, Modifier, ModifierList, NetworkRule, NetworkRuleType,
+    NewLine, NodeType, Parameter, ParameterList, QuoteKind, QuoteType, Raw, RawRule, RawSource,
+    Rule, RuleCategory, RuleMetadata, ScriptletArgument, ScriptletInjectionRule,
+    ScriptletInjectionRuleBody, SelectorCombinator, SelectorCombinatorValue, SelectorList,
+    SourceSpan, StealthOption, StealthOptionList, SyntaxFlags, Value, ValueKind,
+};
+pub use parser::{
+    FilterListParseOptions, FilterListPipeline, FilterListScanner, ParseErrorHandler, ParseMode,
+    ParseOptions, ParserCapacity, ParserOptions, RuleKind, RuleParserPipeline, ScannedRuleInfo,
+};
+pub use parser::{
+    parse_app_list, parse_domain_list, parse_method_list, parse_modifier, parse_stealth_option_list,
+};
+pub use validator::{
+    FilterListValidator, ModifierValidationScope, ModifierValidator, RuleValidator,
+    ValidationOptions, ValidationResult, ValidationWarning, ValidationWarningKind,
+};
+pub use version::AGTREE_VERSION;
 pub use version::VERSION;
+pub use walker::{WalkAction, WalkOptions, find, find_all, find_last, walk};

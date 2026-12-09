@@ -2,7 +2,7 @@ use std::net::IpAddr;
 
 use crate::errors::{ParseError, ParseErrorKind};
 use crate::nodes::{
-    AdblockSyntax, BasicNetworkRule, HostRule, HostnameList, Modifier, ModifierList, RawRule,
+    AdblockSyntax, BasicNetworkRule, HostRule, HostnameList, Modifier, ModifierList, RawSource,
     RuleMetadata, SourceSpan, Value,
 };
 use crate::utils::{
@@ -530,7 +530,7 @@ fn rule_metadata(
         metadata = metadata.with_span(offsetter.span(0, input.len())?);
     }
     if options.include_raw {
-        metadata = metadata.with_raw(RawRule::new(input));
+        metadata = metadata.with_raw(RawSource::new(input));
     }
     Ok(metadata)
 }

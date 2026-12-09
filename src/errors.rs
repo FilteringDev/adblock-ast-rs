@@ -60,7 +60,73 @@ pub enum ParseErrorKind {
     UnsupportedSyntax,
     /// Parser options are incompatible or otherwise invalid.
     InvalidConfiguration,
+    /// A reusable parser region exceeded its configured or hard capacity.
+    CapacityOverflow,
 }
+
+/// One independently bounded parser capacity region.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CapacityRegion {
+    /// Token records for one rule.
+    Tokens,
+    /// Primary children such as modifiers, hints, or agents.
+    Items,
+    /// Secondary children such as cosmetic domains.
+    Domains,
+    /// Scriptlet body values.
+    ScriptletBody,
+}
+
+/// A parser capacity request that cannot be satisfied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CapacityOverflowError {
+    region: CapacityRegion,
+    requested: usize,
+    limit: usize,
+}
+
+impl CapacityOverflowError {
+    /// Creates a capacity overflow diagnostic.
+    #[must_use]
+    pub const fn new(region: CapacityRegion, requested: usize, limit: usize) -> Self {
+        Self {
+            region,
+            requested,
+            limit,
+        }
+    }
+
+    /// Returns the exhausted capacity region.
+    #[must_use]
+    pub const fn region(&self) -> CapacityRegion {
+        self.region
+    }
+
+    /// Returns the requested count.
+    #[must_use]
+    pub const fn requested(&self) -> usize {
+        self.requested
+    }
+
+    /// Returns the enforced limit.
+    #[must_use]
+    pub const fn limit(&self) -> usize {
+        self.limit
+    }
+}
+
+impl fmt::Display for CapacityOverflowError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(
+            formatter,
+            "parser {:?} capacity exceeded: requested {}, limit {}",
+            self.region, self.requested, self.limit
+        )
+    }
+}
+
+impl Error for CapacityOverflowError {}
 
 /// A parse failure with a typed classification and optional narrow source span.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -68,6 +134,7 @@ pub struct ParseError {
     kind: ParseErrorKind,
     message: String,
     span: Option<SourceSpan>,
+    capacity: Option<CapacityOverflowError>,
 }
 
 impl ParseError {
@@ -78,6 +145,7 @@ impl ParseError {
             kind,
             message: message.into(),
             span: None,
+            capacity: None,
         }
     }
 
@@ -92,6 +160,17 @@ impl ParseError {
     pub const fn with_span(mut self, span: SourceSpan) -> Self {
         self.span = Some(span);
         self
+    }
+
+    /// Creates a parse failure caused by parser capacity.
+    #[must_use]
+    pub fn capacity(error: CapacityOverflowError) -> Self {
+        Self {
+            kind: ParseErrorKind::CapacityOverflow,
+            message: error.to_string(),
+            span: None,
+            capacity: Some(error),
+        }
     }
 
     /// Returns the typed failure classification.
@@ -111,6 +190,12 @@ impl ParseError {
     pub const fn span(&self) -> Option<SourceSpan> {
         self.span
     }
+
+    /// Returns typed capacity details when this is an overflow failure.
+    #[must_use]
+    pub const fn capacity_overflow(&self) -> Option<&CapacityOverflowError> {
+        self.capacity.as_ref()
+    }
 }
 
 impl fmt::Display for ParseError {
@@ -129,7 +214,13 @@ impl fmt::Display for ParseError {
     }
 }
 
-impl Error for ParseError {}
+impl Error for ParseError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        self.capacity
+            .as_ref()
+            .map(|error| error as &(dyn Error + 'static))
+    }
+}
 
 /// A machine-readable classification of a conversion failure.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]

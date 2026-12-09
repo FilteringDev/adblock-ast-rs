@@ -9,7 +9,7 @@ use adblock_ast::errors::{
 use adblock_ast::nodes::{
     AdblockProduct, AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, Domain, DomainList,
     DomainListSeparator, EmptyRule, FilterList, InvalidRule, Modifier, ModifierList, NewLine,
-    Parameter, ParameterList, QuoteKind, RawRule, Rule, RuleCategory, RuleMetadata,
+    Parameter, ParameterList, QuoteKind, RawSource, Rule, RuleCategory, RuleMetadata,
     ScriptletArgument, ScriptletInjectionRule, ScriptletInjectionRuleBody, SourceSpan, Value,
 };
 use adblock_ast::parser::{ParseErrorHandler, ParseMode, ParserOptions};
@@ -23,7 +23,7 @@ fn scriptlet_rule() -> ScriptletInjectionRule {
         metadata: RuleMetadata::new(AdblockSyntax::AdGuard)
             .with_span(span(0, 35))
             .with_raw(
-                RawRule::new("example.com#%#//scriptlet('name', '')").with_newline(NewLine::CrLf),
+                RawSource::new("example.com#%#//scriptlet('name', '')").with_newline(NewLine::CrLf),
             ),
         modifiers: None,
         domains: DomainList::new(DomainListSeparator::Comma, vec![Domain::new("example.com")]),
@@ -122,22 +122,22 @@ fn complete_rule_and_filter_list_expose_metadata() {
     let metadata = RuleMetadata::new(AdblockSyntax::AdGuard)
         .with_span(span(0, 8))
         .with_newline(NewLine::Lf)
-        .with_raw(RawRule::new("example!").with_newline(NewLine::Lf));
+        .with_raw(RawSource::new("example!").with_newline(NewLine::Lf));
     let empty = Rule::Empty(EmptyRule::new(metadata.clone()));
     let cosmetic = Rule::Cosmetic(CosmeticRule::Scriptlet(scriptlet_rule()));
     let list = FilterList::new(vec![empty, cosmetic]);
 
-    assert_eq!(list.rules[0].syntax(), AdblockSyntax::AdGuard);
-    assert_eq!(list.rules[0].category(), RuleCategory::Empty);
-    assert_eq!(list.rules[0].span(), Some(span(0, 8)));
-    assert_eq!(list.rules[0].newline(), Some(NewLine::Lf));
-    assert_eq!(list.rules[0].raw_rule(), metadata.raw.as_ref());
+    assert_eq!(list.children[0].syntax(), AdblockSyntax::AdGuard);
+    assert_eq!(list.children[0].category(), RuleCategory::Empty);
+    assert_eq!(list.children[0].span(), Some(span(0, 8)));
+    assert_eq!(list.children[0].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[0].raw_rule(), metadata.raw.as_ref());
     assert_eq!(
-        list.rules[0].raw_rule().and_then(|raw| raw.newline),
+        list.children[0].raw_rule().and_then(|raw| raw.newline),
         Some(NewLine::Lf)
     );
-    assert_eq!(list.rules[1].category(), RuleCategory::Cosmetic);
-    assert!(list.rules[1].as_cosmetic().is_some());
+    assert_eq!(list.children[1].category(), RuleCategory::Cosmetic);
+    assert!(list.children[1].as_cosmetic().is_some());
 }
 
 #[test]
@@ -169,6 +169,8 @@ fn parser_options_defaults_and_callback_are_contract_only() {
     assert!(defaults.parse_abp_specific_rules);
     assert!(defaults.parse_ubo_specific_rules);
     assert!(!defaults.ignore_comments);
+    assert!(!defaults.ignore_cosmetic);
+    assert!(!defaults.ignore_network);
     assert!(!defaults.parse_host_rules);
     assert!(!defaults.parse_html_filtering_bodies);
     assert!(defaults.on_parse_error.is_none());

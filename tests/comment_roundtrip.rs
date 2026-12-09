@@ -492,14 +492,14 @@ fn ignore_comments_builds_empty_rules_with_complete_metadata() {
 
     let list = parse_filter_list("! one\r\n! two\n! three\r", &options).expect("list");
     assert!(
-        list.rules
+        list.children
             .iter()
             .all(|rule| rule.category() == RuleCategory::Empty)
     );
-    assert_eq!(list.rules[0].newline(), Some(NewLine::CrLf));
-    assert_eq!(list.rules[1].newline(), Some(NewLine::Lf));
-    assert_eq!(list.rules[2].newline(), Some(NewLine::Cr));
-    assert_eq!(list.rules[3].category(), RuleCategory::Empty);
+    assert_eq!(list.children[0].newline(), Some(NewLine::CrLf));
+    assert_eq!(list.children[1].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[2].newline(), Some(NewLine::Cr));
+    assert_eq!(list.children[3].category(), RuleCategory::Empty);
     assert_eq!(
         generate_filter_list(&list).expect("generate ignored"),
         "\r\n\n\r"
@@ -511,13 +511,13 @@ fn comment_filter_list_preserves_all_line_endings() {
     let input = "! Title: list\r\n!+ HINT(one)\n[AdGuard 4.0]\r";
     let list = parse_filter_list(input, &ParserOptions::default()).expect("comment list");
     assert!(
-        list.rules[..3]
+        list.children[..3]
             .iter()
             .all(|rule| rule.category() == RuleCategory::Comment)
     );
-    assert_eq!(list.rules[0].newline(), Some(NewLine::CrLf));
-    assert_eq!(list.rules[1].newline(), Some(NewLine::Lf));
-    assert_eq!(list.rules[2].newline(), Some(NewLine::Cr));
+    assert_eq!(list.children[0].newline(), Some(NewLine::CrLf));
+    assert_eq!(list.children[1].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[2].newline(), Some(NewLine::Cr));
     assert_eq!(
         generate_filter_list(&list).expect("generate comments"),
         input

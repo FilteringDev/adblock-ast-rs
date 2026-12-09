@@ -3,7 +3,7 @@ use crate::nodes::{
     AdblockSyntax, Agent, AgentCommentRule, CommentMarker, CommentRule, ConfigCommentParams,
     ConfigCommentRule, ConfigNode, ConfigValue, ConfigValueKind, Hint, HintCommentRule,
     MetadataCommentRule, Parameter, ParameterList, PreProcessorCommentParams,
-    PreProcessorCommentRule, QuoteKind, RawRule, RuleMetadata, ScriptletArgument,
+    PreProcessorCommentRule, QuoteKind, RawSource, RuleMetadata, ScriptletArgument,
     SimpleCommentRule, SourceSpan, Value,
 };
 use crate::utils::{
@@ -1505,7 +1505,7 @@ fn metadata(
         metadata = metadata.with_span(offsetter.span(0, input.len())?);
     }
     if options.include_raw {
-        metadata = metadata.with_raw(RawRule::new(input));
+        metadata = metadata.with_raw(RawSource::new(input));
     }
     Ok(metadata)
 }

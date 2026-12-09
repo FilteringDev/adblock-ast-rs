@@ -17,6 +17,7 @@ pub fn generate_rule(rule: &Rule) -> Result<String, GenerationError> {
     match rule {
         Rule::Empty(_) => Ok(String::new()),
         Rule::Invalid(rule) => Ok(rule.text.clone()),
+        Rule::Raw(rule) => Ok(rule.raw.clone()),
         Rule::Comment(rule) => generate_comment_rule(rule),
         Rule::Network(rule) => generate_network_rule(rule),
         Rule::Cosmetic(rule) => generate_cosmetic_rule(rule),

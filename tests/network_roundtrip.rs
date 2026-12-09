@@ -374,9 +374,9 @@ fn strict_tolerant_and_callback_behavior_is_preserved() {
 fn filter_lists_preserve_network_line_endings() {
     let input = "||ads.example^\r\nexample.org\n@@||allow.example^$important\r";
     let list = parse_filter_list(input, &options()).expect("parse filter list");
-    assert_eq!(list.rules[0].category(), RuleCategory::Network);
-    assert_eq!(list.rules[2].category(), RuleCategory::Network);
-    assert_eq!(list.rules[3].category(), RuleCategory::Empty);
+    assert_eq!(list.children[0].category(), RuleCategory::Network);
+    assert_eq!(list.children[2].category(), RuleCategory::Network);
+    assert_eq!(list.children[3].category(), RuleCategory::Empty);
     assert_eq!(generate_filter_list(&list).unwrap(), input);
 }
 

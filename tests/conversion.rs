@@ -531,14 +531,14 @@ fn filter_list_conversion_is_ordered_transactional_and_preserves_newlines() {
         "! header\r\n#%#//scriptlet('log')\r\n#%#//scriptlet('log')\r\nx#%#//scriptlet('abort-on-property-read', 'ad')\rfinal"
     );
     assert_eq!(
-        converted.filter_list.rules[1].newline(),
+        converted.filter_list.children[1].newline(),
         Some(NewLine::CrLf)
     );
     assert_eq!(
-        converted.filter_list.rules[2].newline(),
+        converted.filter_list.children[2].newline(),
         Some(NewLine::CrLf)
     );
-    assert_eq!(converted.filter_list.rules[4].newline(), None);
+    assert_eq!(converted.filter_list.children[4].newline(), None);
     assert!(converted.filter_list.span.is_none());
     assert!(converted.filter_list.raw.is_none());
 

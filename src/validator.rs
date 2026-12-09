@@ -2,24 +2,29 @@
 //!
 //! Validation never reparses source text and never mutates its input. It accepts
 //! an already parsed [`Rule`] or [`FilterList`], consults the generated
-//! compatibility tables for a concrete [`SpecificPlatform`], and returns
-//! ordered, owned diagnostics. Spans are copied from the narrowest available
-//! AST value; when the AST has no locations, diagnostic spans are `None`.
-//! Warnings (for example, deprecations) do not make a result invalid.
+//! compatibility tables for a concrete built-in or registered custom
+//! [`Platform`], and returns ordered, owned diagnostics. Network/cosmetic
+//! modifiers, redirects, scriptlets, selector/JSONPath dialects, and trust-gated
+//! syntax are resolved through the explicitly supplied [`PlatformRegistry`].
+//! Undefined support fails closed. Spans are copied from the narrowest
+//! available AST value; when the AST has no locations, diagnostic spans are
+//! `None`. Warnings (for example, deprecations) do not make a result invalid.
 
 pub mod jsonpath;
 
 use std::fmt;
 use std::net::IpAddr;
+use std::sync::Arc;
 
 use crate::compatibility_tables::{
-    ArgumentRole, CompatibilityMetadata, ModifierData, ModifierValueValidator, ScriptletData,
-    SpecificPlatform, modifiers, scriptlets,
+    ArgumentRole, CompatibilityMetadata, FeatureSupport, ModifierData, ModifierValueValidator,
+    Platform, PlatformQueryError, PlatformRegistry, RuleFamily, ScriptletData, SelectorDialect,
+    SpecificPlatform, SyntaxFeature, TrustGatedSyntax, modifiers, scriptlets,
 };
 use crate::errors::{ValidationError, ValidationErrorKind};
 use crate::nodes::{
     AdblockSyntax, CommentRule, CosmeticRule, CosmeticRuleSeparator, CssInjectionRule, DomainList,
-    ElementHidingRule, FilterList, Modifier, NetworkRule, Parameter, QuoteKind, Rule,
+    ElementHidingRule, FilterList, Modifier, NetworkRule, Parameter, QuoteKind, Rule, RuleCategory,
     ScriptletInjectionRule, SourceSpan, Value,
 };
 
@@ -27,16 +32,88 @@ use self::jsonpath::{
     JsonPathAnalysisState, JsonPathMode, JsonPathOperation, analyze_jsonpath_with_mode,
 };
 
+/// Validates one already parsed rule.
+#[derive(Copy, Clone, Debug, Default)]
+pub struct RuleValidator;
+
+impl RuleValidator {
+    /// Validates one rule without mutation or reparsing.
+    #[must_use]
+    pub fn validate(rule: &Rule, options: &ValidationOptions) -> ValidationResult {
+        validate_rule(rule, options)
+    }
+}
+
+/// Validates an already parsed complete filter list.
+#[derive(Copy, Clone, Debug, Default)]
+pub struct FilterListValidator;
+
+impl FilterListValidator {
+    /// Validates every rule in source order.
+    #[must_use]
+    pub fn validate(filter_list: &FilterList, options: &ValidationOptions) -> ValidationResult {
+        validate_filter_list(filter_list, options)
+    }
+}
+
+/// Validates independently constructed modifier nodes.
+#[derive(Copy, Clone, Debug, Default)]
+pub struct ModifierValidator;
+
+impl ModifierValidator {
+    /// Returns whether a modifier spelling exists in generated data.
+    #[must_use]
+    pub fn exists(modifier: &Modifier) -> bool {
+        modifiers().has(&modifier.name.value)
+    }
+
+    /// Validates a modifier in the selected rule scope.
+    #[must_use]
+    pub fn validate(
+        modifier: &Modifier,
+        is_exception: bool,
+        options: &ValidationOptions,
+        scope: ModifierValidationScope,
+    ) -> ValidationResult {
+        let mut result = ValidationResult::default();
+        validate_modifiers(
+            std::slice::from_ref(modifier),
+            options,
+            match scope {
+                ModifierValidationScope::Network => ModifierScope::Network,
+                ModifierValidationScope::Cosmetic => ModifierScope::Cosmetic,
+            },
+            is_exception,
+            modifier.span,
+            &mut result,
+        );
+        result
+    }
+}
+
+/// Selects network or cosmetic support semantics for an independent modifier.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum ModifierValidationScope {
+    /// A network filtering modifier.
+    Network,
+    /// A cosmetic filtering modifier.
+    Cosmetic,
+}
+
 /// Owned validation context for one concrete adblock platform.
 ///
 /// The three trust-related fields deliberately describe separate permissions:
 /// the provenance of the filter list, whether trusted scriptlet resources may
 /// be loaded, and whether JSONPath mutation syntax is admitted. Safe defaults
 /// select AdGuard's Chrome extension with all three permissions disabled.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct ValidationOptions {
     /// Concrete compatibility target.
     pub platform: SpecificPlatform,
+    /// Canonical public platform identity, including custom registry names.
+    pub target: Platform,
+    /// Immutable custom platform and support definitions.
+    pub registry: Arc<PlatformRegistry>,
     /// Whether the input comes from a trusted filter-list context.
     pub filter_list_trusted: bool,
     /// Whether the selected environment is eligible to load trusted resources.
@@ -48,36 +125,86 @@ pub struct ValidationOptions {
 impl ValidationOptions {
     /// Creates safe options for `platform`.
     #[must_use]
-    pub const fn new(platform: SpecificPlatform) -> Self {
+    pub fn new(platform: SpecificPlatform) -> Self {
         Self {
             platform,
+            target: Platform::from(platform),
+            registry: Arc::new(PlatformRegistry::builtins()),
             filter_list_trusted: false,
             trusted_resource_eligible: false,
             jsonpath_assignment_allowed: false,
         }
     }
 
+    /// Creates safe validation options for a built-in or registered custom
+    /// concrete platform.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed platform query error for an unknown custom target.
+    pub fn for_platform(
+        platform: impl Into<Platform>,
+        registry: Arc<PlatformRegistry>,
+    ) -> Result<Self, PlatformQueryError> {
+        let platform = platform.into();
+        let specific = registry.specific_platform(platform.clone())?;
+        Ok(Self {
+            platform: specific,
+            target: platform,
+            registry,
+            filter_list_trusted: false,
+            trusted_resource_eligible: false,
+            jsonpath_assignment_allowed: false,
+        })
+    }
+
+    /// Resolves support for one independently tagged syntax feature.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed query error when the target is unregistered or support
+    /// was not defined.
+    pub fn support(
+        &self,
+        feature: impl Into<SyntaxFeature>,
+    ) -> Result<FeatureSupport, PlatformQueryError> {
+        self.registry.concrete_support(self.target.clone(), feature)
+    }
+
     /// Sets the trusted filter-list context flag.
     #[must_use]
-    pub const fn with_filter_list_trusted(mut self, trusted: bool) -> Self {
+    pub fn with_filter_list_trusted(mut self, trusted: bool) -> Self {
         self.filter_list_trusted = trusted;
         self
     }
 
     /// Sets trusted-resource eligibility.
     #[must_use]
-    pub const fn with_trusted_resource_eligible(mut self, eligible: bool) -> Self {
+    pub fn with_trusted_resource_eligible(mut self, eligible: bool) -> Self {
         self.trusted_resource_eligible = eligible;
         self
     }
 
     /// Sets explicit JSONPath assignment permission.
     #[must_use]
-    pub const fn with_jsonpath_assignment_allowed(mut self, allowed: bool) -> Self {
+    pub fn with_jsonpath_assignment_allowed(mut self, allowed: bool) -> Self {
         self.jsonpath_assignment_allowed = allowed;
         self
     }
 }
+
+impl PartialEq for ValidationOptions {
+    fn eq(&self, other: &Self) -> bool {
+        self.platform == other.platform
+            && self.target == other.target
+            && self.filter_list_trusted == other.filter_list_trusted
+            && self.trusted_resource_eligible == other.trusted_resource_eligible
+            && self.jsonpath_assignment_allowed == other.jsonpath_assignment_allowed
+            && self.registry == other.registry
+    }
+}
+
+impl Eq for ValidationOptions {}
 
 impl Default for ValidationOptions {
     fn default() -> Self {
@@ -232,7 +359,7 @@ pub fn validate_filter_list(
     if invalid_options(options, &mut result) {
         return result;
     }
-    for rule in &filter_list.rules {
+    for rule in &filter_list.children {
         validate_rule_inner(rule, options, &mut result);
     }
     result
@@ -252,6 +379,76 @@ fn invalid_options(options: &ValidationOptions, result: &mut ValidationResult) -
     }
 }
 
+fn rule_family_feature(rule: &Rule) -> Option<SyntaxFeature> {
+    Some(SyntaxFeature::rule_family(match rule {
+        Rule::Comment(_) => RuleFamily::Comment,
+        Rule::Network(NetworkRule::Host(_)) => RuleFamily::Host,
+        Rule::Network(_) => RuleFamily::Network,
+        Rule::Cosmetic(CosmeticRule::Scriptlet(_)) => RuleFamily::ScriptletInjection,
+        Rule::Cosmetic(CosmeticRule::ElementHiding(_)) => RuleFamily::ElementHiding,
+        Rule::Cosmetic(CosmeticRule::CssInjection(_)) => RuleFamily::CssInjection,
+        Rule::Cosmetic(CosmeticRule::HtmlFiltering(_)) => RuleFamily::HtmlFiltering,
+        Rule::Cosmetic(CosmeticRule::JsInjection(_)) => RuleFamily::JsInjection,
+        Rule::Raw(raw) => match raw.kind {
+            RuleCategory::Network => RuleFamily::Network,
+            RuleCategory::Cosmetic => RuleFamily::Cosmetic,
+            RuleCategory::Comment => RuleFamily::Comment,
+            RuleCategory::Empty | RuleCategory::Invalid | RuleCategory::Raw => return None,
+        },
+        Rule::Empty(_) | Rule::Invalid(_) => return None,
+    }))
+}
+
+fn validate_registry_feature(
+    options: &ValidationOptions,
+    feature: SyntaxFeature,
+    error_kind: ValidationErrorKind,
+    span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) -> bool {
+    match options.support(feature.clone()) {
+        Ok(FeatureSupport::Supported) => true,
+        Ok(FeatureSupport::Deprecated) => {
+            if !options.target.is_built_in() {
+                push_warning(
+                    result,
+                    ValidationWarningKind::Deprecated,
+                    format!(
+                        "{feature} is deprecated on custom platform {}",
+                        options.target
+                    ),
+                    span,
+                );
+            }
+            true
+        }
+        Ok(FeatureSupport::Removed | FeatureSupport::Unsupported | FeatureSupport::Unknown) => {
+            push_error(
+                result,
+                error_kind,
+                format!(
+                    "{feature} is not supported on target platform {}",
+                    options.target
+                ),
+                span,
+            );
+            false
+        }
+        Err(error) => {
+            push_error(
+                result,
+                error_kind,
+                format!(
+                    "support for {feature} is undefined on target platform {}: {error}",
+                    options.target
+                ),
+                span,
+            );
+            false
+        }
+    }
+}
+
 fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut ValidationResult) {
     if let Some(source_product) = rule.syntax().product()
         && source_product != options.platform.product()
@@ -268,8 +465,31 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
         );
         return;
     }
+    if let Some(feature) = rule_family_feature(rule)
+        && !validate_registry_feature(
+            options,
+            feature,
+            ValidationErrorKind::UnsupportedPlatform,
+            rule.span(),
+            result,
+        )
+    {
+        return;
+    }
+    if matches!(rule, Rule::Raw(_)) && !options.target.is_built_in() {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            format!(
+                "custom platform {} cannot validate an intentionally unparsed rule",
+                options.target
+            ),
+            rule.span(),
+        );
+        return;
+    }
     match rule {
-        Rule::Empty(_) | Rule::Comment(_) => {
+        Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) => {
             if let Rule::Comment(comment) = rule {
                 validate_comment(comment, result);
             }
@@ -305,6 +525,7 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
                     validate_modifiers(
                         &list.children,
                         options,
+                        ModifierScope::Network,
                         network.exception,
                         network.metadata.span,
                         result,
@@ -375,6 +596,17 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
             }
         }
         Rule::Cosmetic(CosmeticRule::ElementHiding(element)) => {
+            validate_selector_support(
+                element.metadata.syntax,
+                options,
+                element
+                    .body
+                    .selector
+                    .span
+                    .or(element.body.span)
+                    .or(element.metadata.span),
+                result,
+            );
             validate_cosmetic_product(
                 element.metadata.syntax,
                 element
@@ -425,6 +657,16 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
             }
         }
         Rule::Cosmetic(CosmeticRule::CssInjection(css)) => {
+            validate_selector_support(
+                css.metadata.syntax,
+                options,
+                css.body
+                    .selector
+                    .span
+                    .or(css.body.span)
+                    .or(css.metadata.span),
+                result,
+            );
             let required_product = match css.separator.value {
                 crate::nodes::CosmeticRuleSeparator::AdGuardCssInjection
                 | crate::nodes::CosmeticRuleSeparator::AdGuardCssInjectionException
@@ -722,7 +964,14 @@ fn validate_cosmetic_common(
                 span,
             );
         } else if syntax == AdblockSyntax::AdGuard {
-            validate_modifiers(modifiers, options, exception, rule_span, result);
+            validate_modifiers(
+                modifiers,
+                options,
+                ModifierScope::Cosmetic,
+                exception,
+                rule_span,
+                result,
+            );
         } else if syntax == AdblockSyntax::UBlockOrigin && allow_ubo_matches_path {
             if modifiers.len() != 1 {
                 push_error(
@@ -734,6 +983,15 @@ fn validate_cosmetic_common(
                 return;
             }
             let modifier = &modifiers[0];
+            if !validate_registry_feature(
+                options,
+                SyntaxFeature::cosmetic_modifier(modifier.name.value.as_str()),
+                ValidationErrorKind::UnsupportedPlatform,
+                modifier.name.span.or(modifier.span).or(span),
+                result,
+            ) {
+                return;
+            }
             if modifier.name.value != "matches-path" {
                 push_error(
                     result,
@@ -981,6 +1239,27 @@ fn separator_is_exception(separator: crate::nodes::CosmeticRuleSeparator) -> boo
     )
 }
 
+fn validate_selector_support(
+    syntax: AdblockSyntax,
+    options: &ValidationOptions,
+    span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let dialect = match syntax {
+        AdblockSyntax::Common => SelectorDialect::CommonCss,
+        AdblockSyntax::AdGuard => SelectorDialect::AdGuard,
+        AdblockSyntax::UBlockOrigin => SelectorDialect::UBlockOrigin,
+        AdblockSyntax::AdblockPlus => SelectorDialect::AdblockPlus,
+    };
+    validate_registry_feature(
+        options,
+        SyntaxFeature::selector_dialect(dialect),
+        ValidationErrorKind::UnsupportedPlatform,
+        span,
+        result,
+    );
+}
+
 fn validate_separator_kind(
     kind: &str,
     separator: crate::nodes::CosmeticRuleSeparator,
@@ -1002,9 +1281,16 @@ fn validate_separator_kind(
     }
 }
 
+#[derive(Copy, Clone, Debug)]
+enum ModifierScope {
+    Network,
+    Cosmetic,
+}
+
 fn validate_modifiers(
     list: &[Modifier],
     options: &ValidationOptions,
+    scope: ModifierScope,
     rule_exception: bool,
     rule_span: Option<SourceSpan>,
     result: &mut ValidationResult,
@@ -1029,6 +1315,33 @@ fn validate_modifiers(
             );
             continue;
         }
+        if matches!(scope, ModifierScope::Cosmetic)
+            && source_name == "matches-path"
+            && options.platform.product() == crate::nodes::AdblockProduct::UBlockOrigin
+        {
+            if !validate_registry_feature(
+                options,
+                SyntaxFeature::cosmetic_modifier(source_name),
+                ValidationErrorKind::UnsupportedPlatform,
+                modifier.name.span.or(modifier.span).or(rule_span),
+                result,
+            ) {
+                continue;
+            }
+            if modifier
+                .value
+                .as_ref()
+                .is_none_or(|value| value.value.is_empty())
+            {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    "uBlock Origin matches-path modifier requires a non-empty value",
+                    modifier.span.or(modifier.name.span).or(rule_span),
+                );
+            }
+            continue;
+        }
         let Some(source_row) = table.row(source_name) else {
             push_error(
                 result,
@@ -1038,6 +1351,19 @@ fn validate_modifiers(
             );
             continue;
         };
+        let feature = match scope {
+            ModifierScope::Network => SyntaxFeature::network_modifier(source_name),
+            ModifierScope::Cosmetic => SyntaxFeature::cosmetic_modifier(source_name),
+        };
+        if !validate_registry_feature(
+            options,
+            feature,
+            ValidationErrorKind::UnsupportedPlatform,
+            modifier.name.span.or(modifier.span).or(rule_span),
+            result,
+        ) {
+            continue;
+        }
         let mut lookup_name = source_name.to_owned();
         let mut negation_consumed_by_alias = false;
         if modifier.exception {
@@ -1112,6 +1438,7 @@ fn validate_modifiers(
             data,
             negation_consumed_by_alias,
             rule_exception,
+            options,
             rule_span,
             result,
         );
@@ -1179,6 +1506,7 @@ fn validate_modifier_shape(
     data: &ModifierData,
     negation_consumed_by_alias: bool,
     rule_exception: bool,
+    options: &ValidationOptions,
     rule_span: Option<SourceSpan>,
     result: &mut ValidationResult,
 ) {
@@ -1231,6 +1559,18 @@ fn validate_modifier_shape(
                 return;
             }
             validate_modifier_value(modifier, data, value, result, rule_span);
+            if matches!(modifier.name.value.as_str(), "redirect" | "redirect-rule") {
+                let _ = validate_registry_feature(
+                    options,
+                    SyntaxFeature::redirect(
+                        crate::compatibility_tables::normalize_redirect_name(&value.value)
+                            .into_owned(),
+                    ),
+                    ValidationErrorKind::UnsupportedPlatform,
+                    value.span.or(span),
+                    result,
+                );
+            }
         }
         None => {
             if data.assignable && !modifier_value_may_be_omitted(data, rule_exception) {
@@ -1678,6 +2018,15 @@ fn validate_scriptlet(
             .or(rule.body.span)
             .or(rule.metadata.span);
         let table = scriptlets();
+        if !validate_registry_feature(
+            options,
+            SyntaxFeature::scriptlet_injection(name),
+            ValidationErrorKind::UnsupportedScriptlet,
+            base_span,
+            result,
+        ) {
+            continue;
+        }
         if !table.exists_any(name) {
             push_error(
                 result,
@@ -1730,6 +2079,17 @@ fn validate_scriptlet(
                 ValidationWarningKind::Deprecated,
                 lifecycle_message("scriptlet", name, &data.metadata),
                 base_span,
+            );
+        }
+        if data.requires_trust {
+            let trust_feature =
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet(name));
+            validate_registry_feature(
+                options,
+                trust_feature,
+                ValidationErrorKind::TrustRequired,
+                base_span,
+                result,
             );
         }
         validate_scriptlet_trust(name, data, options, base_span, result);
@@ -1842,6 +2202,15 @@ fn validate_scriptlet_parameters(
                 );
                 continue;
             };
+            if !validate_registry_feature(
+                options,
+                SyntaxFeature::json_path_dialect(dialect),
+                ValidationErrorKind::UnsupportedPlatform,
+                argument.span.or(call_span),
+                result,
+            ) {
+                continue;
+            }
             let analysis = analyze_jsonpath_with_mode(
                 &argument.value,
                 argument.span,
@@ -1874,25 +2243,35 @@ fn validate_scriptlet_parameters(
                     analysis.span(),
                 ),
             }
-            if analysis.requires_assignment_permission()
-                && (!options.filter_list_trusted
-                    || !options.trusted_resource_eligible
-                    || !options.jsonpath_assignment_allowed)
-            {
-                let operation = match analysis.operation() {
-                    JsonPathOperation::Append => "append",
-                    JsonPathOperation::Assignment => "assignment",
-                    JsonPathOperation::Prune => "v2",
-                    JsonPathOperation::None => "mutation",
-                };
-                push_error(
-                    result,
+            if analysis.requires_assignment_permission() {
+                validate_registry_feature(
+                    options,
+                    SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::json_path_assignment(
+                        dialect,
+                    )),
                     ValidationErrorKind::TrustRequired,
-                    format!(
-                        "JSONPath {operation} requires trusted filter-list, trusted-resource, and assignment permission"
-                    ),
                     analysis.span(),
+                    result,
                 );
+                if !options.filter_list_trusted
+                    || !options.trusted_resource_eligible
+                    || !options.jsonpath_assignment_allowed
+                {
+                    let operation = match analysis.operation() {
+                        JsonPathOperation::Append => "append",
+                        JsonPathOperation::Assignment => "assignment",
+                        JsonPathOperation::Prune => "v2",
+                        JsonPathOperation::None => "mutation",
+                    };
+                    push_error(
+                        result,
+                        ValidationErrorKind::TrustRequired,
+                        format!(
+                            "JSONPath {operation} requires trusted filter-list, trusted-resource, and assignment permission"
+                        ),
+                        analysis.span(),
+                    );
+                }
             }
         }
     }

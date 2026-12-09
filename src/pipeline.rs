@@ -192,7 +192,7 @@ impl PipelineOptions {
     /// limits, trust combinations, or conversion/validation target conflicts.
     pub fn checked(&self) -> Result<(), PipelineError> {
         self.parallel.checked()?;
-        if let Some(options) = self.conversion
+        if let Some(options) = self.conversion.as_ref()
             && options.jsonpath_assignment_allowed
             && (!options.filter_list_trusted || !options.trusted_resource_eligible)
         {
@@ -200,7 +200,7 @@ impl PipelineOptions {
                 "JSONPath conversion permission requires trusted filter-list and trusted-resource eligibility",
             ));
         }
-        if let Some(options) = self.validation
+        if let Some(options) = self.validation.as_ref()
             && options.jsonpath_assignment_allowed
             && (!options.filter_list_trusted || !options.trusted_resource_eligible)
         {
@@ -208,8 +208,12 @@ impl PipelineOptions {
                 "JSONPath assignment permission requires trusted filter-list and trusted-resource eligibility",
             ));
         }
-        if let (Some(conversion), Some(validation)) = (self.conversion, self.validation)
-            && conversion.target != validation.platform
+        if let (Some(conversion), Some(validation)) =
+            (self.conversion.as_ref(), self.validation.as_ref())
+            && (conversion.target != validation.platform
+                || conversion.platform != validation.target
+                || (!conversion.platform.is_built_in()
+                    && !Arc::ptr_eq(&conversion.registry, &validation.registry)))
         {
             return Err(config_error(
                 "conversion target and validation platform must match",
@@ -1154,8 +1158,8 @@ fn process_chunk_bytes(
             error,
         )
     })?;
-    if !final_chunk && list.rules.last().is_some_and(is_final_empty_rule) {
-        list.rules.pop();
+    if !final_chunk && list.children.last().is_some_and(is_final_empty_rule) {
+        list.children.pop();
     }
 
     let mut output_rules = Vec::new();
@@ -1164,7 +1168,7 @@ fn process_chunk_bytes(
     let mut warnings = 0;
     let mut input_rules = 0;
 
-    for (rule_index, source_rule) in list.rules.into_iter().enumerate() {
+    for (rule_index, source_rule) in list.children.into_iter().enumerate() {
         input_rules += 1;
         let rule_offset = source_rule.span().map_or(source_offset, SourceSpan::start);
         if let Rule::Invalid(invalid) = &source_rule {
@@ -1181,11 +1185,10 @@ fn process_chunk_bytes(
         }
 
         let original = source_rule.clone();
-        let mut candidates = if let Some(conversion) = options.conversion {
+        let mut candidates = if let Some(conversion) = options.conversion.as_ref() {
             preflight_conversion_reservation(
                 &source_rule,
                 conversion.target_syntax(),
-                bytes.len(),
                 options
                     .parallel
                     .output_limit()
@@ -1194,7 +1197,7 @@ fn process_chunk_bytes(
                 rule_offset,
                 rule_index,
             )?;
-            match convert_rule(&source_rule, &conversion) {
+            match convert_rule(&source_rule, conversion) {
                 Ok(result) => {
                     let mut rules = Vec::with_capacity(result.rules.len());
                     if result.rules.len() > 1 {
@@ -1246,10 +1249,10 @@ fn process_chunk_bytes(
             vec![source_rule]
         };
 
-        if let Some(validation) = options.validation {
+        if let Some(validation) = options.validation.as_ref() {
             let mut validation_errors = Vec::new();
             for rule in &candidates {
-                let result = validate_rule(rule, &validation);
+                let result = validate_rule(rule, validation);
                 for warning in result.warnings {
                     warnings += 1;
                     diagnostics.push(PipelineDiagnostic {
@@ -1449,7 +1452,6 @@ fn ensure_structural_reservation(
 fn preflight_conversion_reservation(
     rule: &Rule,
     target: AdblockSyntax,
-    source_bytes: usize,
     output_limit: usize,
     sequence: usize,
     source_offset: usize,
@@ -1463,6 +1465,27 @@ fn preflight_conversion_reservation(
     {
         return Ok(());
     }
+    let source_bytes = if let Some(raw) = rule.raw_source() {
+        raw.text.len()
+    } else if let Some(span) = rule.span() {
+        span.len()
+    } else {
+        crate::generator::generate_rule(rule)
+            .map_err(|error| PipelineError {
+                kind: PipelineErrorKind::Processing,
+                message: format!("conversion preflight could not size source rule: {error}"),
+                stage: Some(PipelineStage::Convert),
+                span: error.span(),
+                source_offset,
+                sequence,
+                chunk_index: sequence,
+                rule_index,
+                source: Some(Box::new(error)),
+            })?
+            .len()
+    };
+    let source_bytes =
+        source_bytes.saturating_add(rule.newline().map_or(0, |newline| newline.as_str().len()));
     let estimated = source_bytes.saturating_mul(scriptlet.body.children.len());
     if estimated > output_limit {
         return Err(PipelineError {

@@ -3,7 +3,7 @@ use adblock_ast::generator::{generate_filter_list, generate_rule, generate_scrip
 use adblock_ast::nodes::{
     AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, Domain, DomainList, DomainListSeparator,
     EmptyRule, FilterList, InvalidRule, Modifier, ModifierList, NewLine, Parameter, ParameterList,
-    QuoteKind, RawRule, Rule, RuleMetadata, ScriptletArgument, ScriptletInjectionRule,
+    QuoteKind, RawSource, Rule, RuleMetadata, ScriptletArgument, ScriptletInjectionRule,
     ScriptletInjectionRuleBody, SourceSpan, Value,
 };
 use adblock_ast::parser::{ParserOptions, parse_rule};
@@ -74,7 +74,7 @@ fn generates_adguard_pattern_body_and_quote_escaping() {
         ])],
     );
     with_adguard_domains(&mut rule);
-    rule.metadata.raw = Some(RawRule::new("stale rule"));
+    rule.metadata.raw = Some(RawSource::new("stale rule"));
     rule.separator.raw = Some("#$#".to_owned());
     rule.body.raw = Some("//scriptlet(stale)".to_owned());
 
@@ -559,7 +559,7 @@ fn rule_generator_handles_empty_invalid_and_scriptlet_rules() {
     assert_eq!(generate_rule(&empty).expect("empty rule"), "");
 
     let invalid = Rule::Invalid(InvalidRule::new(
-        RuleMetadata::new(AdblockSyntax::UBlockOrigin).with_raw(RawRule::new("stale")),
+        RuleMetadata::new(AdblockSyntax::UBlockOrigin).with_raw(RawSource::new("stale")),
         "original invalid text",
         ParseError::at(ParseErrorKind::InvalidSyntax, "invalid", span(2, 4)),
     ));

@@ -570,16 +570,16 @@ fn scriptlet_with_options(
 fn filter_list_preserves_line_endings_raw_text_and_trailing_empty_rule() {
     let input = "#%#//scriptlet('a')\r\n##+js(b)\n#$#c\r";
     let list = parse_filter_list(input, &ParserOptions::default()).expect("filter list");
-    assert_eq!(list.rules.len(), 4);
-    assert_eq!(list.rules[0].newline(), Some(NewLine::CrLf));
-    assert_eq!(list.rules[1].newline(), Some(NewLine::Lf));
-    assert_eq!(list.rules[2].newline(), Some(NewLine::Cr));
-    assert_eq!(list.rules[3].newline(), None);
-    assert_eq!(list.rules[3].category(), RuleCategory::Empty);
+    assert_eq!(list.children.len(), 4);
+    assert_eq!(list.children[0].newline(), Some(NewLine::CrLf));
+    assert_eq!(list.children[1].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[2].newline(), Some(NewLine::Cr));
+    assert_eq!(list.children[3].newline(), None);
+    assert_eq!(list.children[3].category(), RuleCategory::Empty);
     assert_eq!(list.raw.as_deref(), Some(input));
     assert_eq!(list.span.expect("list span").end(), input.len());
     assert_eq!(
-        list.rules[0].raw_rule().expect("raw rule").newline,
+        list.children[0].raw_rule().expect("raw rule").newline,
         Some(NewLine::CrLf)
     );
 }
@@ -591,9 +591,9 @@ fn filter_list_newline_metadata_survives_without_raw_text() {
         ..ParserOptions::default()
     };
     let list = parse_filter_list("a#$#call\n", &options).expect("list");
-    assert_eq!(list.rules[0].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[0].newline(), Some(NewLine::Lf));
     assert!(list.raw.is_none());
-    assert!(list.rules[0].raw_rule().is_none());
+    assert!(list.children[0].raw_rule().is_none());
 }
 
 #[test]
@@ -608,11 +608,11 @@ fn filter_list_tolerant_mode_continues_and_base_offset_is_applied() {
         ..ParserOptions::default()
     };
     let list = parse_filter_list_at("ads$\r\n#$#ok\n", &options, 50).expect("list");
-    assert_eq!(list.rules.len(), 3);
-    assert_eq!(list.rules[0].category(), RuleCategory::Invalid);
-    assert_eq!(list.rules[1].category(), RuleCategory::Cosmetic);
-    assert_eq!(list.rules[2].category(), RuleCategory::Empty);
-    assert_eq!(list.rules[1].span().expect("span").start(), 56);
+    assert_eq!(list.children.len(), 3);
+    assert_eq!(list.children[0].category(), RuleCategory::Invalid);
+    assert_eq!(list.children[1].category(), RuleCategory::Cosmetic);
+    assert_eq!(list.children[2].category(), RuleCategory::Empty);
+    assert_eq!(list.children[1].span().expect("span").start(), 56);
     assert_eq!(list.span.expect("span").start(), 50);
     assert_eq!(calls.load(Ordering::Relaxed), 1);
 }
@@ -620,10 +620,10 @@ fn filter_list_tolerant_mode_continues_and_base_offset_is_applied() {
 #[test]
 fn empty_filter_list_still_has_one_empty_rule() {
     let list = parse_filter_list("", &ParserOptions::default()).expect("empty list");
-    assert_eq!(list.rules.len(), 1);
-    assert_eq!(list.rules[0].category(), RuleCategory::Empty);
-    assert_eq!(list.rules[0].span().expect("span").start(), 0);
-    assert_eq!(list.rules[0].span().expect("span").end(), 0);
+    assert_eq!(list.children.len(), 1);
+    assert_eq!(list.children[0].category(), RuleCategory::Empty);
+    assert_eq!(list.children[0].span().expect("span").start(), 0);
+    assert_eq!(list.children[0].span().expect("span").end(), 0);
 }
 
 #[test]

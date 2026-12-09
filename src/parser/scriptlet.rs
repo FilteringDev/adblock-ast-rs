@@ -1,7 +1,7 @@
 use crate::errors::{ParseError, ParseErrorKind};
 use crate::nodes::{
     AdblockSyntax, CosmeticRuleSeparator, Domain, DomainList, DomainListSeparator, Modifier,
-    ModifierList, Parameter, ParameterList, QuoteKind, RawRule, RuleMetadata, ScriptletArgument,
+    ModifierList, Parameter, ParameterList, QuoteKind, RawSource, RuleMetadata, ScriptletArgument,
     ScriptletInjectionRule, ScriptletInjectionRuleBody, SourceSpan, Value,
 };
 use crate::tokenizer::{TokenKind, tokenize};
@@ -201,7 +201,7 @@ pub(crate) fn parse_scriptlet_rule_at(
         metadata = metadata.with_span(offsetter.span(0, input.len())?);
     }
     if options.include_raw {
-        metadata = metadata.with_raw(RawRule::new(input));
+        metadata = metadata.with_raw(RawSource::new(input));
     }
 
     let mut separator_value = Value::new(separator);

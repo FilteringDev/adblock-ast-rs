@@ -29,15 +29,11 @@ fn assert_send_sync<T: Send + Sync>() {}
 fn public_api_is_send_sync_and_defaults_are_safe() {
     assert_send_sync::<ValidationOptions>();
     assert_send_sync::<ValidationResult>();
-    assert_eq!(
-        ValidationOptions::default(),
-        ValidationOptions {
-            platform: SpecificPlatform::AdgExtChrome,
-            filter_list_trusted: false,
-            trusted_resource_eligible: false,
-            jsonpath_assignment_allowed: false,
-        }
-    );
+    let defaults = ValidationOptions::default();
+    assert_eq!(defaults.platform, SpecificPlatform::AdgExtChrome);
+    assert!(!defaults.filter_list_trusted);
+    assert!(!defaults.trusted_resource_eligible);
+    assert!(!defaults.jsonpath_assignment_allowed);
     let invalid = ValidationOptions {
         jsonpath_assignment_allowed: true,
         ..ValidationOptions::default()
@@ -593,6 +589,7 @@ fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
         "v2 mode is trust-gated"
     );
     let trusted = ubo
+        .clone()
         .with_filter_list_trusted(true)
         .with_trusted_resource_eligible(true)
         .with_jsonpath_assignment_allowed(true);

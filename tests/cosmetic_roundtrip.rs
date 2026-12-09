@@ -621,12 +621,12 @@ fn rule_integration_discriminates_comments_network_and_tolerant_errors() {
         },
     )
     .unwrap();
-    assert!(matches!(list.rules[0], Rule::Comment(_)));
-    assert!(matches!(list.rules[1], Rule::Cosmetic(_)));
-    assert!(matches!(list.rules[2], Rule::Network(_)));
-    assert!(matches!(list.rules[3], Rule::Invalid(_)));
-    assert!(matches!(list.rules[4], Rule::Invalid(_)));
-    assert!(matches!(list.rules[5], Rule::Empty(_)));
+    assert!(matches!(list.children[0], Rule::Comment(_)));
+    assert!(matches!(list.children[1], Rule::Cosmetic(_)));
+    assert!(matches!(list.children[2], Rule::Network(_)));
+    assert!(matches!(list.children[3], Rule::Invalid(_)));
+    assert!(matches!(list.children[4], Rule::Invalid(_)));
+    assert!(matches!(list.children[5], Rule::Empty(_)));
 }
 
 #[test]

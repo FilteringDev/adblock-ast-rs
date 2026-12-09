@@ -2,7 +2,7 @@ use crate::errors::{ParseError, ParseErrorKind};
 use crate::nodes::{
     AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, CssInjectionRule, CssInjectionRuleBody,
     ElementHidingRule, ElementHidingRuleBody, HtmlFilteringRule, HtmlFilteringRuleBody,
-    JsInjectionRule, Modifier, ModifierList, RawRule, RuleMetadata, Value,
+    JsInjectionRule, Modifier, ModifierList, RawSource, RuleMetadata, Value,
 };
 use crate::utils::is_escaped_at;
 
@@ -304,7 +304,7 @@ fn metadata(
         metadata = metadata.with_span(offsetter.span(0, input.len())?);
     }
     if options.include_raw {
-        metadata = metadata.with_raw(RawRule::new(input));
+        metadata = metadata.with_raw(RawSource::new(input));
     }
     Ok(metadata)
 }

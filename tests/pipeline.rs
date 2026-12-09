@@ -2,9 +2,12 @@
 
 use std::io;
 use std::pin::Pin;
+use std::sync::Arc;
 use std::task::{Context, Poll};
 
-use adblock_ast::compatibility_tables::SpecificPlatform;
+use adblock_ast::compatibility_tables::{
+    Platform, PlatformDefinition, PlatformRegistry, SpecificPlatform,
+};
 use adblock_ast::converter::ConversionOptions;
 use adblock_ast::generator::generate_filter_list;
 use adblock_ast::parser::{ParseMode, ParserOptions, parse_filter_list};
@@ -53,6 +56,31 @@ async fn current_thread_matches_synchronous_newline_framing() {
     assert_eq!(report.input_rules, 4);
 }
 
+#[test]
+fn conversion_and_validation_require_the_same_registry_target() {
+    let registry = Arc::new(
+        PlatformRegistry::builder()
+            .with_platform(PlatformDefinition::new(
+                "custom_adg",
+                SpecificPlatform::AdgExtChrome,
+            ))
+            .build()
+            .unwrap(),
+    );
+    let options = PipelineOptions {
+        conversion: Some(
+            ConversionOptions::for_platform(Platform::custom("custom_adg"), Arc::clone(&registry))
+                .unwrap(),
+        ),
+        validation: Some(ValidationOptions::default()),
+        ..PipelineOptions::default()
+    };
+    assert_eq!(
+        options.checked().expect_err("target mismatch").kind(),
+        PipelineErrorKind::InvalidConfiguration
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn multi_thread_matches_conversion_expansion_and_no_final_newline() {
     let input = "! header\r\n#$#log; log\r\nx##+js(ubo-aopr.js, ad)\rfinal";
@@ -68,6 +96,23 @@ async fn multi_thread_matches_conversion_expansion_and_no_final_newline() {
     );
     assert_eq!(report.conversion_expansion, 1);
     assert_eq!(report.output_rules, 5);
+}
+
+#[tokio::test]
+async fn conversion_preflight_scales_from_the_rule_not_the_whole_chunk() {
+    let long_comment = format!("!{}", "a".repeat(60 * 1024));
+    let calls = std::iter::repeat_n("log", 40)
+        .collect::<Vec<_>>()
+        .join("; ");
+    let input = format!("{long_comment}\n#$#{calls}");
+    let options = PipelineOptions {
+        parallel: parallel(1, 32 * 1024, 70 * 1024),
+        conversion: Some(ConversionOptions::default()),
+        ..PipelineOptions::default()
+    };
+    let (output, report) = run(input.as_bytes(), &options).await;
+    assert!(output.starts_with(&long_comment));
+    assert_eq!(report.conversion_expansion, 39);
 }
 
 #[tokio::test]

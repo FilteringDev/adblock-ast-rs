@@ -3,6 +3,8 @@
 //! The values in this module model parsed state. Parsing and generation are
 //! implemented separately over these owned values.
 
+use std::any::Any;
+use std::any::TypeId;
 use std::fmt;
 
 use crate::errors::{ParseError, SourceSpanError};
@@ -55,6 +57,253 @@ impl SourceSpan {
     }
 }
 
+/// A stable semantic discriminator for an AST node.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum NodeType {
+    /// Terminal semantic value.
+    Value,
+    /// Source text intentionally left for a later sub-parser.
+    Raw,
+    /// One scriptlet parameter.
+    Parameter,
+    /// An ordered scriptlet parameter list.
+    ParameterList,
+    /// Complete filter list.
+    FilterList,
+    /// Diagnostic retained for an invalid rule.
+    InvalidRuleError,
+    /// Invalid rule retained by tolerant parsing.
+    InvalidRule,
+    /// Recognized rule whose parsing was intentionally skipped.
+    RawRule,
+    /// Empty rule line.
+    EmptyRule,
+    /// Configuration object property.
+    ConfigNode,
+    /// Recursive configuration value.
+    ConfigValue,
+    /// Agent declaration.
+    Agent,
+    /// AdGuard hint.
+    Hint,
+    /// Network or cosmetic modifier.
+    Modifier,
+    /// Ordered modifier list.
+    ModifierList,
+    /// Hosts-file hostname list.
+    HostnameList,
+    /// Cosmetic/network domain.
+    Domain,
+    /// Ordered domain list.
+    DomainList,
+    /// Application list item.
+    App,
+    /// Application list.
+    AppList,
+    /// HTTP method list item.
+    Method,
+    /// HTTP method list.
+    MethodList,
+    /// Stealth-option list item.
+    StealthOption,
+    /// Stealth-option list.
+    StealthOptionList,
+    /// CSS-injection body.
+    CssInjectionRuleBody,
+    /// Element-hiding body.
+    ElementHidingRuleBody,
+    /// Scriptlet-injection body.
+    ScriptletInjectionRuleBody,
+    /// HTML-filtering body.
+    HtmlFilteringRuleBody,
+    /// Simple comment.
+    CommentRule,
+    /// Metadata comment.
+    MetadataCommentRule,
+    /// AGLint/configuration comment.
+    ConfigCommentRule,
+    /// Preprocessor directive comment.
+    PreProcessorCommentRule,
+    /// Agent comment.
+    AgentCommentRule,
+    /// Hint comment.
+    HintCommentRule,
+    /// Element-hiding cosmetic rule.
+    ElementHidingRule,
+    /// CSS-injection cosmetic rule.
+    CssInjectionRule,
+    /// Scriptlet-injection cosmetic rule.
+    ScriptletInjectionRule,
+    /// HTML-filtering cosmetic rule.
+    HtmlFilteringRule,
+    /// JavaScript-injection cosmetic rule.
+    JsInjectionRule,
+    /// Basic network filtering rule.
+    NetworkRule,
+    /// Hosts-file rule.
+    HostRule,
+    /// CSS attribute selector.
+    AttributeSelector,
+    /// CSS pseudo-class selector.
+    PseudoClassSelector,
+    /// CSS selector combinator.
+    SelectorCombinator,
+    /// Element type selector.
+    TypeSelector,
+    /// Universal selector.
+    UniversalSelector,
+    /// ID selector.
+    IdSelector,
+    /// Class selector.
+    ClassSelector,
+    /// One compound selector.
+    CompoundSelector,
+    /// One complex selector.
+    ComplexSelector,
+    /// One selector list.
+    SelectorList,
+}
+
+/// Common read-only view used by the AST walker and downstream inspection.
+pub trait AstNode: Any {
+    /// Returns this node's stable semantic discriminator.
+    fn node_type(&self) -> NodeType;
+
+    /// Returns this node's optional half-open source range.
+    fn span(&self) -> Option<SourceSpan>;
+
+    /// Returns the exact retained lexeme for this node, when present.
+    fn raw_text(&self) -> Option<&str> {
+        None
+    }
+
+    /// Returns semantic child nodes in document order.
+    fn children(&self) -> Vec<&dyn AstNode> {
+        Vec::new()
+    }
+
+    /// Returns this node as `Any` for typed downcasting.
+    fn as_any(&self) -> &dyn Any;
+}
+
+impl dyn AstNode + '_ {
+    /// Attempts a typed view of this node.
+    #[must_use]
+    pub fn downcast_ref<T: AstNode>(&self) -> Option<&T> {
+        self.as_any().downcast_ref()
+    }
+}
+
+impl NodeType {
+    /// Returns the stable AGTree-style node name.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Value => "Value",
+            Self::Raw => "Raw",
+            Self::Parameter => "Parameter",
+            Self::ParameterList => "ParameterList",
+            Self::FilterList => "FilterList",
+            Self::InvalidRuleError => "InvalidRuleError",
+            Self::InvalidRule => "InvalidRule",
+            Self::RawRule => "RawRule",
+            Self::EmptyRule => "EmptyRule",
+            Self::ConfigNode => "ConfigNode",
+            Self::ConfigValue => "ConfigValue",
+            Self::Agent => "Agent",
+            Self::Hint => "Hint",
+            Self::Modifier => "Modifier",
+            Self::ModifierList => "ModifierList",
+            Self::HostnameList => "HostnameList",
+            Self::Domain => "Domain",
+            Self::DomainList => "DomainList",
+            Self::App => "App",
+            Self::AppList => "AppList",
+            Self::Method => "Method",
+            Self::MethodList => "MethodList",
+            Self::StealthOption => "StealthOption",
+            Self::StealthOptionList => "StealthOptionList",
+            Self::CssInjectionRuleBody => "CssInjectionRuleBody",
+            Self::ElementHidingRuleBody => "ElementHidingRuleBody",
+            Self::ScriptletInjectionRuleBody => "ScriptletInjectionRuleBody",
+            Self::HtmlFilteringRuleBody => "HtmlFilteringRuleBody",
+            Self::CommentRule => "CommentRule",
+            Self::MetadataCommentRule => "MetadataCommentRule",
+            Self::ConfigCommentRule => "ConfigCommentRule",
+            Self::PreProcessorCommentRule => "PreProcessorCommentRule",
+            Self::AgentCommentRule => "AgentCommentRule",
+            Self::HintCommentRule => "HintCommentRule",
+            Self::ElementHidingRule => "ElementHidingRule",
+            Self::CssInjectionRule => "CssInjectionRule",
+            Self::ScriptletInjectionRule => "ScriptletInjectionRule",
+            Self::HtmlFilteringRule => "HtmlFilteringRule",
+            Self::JsInjectionRule => "JsInjectionRule",
+            Self::NetworkRule => "NetworkRule",
+            Self::HostRule => "HostRule",
+            Self::AttributeSelector => "AttributeSelector",
+            Self::PseudoClassSelector => "PseudoClassSelector",
+            Self::SelectorCombinator => "SelectorCombinator",
+            Self::TypeSelector => "TypeSelector",
+            Self::UniversalSelector => "UniversalSelector",
+            Self::IdSelector => "IdSelector",
+            Self::ClassSelector => "ClassSelector",
+            Self::CompoundSelector => "CompoundSelector",
+            Self::ComplexSelector => "ComplexSelector",
+            Self::SelectorList => "SelectorList",
+        }
+    }
+}
+
+impl fmt::Display for NodeType {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.as_str())
+    }
+}
+
+/// Comment-specific node discriminator vocabulary.
+pub type CommentRuleType = NodeType;
+/// Cosmetic-rule-specific node discriminator vocabulary.
+pub type CosmeticRuleType = NodeType;
+/// Network-rule-specific node discriminator vocabulary.
+pub type NetworkRuleType = NodeType;
+/// Rule-level union used by v5-style downstream APIs.
+pub type AnyRule = Rule;
+/// Cosmetic-rule union used by v5-style downstream APIs.
+pub type AnyCosmeticRule = CosmeticRule;
+/// Network-rule union used by v5-style downstream APIs.
+pub type AnyNetworkRule = NetworkRule;
+/// AGTree-compatible quote discriminator spelling.
+pub type QuoteType = QuoteKind;
+/// AGTree-compatible selector combinator spelling.
+pub type SelectorCombinatorValue = SelectorCombinator;
+
+/// Semantic hint for a terminal or intentionally raw AST value.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ValueKind {
+    /// Identifier or simple token.
+    Identifier,
+    /// Regular-expression literal.
+    Regex,
+    /// Network matching pattern.
+    Pattern,
+    /// A domain list that can be parsed independently.
+    DomainList,
+    /// Content Security Policy value.
+    Csp,
+    /// CSS selector text.
+    CssSelector,
+    /// CSS declaration value.
+    CssValue,
+    /// CSS declaration-list text.
+    CssDeclaration,
+    /// JavaScript source text.
+    JavaScript,
+    /// Redirect or scriptlet resource name.
+    Resource,
+}
+
 /// A line ending attached to an otherwise line-less raw rule.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum NewLine {
@@ -80,14 +329,14 @@ impl NewLine {
 
 /// Exact raw text and optional line ending for one source rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct RawRule {
+pub struct RawSource {
     /// The rule text, excluding its optional line ending.
     pub text: String,
     /// The line ending that followed `text`, if one was present.
     pub newline: Option<NewLine>,
 }
 
-impl RawRule {
+impl RawSource {
     /// Creates raw rule text without a line ending.
     #[must_use]
     pub fn new(text: impl Into<String>) -> Self {
@@ -157,6 +406,8 @@ pub enum RuleCategory {
     Empty,
     /// Input retained as an invalid rule in tolerant mode.
     Invalid,
+    /// Recognized input intentionally retained without semantic parsing.
+    Raw,
     /// A cosmetic filtering rule.
     Cosmetic,
     /// A network filtering rule.
@@ -172,10 +423,91 @@ impl RuleCategory {
         match self {
             Self::Empty => "Empty",
             Self::Invalid => "Invalid",
+            Self::Raw => "Raw",
             Self::Cosmetic => "Cosmetic",
             Self::Network => "Network",
             Self::Comment => "Comment",
         }
+    }
+}
+
+/// Syntax flags recording which adblock products accept a rule.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SyntaxFlags(u8);
+
+impl SyntaxFlags {
+    /// No product syntax is known.
+    pub const UNKNOWN: Self = Self(0);
+    /// AdGuard syntax.
+    pub const ADGUARD: Self = Self(1 << 0);
+    /// uBlock Origin syntax.
+    pub const UBLOCK_ORIGIN: Self = Self(1 << 1);
+    /// Adblock Plus syntax.
+    pub const ADBLOCK_PLUS: Self = Self(1 << 2);
+    /// Syntax shared by every supported product.
+    pub const ALL: Self = Self(Self::ADGUARD.0 | Self::UBLOCK_ORIGIN.0 | Self::ADBLOCK_PLUS.0);
+
+    /// Returns whether this set contains all flags from `other`.
+    #[must_use]
+    pub const fn contains(self, other: Self) -> bool {
+        self.0 & other.0 == other.0
+    }
+
+    /// Returns whether the source syntax is unknown.
+    #[must_use]
+    pub const fn is_unknown(self) -> bool {
+        self.0 == Self::UNKNOWN.0
+    }
+
+    /// Returns the exact source syntax when only one product is selected.
+    #[must_use]
+    pub const fn exact_syntax(self) -> Option<AdblockSyntax> {
+        match self.0 {
+            0b001 => Some(AdblockSyntax::AdGuard),
+            0b010 => Some(AdblockSyntax::UBlockOrigin),
+            0b100 => Some(AdblockSyntax::AdblockPlus),
+            0b111 => Some(AdblockSyntax::Common),
+            _ => None,
+        }
+    }
+
+    /// Returns whether this syntax is accepted by `product`.
+    #[must_use]
+    pub const fn contains_product(self, product: AdblockProduct) -> bool {
+        self.contains(Self::from_product(product))
+    }
+
+    const fn from_product(product: AdblockProduct) -> Self {
+        match product {
+            AdblockProduct::AdGuard => Self::ADGUARD,
+            AdblockProduct::UBlockOrigin => Self::UBLOCK_ORIGIN,
+            AdblockProduct::AdblockPlus => Self::ADBLOCK_PLUS,
+        }
+    }
+}
+
+impl std::ops::BitOr for SyntaxFlags {
+    type Output = Self;
+
+    fn bitor(self, rhs: Self) -> Self::Output {
+        Self(self.0 | rhs.0)
+    }
+}
+
+impl From<AdblockSyntax> for SyntaxFlags {
+    fn from(value: AdblockSyntax) -> Self {
+        match value {
+            AdblockSyntax::Common => Self::ALL,
+            AdblockSyntax::AdGuard => Self::ADGUARD,
+            AdblockSyntax::UBlockOrigin => Self::UBLOCK_ORIGIN,
+            AdblockSyntax::AdblockPlus => Self::ADBLOCK_PLUS,
+        }
+    }
+}
+
+impl From<SyntaxFlags> for Option<AdblockSyntax> {
+    fn from(value: SyntaxFlags) -> Self {
+        value.exact_syntax()
     }
 }
 
@@ -220,24 +552,33 @@ impl fmt::Display for RuleCategory {
 pub struct RuleMetadata {
     /// The syntax used to interpret this rule.
     pub syntax: AdblockSyntax,
+    /// Product flags represented by this rule's source syntax.
+    pub syntax_flags: SyntaxFlags,
     /// The complete source range, when locations were requested.
     pub span: Option<SourceSpan>,
     /// The source line ending, including when exact raw text was not retained.
     pub newline: Option<NewLine>,
     /// Exact source text, when raw preservation was requested.
-    pub raw: Option<RawRule>,
+    pub raw: Option<RawSource>,
 }
 
 impl RuleMetadata {
     /// Creates metadata without an optional source location or raw lexeme.
     #[must_use]
-    pub const fn new(syntax: AdblockSyntax) -> Self {
+    pub fn new(syntax: AdblockSyntax) -> Self {
         Self {
+            syntax_flags: SyntaxFlags::from(syntax),
             syntax,
             span: None,
             newline: None,
             raw: None,
         }
+    }
+
+    /// Replaces the semantic syntax and keeps v5 syntax flags synchronized.
+    pub fn set_syntax(&mut self, syntax: AdblockSyntax) {
+        self.syntax = syntax;
+        self.syntax_flags = SyntaxFlags::from(syntax);
     }
 
     /// Adds a complete source span.
@@ -256,7 +597,7 @@ impl RuleMetadata {
 
     /// Adds exact raw source text.
     #[must_use]
-    pub fn with_raw(mut self, raw: RawRule) -> Self {
+    pub fn with_raw(mut self, raw: RawSource) -> Self {
         self.raw = Some(raw);
         self
     }
@@ -271,6 +612,8 @@ pub struct Value<T = String> {
     pub raw: Option<String>,
     /// The value's source range, when locations were requested.
     pub span: Option<SourceSpan>,
+    /// Optional semantic hint for downstream sub-parsing.
+    pub kind: Option<ValueKind>,
 }
 
 impl<T> Value<T> {
@@ -281,6 +624,7 @@ impl<T> Value<T> {
             value: value.into(),
             raw: None,
             span: None,
+            kind: None,
         }
     }
 
@@ -297,6 +641,13 @@ impl<T> Value<T> {
         self.span = Some(span);
         self
     }
+
+    /// Adds a semantic hint for this value.
+    #[must_use]
+    pub const fn with_kind(mut self, kind: ValueKind) -> Self {
+        self.kind = Some(kind);
+        self
+    }
 }
 
 impl<T: Default> Default for Value<T> {
@@ -305,7 +656,48 @@ impl<T: Default> Default for Value<T> {
             value: T::default(),
             raw: None,
             span: None,
+            kind: None,
         }
+    }
+}
+
+/// Inline source text that can be decomposed by a later semantic sub-parser.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Raw {
+    /// Exact or cleaned source value.
+    pub value: String,
+    /// Semantic hint identifying the sub-parser this value accepts.
+    pub kind: ValueKind,
+    /// Exact source lexeme, when retained.
+    pub raw: Option<String>,
+    /// Source range, when retained.
+    pub span: Option<SourceSpan>,
+}
+
+impl Raw {
+    /// Creates an intentionally raw inline value.
+    #[must_use]
+    pub fn new(value: impl Into<String>, kind: ValueKind) -> Self {
+        Self {
+            value: value.into(),
+            kind,
+            raw: None,
+            span: None,
+        }
+    }
+
+    /// Adds an exact raw lexeme.
+    #[must_use]
+    pub fn with_raw(mut self, raw: impl Into<String>) -> Self {
+        self.raw = Some(raw.into());
+        self
+    }
+
+    /// Adds a source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
     }
 }
 
@@ -791,6 +1183,188 @@ impl DomainListSeparator {
         match self {
             Self::Comma => ",",
             Self::Pipe => "|",
+        }
+    }
+}
+
+/// Stable discriminator for independently parsed list nodes.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ListNodeType {
+    /// Unknown/custom list.
+    Unknown,
+    /// Application-name list.
+    AppList,
+    /// Domain list.
+    DomainList,
+    /// HTTP method list.
+    MethodList,
+    /// Stealth-option list.
+    StealthOptionList,
+}
+
+/// Stable discriminator for independently parsed list items.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ListItemNodeType {
+    /// Unknown/custom list item.
+    Unknown,
+    /// Application-name item.
+    App,
+    /// Domain item.
+    Domain,
+    /// HTTP method item.
+    Method,
+    /// Stealth-option item.
+    StealthOption,
+}
+
+/// One application name in an app-list modifier value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct App {
+    /// Semantic application name and lexical state.
+    pub value: Value<String>,
+    /// Whether the item is negated.
+    pub exception: bool,
+}
+
+impl App {
+    /// Creates an application item.
+    #[must_use]
+    pub fn new(value: impl Into<String>) -> Self {
+        Self {
+            value: Value::new(value),
+            exception: false,
+        }
+    }
+
+    /// Marks this item as negated.
+    #[must_use]
+    pub const fn with_exception(mut self, exception: bool) -> Self {
+        self.exception = exception;
+        self
+    }
+}
+
+/// An ordered pipe-separated application list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AppList {
+    /// Ordered application items.
+    pub children: Vec<App>,
+    /// Complete source range.
+    pub span: Option<SourceSpan>,
+    /// Exact list lexeme.
+    pub raw: Option<String>,
+}
+
+impl AppList {
+    /// Creates an application list.
+    #[must_use]
+    pub const fn new(children: Vec<App>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
+        }
+    }
+}
+
+/// One HTTP method in a method-list modifier value.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Method {
+    /// Semantic method name and lexical state.
+    pub value: Value<String>,
+    /// Whether the item is negated.
+    pub exception: bool,
+}
+
+impl Method {
+    /// Creates a method item.
+    #[must_use]
+    pub fn new(value: impl Into<String>) -> Self {
+        Self {
+            value: Value::new(value),
+            exception: false,
+        }
+    }
+
+    /// Marks this item as negated.
+    #[must_use]
+    pub const fn with_exception(mut self, exception: bool) -> Self {
+        self.exception = exception;
+        self
+    }
+}
+
+/// An ordered pipe-separated HTTP method list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct MethodList {
+    /// Ordered method items.
+    pub children: Vec<Method>,
+    /// Complete source range.
+    pub span: Option<SourceSpan>,
+    /// Exact list lexeme.
+    pub raw: Option<String>,
+}
+
+impl MethodList {
+    /// Creates a method list.
+    #[must_use]
+    pub const fn new(children: Vec<Method>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
+        }
+    }
+}
+
+/// One AdGuard stealth option.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StealthOption {
+    /// Semantic option name and lexical state.
+    pub value: Value<String>,
+    /// Whether the item is negated.
+    pub exception: bool,
+}
+
+impl StealthOption {
+    /// Creates a stealth option.
+    #[must_use]
+    pub fn new(value: impl Into<String>) -> Self {
+        Self {
+            value: Value::new(value),
+            exception: false,
+        }
+    }
+
+    /// Marks this item as negated.
+    #[must_use]
+    pub const fn with_exception(mut self, exception: bool) -> Self {
+        self.exception = exception;
+        self
+    }
+}
+
+/// An ordered pipe-separated stealth-option list.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct StealthOptionList {
+    /// Ordered option items.
+    pub children: Vec<StealthOption>,
+    /// Complete source range.
+    pub span: Option<SourceSpan>,
+    /// Exact list lexeme.
+    pub raw: Option<String>,
+}
+
+impl StealthOptionList {
+    /// Creates a stealth-option list.
+    #[must_use]
+    pub const fn new(children: Vec<StealthOption>) -> Self {
+        Self {
+            children,
+            span: None,
+            raw: None,
         }
     }
 }
@@ -1562,6 +2136,11 @@ pub enum AttributeSelectorCase {
     Sensitive,
 }
 
+/// AGTree-compatible attribute-operator discriminator spelling.
+pub type AttributeSelectorOperatorValue = AttributeSelectorOperator;
+/// AGTree-compatible attribute-flag discriminator spelling.
+pub type AttributeSelectorFlagValue = AttributeSelectorCase;
+
 /// One bracketed simple selector.
 ///
 /// Parsing is opt-in for HTML-filtering cosmetic bodies. The parser records
@@ -2067,6 +2646,29 @@ impl EmptyRule {
     }
 }
 
+/// A recognized rule retained verbatim when semantic parsing was skipped.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RawRule {
+    /// Shared syntax, location, and raw-source metadata.
+    pub metadata: RuleMetadata,
+    /// The original rule text.
+    pub raw: String,
+    /// The structural category detected before parsing was skipped.
+    pub kind: RuleCategory,
+}
+
+impl RawRule {
+    /// Creates an intentionally unparsed rule.
+    #[must_use]
+    pub fn new(metadata: RuleMetadata, raw: impl Into<String>, kind: RuleCategory) -> Self {
+        Self {
+            metadata,
+            raw: raw.into(),
+            kind,
+        }
+    }
+}
+
 /// An invalid rule retained by tolerant parsing.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InvalidRule {
@@ -2099,6 +2701,8 @@ pub enum Rule {
     Empty(EmptyRule),
     /// An invalid rule retained by tolerant parsing.
     Invalid(InvalidRule),
+    /// A recognized rule intentionally retained without semantic parsing.
+    Raw(RawRule),
     /// A cosmetic filtering rule.
     Cosmetic(CosmeticRule),
     /// A comment rule.
@@ -2114,12 +2718,19 @@ impl Rule {
         self.metadata().syntax
     }
 
+    /// Returns the products represented by this rule's syntax.
+    #[must_use]
+    pub const fn syntax_flags(&self) -> SyntaxFlags {
+        self.metadata().syntax_flags
+    }
+
     /// Returns this rule's semantic category.
     #[must_use]
     pub const fn category(&self) -> RuleCategory {
         match self {
             Self::Empty(_) => RuleCategory::Empty,
             Self::Invalid(_) => RuleCategory::Invalid,
+            Self::Raw(_) => RuleCategory::Raw,
             Self::Cosmetic(_) => RuleCategory::Cosmetic,
             Self::Comment(_) => RuleCategory::Comment,
             Self::Network(_) => RuleCategory::Network,
@@ -2140,8 +2751,14 @@ impl Rule {
 
     /// Returns exact source text when retained.
     #[must_use]
-    pub const fn raw_rule(&self) -> Option<&RawRule> {
+    pub const fn raw_source(&self) -> Option<&RawSource> {
         self.metadata().raw.as_ref()
+    }
+
+    /// Returns exact source text when retained.
+    #[must_use]
+    pub const fn raw_rule(&self) -> Option<&RawSource> {
+        self.raw_source()
     }
 
     /// Returns the rule's shared metadata.
@@ -2150,6 +2767,7 @@ impl Rule {
         match self {
             Self::Empty(rule) => &rule.metadata,
             Self::Invalid(rule) => &rule.metadata,
+            Self::Raw(rule) => &rule.metadata,
             Self::Cosmetic(rule) => rule.metadata(),
             Self::Comment(rule) => rule.metadata(),
             Self::Network(rule) => rule.metadata(),
@@ -2162,6 +2780,7 @@ impl Rule {
         match self {
             Self::Empty(rule) => &mut rule.metadata,
             Self::Invalid(rule) => &mut rule.metadata,
+            Self::Raw(rule) => &mut rule.metadata,
             Self::Cosmetic(rule) => match rule {
                 CosmeticRule::ElementHiding(rule) => &mut rule.metadata,
                 CosmeticRule::CssInjection(rule) => &mut rule.metadata,
@@ -2199,6 +2818,15 @@ impl Rule {
         }
     }
 
+    /// Returns a raw rule for convenient type-specific inspection.
+    #[must_use]
+    pub const fn as_raw(&self) -> Option<&RawRule> {
+        match self {
+            Self::Raw(rule) => Some(rule),
+            _ => None,
+        }
+    }
+
     /// Returns a cosmetic rule for convenient type-specific inspection.
     #[must_use]
     pub const fn as_cosmetic(&self) -> Option<&CosmeticRule> {
@@ -2225,13 +2853,36 @@ impl Rule {
             _ => None,
         }
     }
+
+    /// Returns the stable v5-style discriminator for this rule.
+    #[must_use]
+    pub const fn node_type(&self) -> NodeType {
+        match self {
+            Self::Empty(_) => NodeType::EmptyRule,
+            Self::Invalid(_) => NodeType::InvalidRule,
+            Self::Raw(_) => NodeType::RawRule,
+            Self::Comment(CommentRule::Simple(_)) => NodeType::CommentRule,
+            Self::Comment(CommentRule::Metadata(_)) => NodeType::MetadataCommentRule,
+            Self::Comment(CommentRule::PreProcessor(_)) => NodeType::PreProcessorCommentRule,
+            Self::Comment(CommentRule::Config(_)) => NodeType::ConfigCommentRule,
+            Self::Comment(CommentRule::Hint(_)) => NodeType::HintCommentRule,
+            Self::Comment(CommentRule::Agent(_)) => NodeType::AgentCommentRule,
+            Self::Cosmetic(CosmeticRule::ElementHiding(_)) => NodeType::ElementHidingRule,
+            Self::Cosmetic(CosmeticRule::CssInjection(_)) => NodeType::CssInjectionRule,
+            Self::Cosmetic(CosmeticRule::HtmlFiltering(_)) => NodeType::HtmlFilteringRule,
+            Self::Cosmetic(CosmeticRule::JsInjection(_)) => NodeType::JsInjectionRule,
+            Self::Cosmetic(CosmeticRule::Scriptlet(_)) => NodeType::ScriptletInjectionRule,
+            Self::Network(NetworkRule::Basic(_)) => NodeType::NetworkRule,
+            Self::Network(NetworkRule::Host(_)) => NodeType::HostRule,
+        }
+    }
 }
 
 /// An owned filter list represented by its ordered rules.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct FilterList {
     /// Ordered rules in the filter list.
-    pub rules: Vec<Rule>,
+    pub children: Vec<Rule>,
     /// The complete filter-list source range, when locations were requested.
     pub span: Option<SourceSpan>,
     /// The exact complete filter-list text, when raw preservation was requested.
@@ -2243,7 +2894,7 @@ impl FilterList {
     #[must_use]
     pub const fn new(rules: Vec<Rule>) -> Self {
         Self {
-            rules,
+            children: rules,
             span: None,
             raw: None,
         }
@@ -2262,4 +2913,1141 @@ impl FilterList {
         self.raw = Some(raw.into());
         self
     }
+}
+
+impl<T: 'static> AstNode for Value<T> {
+    fn node_type(&self) -> NodeType {
+        if TypeId::of::<T>() == TypeId::of::<SelectorCombinator>() {
+            NodeType::SelectorCombinator
+        } else {
+            NodeType::Value
+        }
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for Raw {
+    fn node_type(&self) -> NodeType {
+        NodeType::Raw
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ScriptletArgument {
+    fn node_type(&self) -> NodeType {
+        NodeType::Parameter
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for Parameter {
+    fn node_type(&self) -> NodeType {
+        NodeType::Parameter
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        match self {
+            Self::Empty { span, .. } => *span,
+            Self::Value(argument) => argument.span,
+        }
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        match self {
+            Self::Empty { .. } => None,
+            Self::Value(argument) => argument.raw.as_deref(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ParameterList {
+    fn node_type(&self) -> NodeType {
+        NodeType::ParameterList
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ConfigNode {
+    fn node_type(&self) -> NodeType {
+        NodeType::ConfigNode
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        vec![&self.key, &self.value]
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ConfigValue {
+    fn node_type(&self) -> NodeType {
+        NodeType::ConfigValue
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        match &self.kind {
+            ConfigValueKind::Object(nodes) => {
+                nodes.iter().map(|node| node as &dyn AstNode).collect()
+            }
+            ConfigValueKind::Array(values) => {
+                values.iter().map(|value| value as &dyn AstNode).collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for Hint {
+    fn node_type(&self) -> NodeType {
+        NodeType::Hint
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.name
+            .span
+            .or_else(|| self.params.as_ref().and_then(|parameters| parameters.span))
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.name];
+        if let Some(parameters) = &self.params {
+            children.push(parameters);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for Agent {
+    fn node_type(&self) -> NodeType {
+        NodeType::Agent
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        enclosing_span([
+            self.adblock.span,
+            self.version.as_ref().and_then(|value| value.span),
+        ])
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.adblock];
+        if let Some(version) = &self.version {
+            children.push(version);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for DomainList {
+    fn node_type(&self) -> NodeType {
+        NodeType::DomainList
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ModifierList {
+    fn node_type(&self) -> NodeType {
+        NodeType::ModifierList
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for HostnameList {
+    fn node_type(&self) -> NodeType {
+        NodeType::HostnameList
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for Domain {
+    fn node_type(&self) -> NodeType {
+        NodeType::Domain
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.value.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.value.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        vec![&self.value]
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+macro_rules! impl_list_item_node {
+    ($item:ty, $node_type:expr) => {
+        impl AstNode for $item {
+            fn node_type(&self) -> NodeType {
+                $node_type
+            }
+
+            fn span(&self) -> Option<SourceSpan> {
+                self.value.span
+            }
+
+            fn raw_text(&self) -> Option<&str> {
+                self.value.raw.as_deref()
+            }
+
+            fn children(&self) -> Vec<&dyn AstNode> {
+                vec![&self.value]
+            }
+
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+        }
+    };
+}
+
+impl_list_item_node!(App, NodeType::App);
+impl_list_item_node!(Method, NodeType::Method);
+impl_list_item_node!(StealthOption, NodeType::StealthOption);
+
+macro_rules! impl_typed_list_node {
+    ($list:ty, $node_type:expr) => {
+        impl AstNode for $list {
+            fn node_type(&self) -> NodeType {
+                $node_type
+            }
+
+            fn span(&self) -> Option<SourceSpan> {
+                self.span
+            }
+
+            fn raw_text(&self) -> Option<&str> {
+                self.raw.as_deref()
+            }
+
+            fn children(&self) -> Vec<&dyn AstNode> {
+                self.children
+                    .iter()
+                    .map(|child| child as &dyn AstNode)
+                    .collect()
+            }
+
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+        }
+    };
+}
+
+impl_typed_list_node!(AppList, NodeType::AppList);
+impl_typed_list_node!(MethodList, NodeType::MethodList);
+impl_typed_list_node!(StealthOptionList, NodeType::StealthOptionList);
+
+impl AstNode for Modifier {
+    fn node_type(&self) -> NodeType {
+        NodeType::Modifier
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.name];
+        if let Some(value) = &self.value {
+            children.push(value);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for BasicNetworkRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::NetworkRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.pattern];
+        if let Some(modifiers) = &self.modifiers {
+            children.push(modifiers);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for HostRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::HostRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.ip, &self.hostnames];
+        if let Some(comment) = &self.comment {
+            children.push(comment);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for NetworkRule {
+    fn node_type(&self) -> NodeType {
+        match self {
+            Self::Basic(_) => NodeType::NetworkRule,
+            Self::Host(_) => NodeType::HostRule,
+        }
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata().span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata().raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        match self {
+            Self::Basic(rule) => rule.children(),
+            Self::Host(rule) => rule.children(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+macro_rules! impl_cosmetic_rule_node {
+    ($node:ty, $node_type:expr) => {
+        impl AstNode for $node {
+            fn node_type(&self) -> NodeType {
+                $node_type
+            }
+
+            fn span(&self) -> Option<SourceSpan> {
+                self.metadata.span
+            }
+
+            fn raw_text(&self) -> Option<&str> {
+                self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+            }
+
+            fn children(&self) -> Vec<&dyn AstNode> {
+                let mut children: Vec<&dyn AstNode> = Vec::with_capacity(4);
+                if let Some(modifiers) = &self.modifiers {
+                    children.push(modifiers);
+                }
+                children.push(&self.domains);
+                children.push(&self.separator);
+                children.push(&self.body);
+                children
+            }
+
+            fn as_any(&self) -> &dyn Any {
+                self
+            }
+        }
+    };
+}
+
+impl_cosmetic_rule_node!(ElementHidingRule, NodeType::ElementHidingRule);
+impl_cosmetic_rule_node!(CssInjectionRule, NodeType::CssInjectionRule);
+impl_cosmetic_rule_node!(HtmlFilteringRule, NodeType::HtmlFilteringRule);
+impl_cosmetic_rule_node!(JsInjectionRule, NodeType::JsInjectionRule);
+impl_cosmetic_rule_node!(ScriptletInjectionRule, NodeType::ScriptletInjectionRule);
+
+impl AstNode for ElementHidingRuleBody {
+    fn node_type(&self) -> NodeType {
+        NodeType::ElementHidingRuleBody
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        vec![&self.selector]
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for CssInjectionRuleBody {
+    fn node_type(&self) -> NodeType {
+        NodeType::CssInjectionRuleBody
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children = Vec::with_capacity(3);
+        if let Some(media) = &self.media_query {
+            children.push(media as &dyn AstNode);
+        }
+        children.push(&self.selector);
+        children.push(&self.declarations);
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ScriptletInjectionRuleBody {
+    fn node_type(&self) -> NodeType {
+        NodeType::ScriptletInjectionRuleBody
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for HtmlFilteringRuleBody {
+    fn node_type(&self) -> NodeType {
+        NodeType::HtmlFilteringRuleBody
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.selector];
+        if let Some(parsed) = &self.parsed_selector {
+            children.push(parsed);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for CosmeticRule {
+    fn node_type(&self) -> NodeType {
+        match self {
+            Self::ElementHiding(_) => NodeType::ElementHidingRule,
+            Self::CssInjection(_) => NodeType::CssInjectionRule,
+            Self::HtmlFiltering(_) => NodeType::HtmlFilteringRule,
+            Self::JsInjection(_) => NodeType::JsInjectionRule,
+            Self::Scriptlet(_) => NodeType::ScriptletInjectionRule,
+        }
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata().span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata().raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        match self {
+            Self::ElementHiding(rule) => rule.children(),
+            Self::CssInjection(rule) => rule.children(),
+            Self::HtmlFiltering(rule) => rule.children(),
+            Self::JsInjection(rule) => rule.children(),
+            Self::Scriptlet(rule) => rule.children(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for SimpleCommentRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::CommentRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        vec![&self.marker, &self.text]
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for MetadataCommentRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::MetadataCommentRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        vec![&self.marker, &self.header, &self.value]
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for PreProcessorCommentRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::PreProcessorCommentRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.name];
+        match &self.params {
+            Some(PreProcessorCommentParams::Value(value)) => children.push(value),
+            Some(PreProcessorCommentParams::ParameterList(list)) => children.push(list),
+            None => {}
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ConfigCommentRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::ConfigCommentRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.marker, &self.command];
+        match &self.params {
+            Some(ConfigCommentParams::Config(config)) => children.push(config),
+            Some(ConfigCommentParams::ParameterList(list)) => children.push(list),
+            None => {}
+        }
+        if let Some(comment) = &self.comment {
+            children.push(comment);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for HintCommentRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::HintCommentRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.hints.iter().map(|hint| hint as &dyn AstNode).collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for AgentCommentRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::AgentCommentRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.agents
+            .iter()
+            .map(|agent| agent as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for CommentRule {
+    fn node_type(&self) -> NodeType {
+        match self {
+            Self::Simple(_) => NodeType::CommentRule,
+            Self::Metadata(_) => NodeType::MetadataCommentRule,
+            Self::PreProcessor(_) => NodeType::PreProcessorCommentRule,
+            Self::Config(_) => NodeType::ConfigCommentRule,
+            Self::Hint(_) => NodeType::HintCommentRule,
+            Self::Agent(_) => NodeType::AgentCommentRule,
+        }
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata().span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata().raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        match self {
+            Self::Simple(rule) => rule.children(),
+            Self::Metadata(rule) => rule.children(),
+            Self::PreProcessor(rule) => rule.children(),
+            Self::Config(rule) => rule.children(),
+            Self::Hint(rule) => rule.children(),
+            Self::Agent(rule) => rule.children(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for AttributeSelector {
+    fn node_type(&self) -> NodeType {
+        NodeType::AttributeSelector
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.name];
+        if let Some(operator) = &self.operator {
+            children.push(operator);
+        }
+        if let Some(value) = &self.value {
+            children.push(&value.value);
+        }
+        if let Some(case) = &self.case {
+            children.push(case);
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for PseudoClassSelector {
+    fn node_type(&self) -> NodeType {
+        NodeType::PseudoClassSelector
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = vec![&self.name];
+        match &self.argument {
+            Some(PseudoClassArgument::SelectorList(list)) => children.push(list.as_ref()),
+            Some(PseudoClassArgument::Raw(raw)) => children.push(raw),
+            None => {}
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for SimpleSelector {
+    fn node_type(&self) -> NodeType {
+        match self {
+            Self::Type(_) => NodeType::TypeSelector,
+            Self::Universal { .. } => NodeType::UniversalSelector,
+            Self::Id(_) => NodeType::IdSelector,
+            Self::Class(_) => NodeType::ClassSelector,
+            Self::Attribute(_) => NodeType::AttributeSelector,
+            Self::PseudoClass(_) => NodeType::PseudoClassSelector,
+        }
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        SimpleSelector::span(self)
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        match self {
+            Self::Type(value) | Self::Id(value) | Self::Class(value) => value.raw.as_deref(),
+            Self::Universal { raw, .. } => raw.as_deref(),
+            Self::Attribute(attribute) => attribute.raw.as_deref(),
+            Self::PseudoClass(pseudo) => pseudo.raw.as_deref(),
+        }
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        match self {
+            Self::Type(value) | Self::Id(value) | Self::Class(value) => vec![value],
+            Self::Universal { .. } => Vec::new(),
+            Self::Attribute(attribute) => attribute.children(),
+            Self::PseudoClass(pseudo) => pseudo.children(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for CompoundSelector {
+    fn node_type(&self) -> NodeType {
+        NodeType::CompoundSelector
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for ComplexSelector {
+    fn node_type(&self) -> NodeType {
+        NodeType::ComplexSelector
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        let mut children: Vec<&dyn AstNode> = Vec::new();
+        if let Some(combinator) = &self.leading_combinator {
+            children.push(combinator);
+        }
+        for (index, compound) in self.compounds.iter().enumerate() {
+            children.push(compound);
+            if let Some(combinator) = self.combinators.get(index) {
+                children.push(combinator);
+            }
+        }
+        children
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for SelectorList {
+    fn node_type(&self) -> NodeType {
+        NodeType::SelectorList
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|child| child as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for EmptyRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::EmptyRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.metadata.raw.as_ref().map(|raw| raw.text.as_str())
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for RawRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::RawRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        Some(&self.raw)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for InvalidRule {
+    fn node_type(&self) -> NodeType {
+        NodeType::InvalidRule
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.metadata.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        Some(&self.text)
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for Rule {
+    fn node_type(&self) -> NodeType {
+        self.node_type()
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span()
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        match self {
+            Self::Raw(rule) => Some(&rule.raw),
+            Self::Invalid(rule) => Some(&rule.text),
+            _ => self.metadata().raw.as_ref().map(|raw| raw.text.as_str()),
+        }
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        match self {
+            Self::Empty(_) | Self::Raw(_) | Self::Invalid(_) => Vec::new(),
+            Self::Comment(rule) => rule.children(),
+            Self::Cosmetic(rule) => rule.children(),
+            Self::Network(rule) => rule.children(),
+        }
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+impl AstNode for FilterList {
+    fn node_type(&self) -> NodeType {
+        NodeType::FilterList
+    }
+
+    fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+
+    fn raw_text(&self) -> Option<&str> {
+        self.raw.as_deref()
+    }
+
+    fn children(&self) -> Vec<&dyn AstNode> {
+        self.children
+            .iter()
+            .map(|rule| rule as &dyn AstNode)
+            .collect()
+    }
+
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+}
+
+fn enclosing_span<const N: usize>(spans: [Option<SourceSpan>; N]) -> Option<SourceSpan> {
+    let mut retained = spans.into_iter().flatten();
+    let first = retained.next()?;
+    let mut start = first.start();
+    let mut end = first.end();
+    for span in retained {
+        start = start.min(span.start());
+        end = end.max(span.end());
+    }
+    SourceSpan::new(start, end).ok()
 }

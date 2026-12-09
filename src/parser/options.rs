@@ -40,6 +40,10 @@ pub struct ParserOptions {
     pub parse_ubo_specific_rules: bool,
     /// Whether recognized comments should be omitted from parsed lists.
     pub ignore_comments: bool,
+    /// Whether recognized cosmetic rules should be retained without semantic parsing.
+    pub ignore_cosmetic: bool,
+    /// Whether recognized network and hosts rules should be retained without semantic parsing.
+    pub ignore_network: bool,
     /// Whether hosts-style rules should be recognized.
     pub parse_host_rules: bool,
     /// Whether recognized HTML-filtering bodies should also be parsed into a
@@ -70,6 +74,8 @@ impl Default for ParserOptions {
             parse_abp_specific_rules: true,
             parse_ubo_specific_rules: true,
             ignore_comments: false,
+            ignore_cosmetic: false,
+            ignore_network: false,
             parse_host_rules: false,
             parse_html_filtering_bodies: false,
             on_parse_error: None,
@@ -87,6 +93,8 @@ impl fmt::Debug for ParserOptions {
             .field("parse_abp_specific_rules", &self.parse_abp_specific_rules)
             .field("parse_ubo_specific_rules", &self.parse_ubo_specific_rules)
             .field("ignore_comments", &self.ignore_comments)
+            .field("ignore_cosmetic", &self.ignore_cosmetic)
+            .field("ignore_network", &self.ignore_network)
             .field("parse_host_rules", &self.parse_host_rules)
             .field(
                 "parse_html_filtering_bodies",
