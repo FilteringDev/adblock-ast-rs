@@ -1,0 +1,145 @@
+# Contributing to adblock-ast-rs
+
+Thanks for helping develop the Rust implementation of AGTree. Treat the
+TypeScript AGTree package as the behavior reference, but implement behavior in
+idiomatic Rust with explicit tests rather than translating syntax line by line.
+
+Use repository-relative paths in documentation, issues, commands, and pull
+request notes. Run development commands from the repository root.
+
+## Repository layout
+
+| Path | Purpose |
+| --- | --- |
+| `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Package metadata, locked dependencies, lint policy, and toolchain. |
+| `src/lib.rs` | Public crate modules and crate-level documentation. |
+| `src/nodes.rs` | Shared AST model. |
+| `src/parser/` | Rule, filter-list, comment, cosmetic, and network parsers. |
+| `src/generator/` | AST-to-filter-list serialization. |
+| `src/converter/` | Syntax conversion implemented over stable AST values. |
+| `src/validator.rs`, `src/compatibility_tables/` | Compatibility-aware validation and support data. |
+| `src/tokenizer.rs`, `src/utils.rs`, `src/ast_utils.rs` | Shared lexical, general, and AST-specific helpers. |
+| `src/errors.rs`, `src/version.rs` | Public error and version types. |
+| `tests/` | Integration tests through the public API. |
+| `docs/` | Architecture and porting contracts. |
+| `.github/workflows/` | CI definitions. |
+
+## Contribution workflow
+
+1. Identify the responsibility that owns the behavior before changing files.
+2. Make the smallest complete change that preserves documented behavior.
+3. Add or update focused regression tests whenever behavior changes. Test
+   public entry points and affected implementation paths.
+4. Add Rust documentation for public APIs, update `README.md` for user-visible
+   usage, and update `docs/` when a contract or architecture boundary changes.
+5. Run the complete relevant checks below. Record checks that could not run and
+   do not hide unrelated failures.
+6. Keep generated output, local editor configuration, and temporary fixtures
+   out of commits.
+
+The repository currently contains a scaffold, not a functional AGTree port.
+Documentation must distinguish planned behavior from implemented behavior.
+Do not expose placeholder APIs that claim parsing or conversion behavior.
+
+## Toolchain and checks
+
+Use the toolchain pinned in `rust-toolchain.toml`:
+
+```sh
+cargo fmt --all --check
+cargo build --all-targets --all-features --locked
+cargo test --all-features --locked
+cargo clippy --all-targets --all-features --locked -- -D warnings
+cargo clippy --all-targets --locked -- -D warnings
+RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
+```
+
+The two Clippy commands are intentional. The second one ensures code does not
+silently depend on optional features. Run `cargo fmt --all` only to apply
+formatting, then rerun the check.
+
+The current MSRV and pinned toolchain are both `1.100.1`. Change
+`rust-toolchain.toml`, `Cargo.toml`, and the documented compatibility policy
+together when the MSRV moves. CI installs the checked-in toolchain from
+`rust-toolchain.toml` and uses `--locked`.
+
+## Module and API organization
+
+Keep each module focused on one responsibility. Public functionality belongs
+in the crate root only when it is a stable entry point; otherwise expose it
+through the owning module. Preserve the flow `parser -> AST -> generator`.
+Parser and generator behavior should be verified with round-trip tests, while
+conversion and validation should consume the same AST rather than reparsing
+text independently.
+
+Add a public API only with rustdoc, an error contract, and focused tests.
+Use source spans that describe byte ranges consistently. Prefer typed errors
+over stringly typed failures. Do not use `unsafe` unless a reviewed contract
+requires it; the crate currently denies unsafe code.
+
+Compatibility data is a separate responsibility. Keep product and syntax
+knowledge in `compatibility_tables` instead of embedding special cases in
+parsers. Update generated compatibility documents from authoritative data
+when that data is introduced.
+
+## Tests and temporary data
+
+Keep unit tests next to implementation details and integration tests under
+`tests/`. A test should exercise the user-visible entry point and the relevant
+edge cases rather than restating implementation constants.
+
+For parsers, cover valid input, malformed input, all supported line endings,
+location boundaries, tolerant versus strict behavior, and parse/generate
+round trips. For converters and validators, cover unchanged output, successful
+conversion, unsupported syntax, invalid input, and platform-specific behavior.
+
+Use unique temporary directories for generated fixtures and clean them up even
+when a test fails. Do not commit files from `target/`.
+
+## Dependency additions
+
+Record why a dependency is needed, alternatives considered, affected features,
+license, maintenance status, target/MSRV compatibility, and unsafe-code impact.
+Prefer a focused dependency only after the behavior is specified. Keep optional
+capabilities behind Cargo features and test each feature independently.
+
+Review the complete `Cargo.lock` delta. Do not use an unpinned Git dependency.
+
+## Continuous integration
+
+`check.yml` is the required pull-request gate:
+
+- verify whitespace, formatting, Clippy, and rustdoc;
+- build and test all targets and features on Linux x86_64;
+- repeat the native build and test matrix on Linux AArch64; and
+- require `Cargo.lock` through locked commands.
+
+`toolchains.yml` checks the manifest-declared MSRV and current stable, beta, and
+nightly releases. Stable remains blocking. A beta failure on a pull request and
+nightly failures are reported without blocking unrelated changes. Moving
+toolchains also run weekly.
+
+All third-party workflow actions must be pinned to full commit SHAs. Workflows
+use read-only permissions and do not persist checkout credentials.
+
+## Commit messages
+
+Use Conventional Commits in the form `<type>(<scope>): <subject>`. Use `feat`,
+`fix`, `chore`, `docs`, `ci`, `refactor`, `test`, or `perf` for the type, an
+affected responsibility for the scope, and a short imperative subject.
+
+```text
+feat(parser): parse basic network rules
+docs(contributing): document round-trip test requirements
+```
+
+Keep commit descriptions reproducible with repository-relative paths and exact
+commands. Include assistance trailers when an agent or model assisted the work,
+using the identity reported by the host.
+
+## License
+
+The project is Apache-2.0 licensed. Contributions are accepted under that
+license, including implementations informed by the TypeScript behavior
+reference. Do not import code or data whose license is incompatible with
+Apache-2.0 without a documented compatibility review.

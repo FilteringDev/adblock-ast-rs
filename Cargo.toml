@@ -1,0 +1,29 @@
+[package]
+name = "adblock-ast"
+version = "0.0.0-dev"
+edition = "2024"
+rust-version = "1.100.1"
+license = "Apache-2.0"
+description = "Rust AST toolkit for adblock filter lists"
+readme = "README.md"
+repository = "https://github.com/FilteringDev/adblock-ast-rs"
+publish = false
+include = [
+    "/src/**",
+    "/tests/**",
+    "/docs/**",
+    "/CHANGELOG.md",
+    "/CONTRIBUTING.md",
+    "/LICENSE",
+    "/README.md",
+    "/SECURITY.md",
+]
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = "warn"
