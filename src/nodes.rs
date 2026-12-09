@@ -222,6 +222,8 @@ pub struct RuleMetadata {
     pub syntax: AdblockSyntax,
     /// The complete source range, when locations were requested.
     pub span: Option<SourceSpan>,
+    /// The source line ending, including when exact raw text was not retained.
+    pub newline: Option<NewLine>,
     /// Exact source text, when raw preservation was requested.
     pub raw: Option<RawRule>,
 }
@@ -233,6 +235,7 @@ impl RuleMetadata {
         Self {
             syntax,
             span: None,
+            newline: None,
             raw: None,
         }
     }
@@ -241,6 +244,13 @@ impl RuleMetadata {
     #[must_use]
     pub const fn with_span(mut self, span: SourceSpan) -> Self {
         self.span = Some(span);
+        self
+    }
+
+    /// Adds the source line ending without requiring raw text retention.
+    #[must_use]
+    pub const fn with_newline(mut self, newline: NewLine) -> Self {
+        self.newline = Some(newline);
         self
     }
 
@@ -864,6 +874,12 @@ impl Rule {
         self.metadata().span
     }
 
+    /// Returns the retained source line ending.
+    #[must_use]
+    pub const fn newline(&self) -> Option<NewLine> {
+        self.metadata().newline
+    }
+
     /// Returns exact source text when retained.
     #[must_use]
     pub const fn raw_rule(&self) -> Option<&RawRule> {
@@ -877,6 +893,18 @@ impl Rule {
             Self::Empty(rule) => &rule.metadata,
             Self::Invalid(rule) => &rule.metadata,
             Self::Cosmetic(rule) => rule.metadata(),
+        }
+    }
+
+    /// Returns mutable shared metadata for parser and AST utility updates.
+    #[must_use]
+    pub const fn metadata_mut(&mut self) -> &mut RuleMetadata {
+        match self {
+            Self::Empty(rule) => &mut rule.metadata,
+            Self::Invalid(rule) => &mut rule.metadata,
+            Self::Cosmetic(rule) => match rule {
+                CosmeticRule::Scriptlet(rule) => &mut rule.metadata,
+            },
         }
     }
 

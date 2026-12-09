@@ -37,9 +37,10 @@ request notes. Run development commands from the repository root.
 6. Keep generated output, local editor configuration, and temporary fixtures
    out of commits.
 
-The repository currently contains a scaffold, not a functional AGTree port.
-Documentation must distinguish planned behavior from implemented behavior.
-Do not expose placeholder APIs that claim parsing or conversion behavior.
+The repository contains implemented AST, tokenizer, and scriptlet
+parse/generate behavior, but it is not a functional AGTree port yet.
+Documentation must distinguish planned behavior from implemented behavior. Do
+not expose placeholder APIs that claim unsupported parsing or conversion.
 
 ## Toolchain and checks
 

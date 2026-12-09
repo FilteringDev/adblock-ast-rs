@@ -5,6 +5,6 @@ use adblock_ast::{
 };
 
 #[test]
-fn public_scaffold_is_importable() {
+fn public_modules_are_importable() {
     assert!(!adblock_ast::VERSION.is_empty());
 }

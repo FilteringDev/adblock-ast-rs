@@ -13,14 +13,14 @@ ownership, allocation, or error implementation.
 | --- | --- | --- |
 | AST node definitions | `nodes` | Owned rule/scriptlet contracts implemented |
 | AST mutation and helpers | `ast_utils` | Public module scaffold |
-| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Options implemented; parsing pending |
-| Rule and filter-list generation | `generator` | Public module scaffold |
+| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Scriptlet/empty/invalid slice implemented |
+| Rule and filter-list generation | `generator` | Scriptlet/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Public module scaffold |
 | Compatibility validation | `validator` | Public module scaffold |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Public module scaffold |
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
-| Syntax, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
+| Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Package version | `version` | Implemented as a crate constant |
 
 ## Core dependency direction
@@ -83,8 +83,8 @@ Base and wiki prose must pass the same source-license admission before retention
    source/license provenance.
 2. Introduce the minimal AST, source spans, raw text policy, and syntax enums.
 3. Implement borrowed lexical primitives: tokenization, rule boundaries, and
-   shared search/split/quote helpers.
-4. Implement a scriptlet parser/AST/generator vertical slice.
+   shared search/split/quote helpers. **Implemented.**
+4. Implement a scriptlet parser/AST/generator vertical slice. **Implemented.**
 5. Implement empty rules, comments, and network/host rules.
 6. Add remaining cosmetic rule and selector coverage over the stable tokenizer.
 7. Add compatibility tables and validator queries.
@@ -98,10 +98,9 @@ requires the admission record described in `CONTRIBUTING.md`.
 
 ## Current non-goals
 
-The AST, diagnostic, tokenizer, line-scanner, and lexical-helper contracts are
-implemented, but the scaffold still does not contain parser, generator,
-conversion, validation, or compatibility-table behavior. Tokenization helpers
-do not claim parser compatibility on their own. The crate does not copy
-compatibility YAML or promise wire compatibility with TypeScript object
-serialization. Those behaviors are introduced only with focused strict/tolerant
-and round-trip tests.
+The AST, diagnostic, tokenizer, line-scanner, lexical-helper, and scriptlet
+parse/generate slice are implemented. The crate still does not contain comment,
+network, non-scriptlet cosmetic, conversion, validation, or compatibility-table
+behavior. It does not copy compatibility YAML or promise wire compatibility
+with TypeScript object serialization. New behaviors are introduced only with
+focused strict/tolerant and round-trip tests.

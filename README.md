@@ -8,10 +8,12 @@ TypeScript AGTree package in
 
 ## Status
 
-This repository is currently a buildable scaffold with implemented owned AST,
-typed error, parser-option, tokenizer, line-scanning, and shared lexical-helper
-contracts. It does not yet parse, generate, convert, or validate adblock rules.
-The project is not published to crates.io.
+This repository has an implemented shared AST, typed diagnostics, tokenizer,
+line scanner, and scriptlet parser/generator slice. The current parser and
+generator support AdGuard, uBlock Origin, and Adblock Plus scriptlet rules plus
+empty and tolerant-invalid filter-list entries. Comments, network rules, other
+cosmetic bodies, conversion, compatibility validation, and async pipelines are
+still planned. The project is not published to crates.io.
 
 The crate makes no operating-system assumptions in its source. Initial CI
 covers Linux x86_64 and AArch64; support for other operating systems and Rust
@@ -24,9 +26,8 @@ modifier, and scriptlet values. Scriptlet arguments retain decoded text,
 optional raw spelling, quote style, and byte spans; absent parameters remain
 distinct from quoted empty strings. `adblock_ast::parser::ParserOptions`
 defines strict/tolerant, raw, location, and syntax controls, while
-`adblock_ast::errors` provides span-aware parse, conversion, and validation
-diagnostics. Parsing and generation entry points are intentionally not exposed
-yet.
+`adblock_ast::errors` provides span-aware parse, generation, conversion, and
+validation diagnostics.
 
 ## Implemented lexical contracts
 
@@ -36,6 +37,24 @@ raw-content behavior, while line scanning recognizes CRLF, LF, and CR.
 `adblock_ast::utils` provides parity-aware escape, quote/regex-aware search and
 split, quote, and rule-whitespace helpers. These primitives do not constitute
 parser or generator behavior.
+
+## Scriptlet parsing and generation
+
+```rust
+use adblock_ast::generator::generate_rule;
+use adblock_ast::parser::{ParserOptions, parse_rule};
+
+let rule = parse_rule(
+    "example.org#%#//scriptlet('set-constant', 'ads', 'false')",
+    &ParserOptions::default(),
+)?;
+let text = generate_rule(&rule)?;
+assert_eq!(text, "example.org#%#//scriptlet('set-constant', 'ads', 'false')");
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Both rule-level and filter-list entry points preserve strict/tolerant errors,
+half-open UTF-8 byte spans, optional raw text, and CRLF/LF/CR boundaries.
 
 ## Requirements
 
@@ -63,9 +82,9 @@ RUSTDOCFLAGS='-D warnings' cargo doc --all-features --no-deps --locked
 | --- | --- |
 | `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` | Package metadata, reproducible dependencies, and Rust toolchain policy. |
 | `src/nodes.rs` | Owned shared AST contracts. |
-| `src/errors.rs` | Typed source-span, parse, conversion, and validation error contracts. |
-| `src/parser/` | Parser options; rule and filter-list parsing remains unimplemented. |
-| `src/generator/` | Planned AST-to-text generators. |
+| `src/errors.rs` | Typed source-span and operation diagnostic contracts. |
+| `src/parser/` | Scriptlet rule and filter-list parsing plus parser options. |
+| `src/generator/` | Scriptlet, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Planned syntax conversion APIs. |
 | `src/validator.rs` | Planned compatibility-aware validation. |
 | `src/compatibility_tables/` | Planned data-backed syntax and product support queries. |

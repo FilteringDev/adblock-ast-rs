@@ -3,8 +3,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use adblock_ast::errors::{
-    ConversionError, ConversionErrorKind, ParseError, ParseErrorKind, SourceSpanError,
-    ValidationError, ValidationErrorKind,
+    ConversionError, ConversionErrorKind, GenerationError, GenerationErrorKind, ParseError,
+    ParseErrorKind, SourceSpanError, ValidationError, ValidationErrorKind,
 };
 use adblock_ast::nodes::{
     AdblockProduct, AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, Domain, DomainList,
@@ -121,6 +121,7 @@ fn quoted_empty_and_absent_parameter_slots_remain_distinct() {
 fn complete_rule_and_filter_list_expose_metadata() {
     let metadata = RuleMetadata::new(AdblockSyntax::AdGuard)
         .with_span(span(0, 8))
+        .with_newline(NewLine::Lf)
         .with_raw(RawRule::new("example!").with_newline(NewLine::Lf));
     let empty = Rule::Empty(EmptyRule::new(metadata.clone()));
     let cosmetic = Rule::Cosmetic(CosmeticRule::Scriptlet(scriptlet_rule()));
@@ -129,6 +130,7 @@ fn complete_rule_and_filter_list_expose_metadata() {
     assert_eq!(list.rules[0].syntax(), AdblockSyntax::AdGuard);
     assert_eq!(list.rules[0].category(), RuleCategory::Empty);
     assert_eq!(list.rules[0].span(), Some(span(0, 8)));
+    assert_eq!(list.rules[0].newline(), Some(NewLine::Lf));
     assert_eq!(list.rules[0].raw_rule(), metadata.raw.as_ref());
     assert_eq!(
         list.rules[0].raw_rule().and_then(|raw| raw.newline),
@@ -238,6 +240,26 @@ fn parse_error_can_represent_errors_without_narrow_spans() {
     assert_eq!(error.span(), None);
     assert_eq!(error.kind(), ParseErrorKind::InvalidConfiguration);
     assert_eq!(error.to_string(), "incompatible options");
+}
+
+#[test]
+fn generation_errors_are_typed_with_optional_source_spans() {
+    let error = GenerationError::at(
+        GenerationErrorKind::InvalidScriptlet,
+        "multiple AdGuard calls",
+        span(0, 12),
+    );
+
+    assert_eq!(error.kind(), GenerationErrorKind::InvalidScriptlet);
+    assert_eq!(error.span(), Some(span(0, 12)));
+    assert!(error.source().is_none());
+    assert!(error.to_string().contains("bytes 0..12"));
+
+    let spanless = GenerationError::new(
+        GenerationErrorKind::UnsupportedRule,
+        "unsupported rule variant",
+    );
+    assert_eq!(spanless.span(), None);
 }
 
 #[test]
