@@ -42,6 +42,12 @@ Converters should transform AST values instead of embedding another parser.
 Validators consume AST values plus compatibility data. Lower-level utility
 modules must not depend on a higher-level parser or converter.
 
+Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
+`rt-multi-thread`, and `sync` is admitted for the future default-enabled
+pipeline; the exact scope and no-default-feature consequences are recorded in
+[`dependency-admissions.md`](dependency-admissions.md). No Tokio source or
+lockfile entries are added by that admission alone.
+
 ## External reference isolation
 
 Behavior references are not crate dependencies. Exact public revisions and
