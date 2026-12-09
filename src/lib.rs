@@ -13,7 +13,7 @@
 //! for development requirements and `docs/architecture.md` for the
 //! TypeScript-to-Rust mapping.
 
-pub mod ast_utils;
+mod ast_utils;
 pub mod compatibility_tables;
 pub mod converter;
 pub mod errors;

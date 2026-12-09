@@ -12,7 +12,7 @@ ownership, allocation, or error implementation.
 | AGTree responsibility | Rust ownership | Initial scope |
 | --- | --- | --- |
 | AST node definitions | `nodes` | Owned rule/comment/cosmetic/scriptlet/network/host contracts implemented |
-| AST mutation and helpers | `ast_utils` | Public module scaffold |
+| AST mutation and helpers | internal `ast_utils` | Shared converted-rule source clearing implemented |
 | Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
@@ -99,7 +99,7 @@ AGTree provides the MIT-licensed compatibility baseline; GPL-3.0 uBlock and
 AdGuard Scriptlets implementations remain behavior references only. Knowledge
 Base and wiki prose must pass the same source-license admission before retention.
 
-## Contracts to define before implementation
+## Implemented core contracts
 
 1. **AST and location model.** Define borrowed versus owned text, enum shapes,
    raw-preservation policy, and half-open byte spans. Cover empty, invalid,
@@ -148,6 +148,20 @@ Base and wiki prose must pass the same source-license admission before retention
 
 Each phase must add public documentation and focused tests. A new dependency
 requires the admission record described in `CONTRIBUTING.md`.
+
+## Public responsibility status
+
+| Responsibility | Status | Documented limit |
+| --- | --- | --- |
+| Owned AST and diagnostics | Supported | Rust-native owned values; no TypeScript wire-format promise |
+| Tokenization and line scanning | Supported | UTF-8 and CRLF/LF/CR with byte spans |
+| Rule parsing and generation | Supported subset | Comment, network/hosts, cosmetic, and AdGuard/uBlock/ABP scriptlet syntaxes currently represented by the tests |
+| Compatibility queries | Supported | Pinned AGTree MIT metadata with exact/generic platform and alias queries |
+| Validation | Supported subset | Concrete target, trust, modifier/scriptlet contracts, and conservative JSONPath diagnostics |
+| Conversion | Supported subset | Proven network/cosmetic/scriptlet transforms; hosts, raw JS, ABP raw JSONPath, mutations, and arbitrary special-selector lowering return typed errors |
+| Async filter-list processing | Supported | Bounded Tokio chunks, ordered output, explicit cooperative cancellation, and bounded retained diagnostics |
+| Reference conformance | Intentional tooling-only boundary | Public checkout validation exists; reference execution is not part of normal builds/tests |
+| Full AGTree parity | Not claimed | Behavior grows only with a focused original Rust fixture and documented deviation |
 
 ## Current non-goals
 

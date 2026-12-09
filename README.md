@@ -1,6 +1,6 @@
 # adblock-ast-rs
 
-`adblock-ast-rs` will provide a Rust toolkit for parsing, generating,
+`adblock-ast-rs` provides a Rust toolkit for parsing, generating,
 converting, and validating adblock filter rules through a shared abstract
 syntax tree. The Rust API is intended to cover the responsibilities of the
 TypeScript AGTree package in
@@ -307,7 +307,6 @@ RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
 | `src/validator.rs` | Implemented read-only compatibility and conservative JSONPath validation. |
 | `src/compatibility_tables/` | Implemented generated data-backed syntax and product support queries. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |
-| `src/ast_utils.rs` | Planned AST-specific utilities. |
 | `tests/` | Public API and behavior regression tests. |
 | `docs/architecture.md` | The TypeScript-to-Rust responsibility map and implementation order. |
 | `.github/workflows/` | Required repository and moving-toolchain checks. |

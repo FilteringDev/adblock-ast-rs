@@ -19,7 +19,7 @@ request notes. Run development commands from the repository root.
 | `src/converter/` | Syntax conversion implemented over stable AST values. |
 | `src/pipeline.rs` | Default-enabled, optional-feature-gated bounded Tokio streaming. |
 | `src/validator.rs`, `src/compatibility_tables/` | Compatibility-aware validation and support data. |
-| `src/tokenizer.rs`, `src/utils.rs`, `src/ast_utils.rs` | Shared lexical, general, and AST-specific helpers. |
+| `src/tokenizer.rs`, `src/utils.rs`, internal `src/ast_utils.rs` | Shared lexical, general, and AST-specific helpers. |
 | `src/errors.rs`, `src/version.rs` | Public error and version types. |
 | `tests/` | Integration tests through the public API. |
 | `docs/` | Architecture and porting contracts. |
@@ -38,10 +38,11 @@ request notes. Run development commands from the repository root.
 6. Keep generated output, local editor configuration, and temporary fixtures
    out of commits.
 
-The repository contains implemented AST, tokenizer, and scriptlet
-parse/generate behavior, but it is not a functional AGTree port yet.
-Documentation must distinguish planned behavior from implemented behavior. Do
-not expose placeholder APIs that claim unsupported parsing or conversion.
+The repository implements the owned AST, synchronous parser/generator,
+compatibility tables, validator, converter, and bounded Tokio pipeline. It is
+not a claim of full TypeScript AGTree parity: unsupported constructs must be
+reported with typed errors, and documentation must distinguish proven behavior
+from intentional non-goals. Do not expose placeholder APIs.
 
 ## Toolchain and checks
 
