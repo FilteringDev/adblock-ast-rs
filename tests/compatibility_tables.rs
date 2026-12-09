@@ -1,13 +1,15 @@
 use std::collections::HashSet;
 
 use adblock_ast::compatibility_tables::{
-    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow,
+    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, FeatureSupport,
     GENERATED_AGGREGATE_SHA256, GENERATED_AT_SOURCE_COMMIT, GENERATED_SCHEMA_VERSION,
     GENERATOR_VERSION, GenericPlatform, JsonPathDialect, MODIFIER_ENTRY_COUNT, MODIFIER_ROW_COUNT,
-    PlatformMask, ProvenanceKind, REDIRECT_ENTRY_COUNT, REDIRECT_ROW_COUNT, RedirectData,
-    ResourceType, SCRIPTLET_ENTRY_COUNT, SCRIPTLET_ROW_COUNT, SOURCE_ROW_MANIFEST, ScriptletData,
-    SpecificPlatform, modifiers, normalize_modifier_name, normalize_redirect_name,
-    parse_platform_mask, parse_redirect_name, redirects, scriptlets,
+    Platform, PlatformDefinition, PlatformDefinitionError, PlatformGroupDefinition, PlatformMask,
+    PlatformQuery, PlatformQueryError, PlatformRegistry, ProvenanceKind, REDIRECT_ENTRY_COUNT,
+    REDIRECT_ROW_COUNT, RedirectData, ResourceType, RuleFamily, SCRIPTLET_ENTRY_COUNT,
+    SCRIPTLET_ROW_COUNT, SOURCE_ROW_MANIFEST, ScriptletData, SelectorDialect, SpecificPlatform,
+    SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax, modifiers, normalize_modifier_name,
+    normalize_redirect_name, parse_platform_mask, parse_redirect_name, redirects, scriptlets,
 };
 use adblock_ast::nodes::AdblockProduct;
 
@@ -456,4 +458,314 @@ fn compatibility_models_are_directly_constructible_and_thread_safe() {
         resource_types: &[ResourceType::Script],
     };
     assert_eq!(redirect.metadata.name, "example");
+}
+
+#[test]
+fn built_in_registry_maps_platforms_products_and_generated_support() {
+    let registry = PlatformRegistry::builtins();
+
+    assert_eq!(
+        registry
+            .specific_platform(SpecificPlatform::AdgExtChrome)
+            .expect("built-in platform"),
+        SpecificPlatform::AdgExtChrome
+    );
+    assert_eq!(
+        registry
+            .product(SpecificPlatform::UboExtFirefox)
+            .expect("built-in product"),
+        AdblockProduct::UBlockOrigin
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AdgOsWindows,
+                SyntaxFeature::network_modifier("empty"),
+            )
+            .expect("deprecated generated entry"),
+        FeatureSupport::Deprecated
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AdgOsWindows,
+                SyntaxFeature::network_modifier("webrtc"),
+            )
+            .expect("removed generated entry"),
+        FeatureSupport::Removed
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AbpExtChrome,
+                SyntaxFeature::network_modifier("from"),
+            )
+            .expect("known alias is unsupported on ABP"),
+        FeatureSupport::Unsupported
+    );
+
+    let error = registry
+        .concrete_support(
+            SpecificPlatform::AdgOsWindows,
+            SyntaxFeature::network_modifier("not_a_real_modifier"),
+        )
+        .expect_err("unknown generated entry must fail closed");
+    assert!(matches!(error, PlatformQueryError::UndefinedSupport { .. }));
+}
+
+#[test]
+fn syntax_feature_categories_are_independent_and_trust_gated() {
+    let registry = PlatformRegistry::builtins();
+    let features = [
+        (
+            SyntaxFeature::rule_family(RuleFamily::Network),
+            SyntaxFeatureCategory::RuleFamily,
+        ),
+        (
+            SyntaxFeature::network_modifier("domain"),
+            SyntaxFeatureCategory::NetworkModifier,
+        ),
+        (
+            SyntaxFeature::cosmetic_modifier("domain"),
+            SyntaxFeatureCategory::CosmeticModifier,
+        ),
+        (
+            SyntaxFeature::scriptlet_injection("trusted-set-cookie"),
+            SyntaxFeatureCategory::ScriptletInjection,
+        ),
+        (
+            SyntaxFeature::redirect("noopjs"),
+            SyntaxFeatureCategory::Redirect,
+        ),
+        (
+            SyntaxFeature::selector_dialect(SelectorDialect::AdGuard),
+            SyntaxFeatureCategory::SelectorDialect,
+        ),
+        (
+            SyntaxFeature::json_path_dialect(JsonPathDialect::AdGuard),
+            SyntaxFeatureCategory::JsonPathDialect,
+        ),
+        (
+            SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::Scriptlet(
+                "trusted-set-cookie".into(),
+            )),
+            SyntaxFeatureCategory::TrustGatedSyntax,
+        ),
+    ];
+
+    for (feature, category) in features {
+        assert_eq!(feature.category(), category);
+    }
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AdgExtChrome,
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet(
+                    "trusted-set-cookie",
+                )),
+            )
+            .expect("trusted scriptlet feature"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AdgExtChrome,
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet("set-constant")),
+            )
+            .expect("known non-trusted scriptlet"),
+        FeatureSupport::Unsupported
+    );
+}
+
+#[test]
+fn custom_platforms_inherit_concrete_bases_and_apply_overrides() {
+    let feature = SyntaxFeature::redirect("noopjs");
+    let registry = PlatformRegistry::builder()
+        .with_platform(
+            PlatformDefinition::new("derived_adguard", SpecificPlatform::AdgExtChrome)
+                .with_override(feature.clone(), FeatureSupport::Removed),
+        )
+        .with_platform(
+            PlatformDefinition::new("derived_twice", Platform::custom("derived_adguard"))
+                .with_override(
+                    SyntaxFeature::selector_dialect(SelectorDialect::UBlockOrigin),
+                    FeatureSupport::Supported,
+                ),
+        )
+        .build()
+        .expect("valid inherited definitions");
+
+    assert_eq!(
+        registry
+            .specific_platform("derived_twice")
+            .expect("inherited concrete base"),
+        SpecificPlatform::AdgExtChrome
+    );
+    assert_eq!(
+        registry
+            .product("derived_twice")
+            .expect("inherited product"),
+        AdblockProduct::AdGuard
+    );
+    assert_eq!(
+        registry
+            .concrete_support("derived_twice", feature)
+            .expect("inherited override"),
+        FeatureSupport::Removed
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                "derived_twice",
+                SyntaxFeature::selector_dialect(SelectorDialect::UBlockOrigin),
+            )
+            .expect("child override"),
+        FeatureSupport::Supported
+    );
+}
+
+#[test]
+fn custom_groups_expand_to_concrete_results_without_collapsing_support() {
+    let feature = SyntaxFeature::network_modifier("empty");
+    let registry = PlatformRegistry::builder()
+        .with_platform(
+            PlatformDefinition::new("custom_ubo", SpecificPlatform::UboExtChrome)
+                .with_override(feature.clone(), FeatureSupport::Supported),
+        )
+        .with_group(
+            PlatformGroupDefinition::new(
+                "mixed",
+                [
+                    PlatformQuery::platform(SpecificPlatform::AdgExtChrome),
+                    PlatformQuery::named("custom_ubo"),
+                ],
+            )
+            .with_override(
+                SyntaxFeature::redirect("noopjs"),
+                FeatureSupport::Deprecated,
+            ),
+        )
+        .build()
+        .expect("valid mixed group");
+
+    let results = registry
+        .support(PlatformQuery::custom_group("mixed"), feature)
+        .expect("per-platform support");
+    assert_eq!(results.len(), 2);
+    assert_eq!(
+        results
+            .iter()
+            .map(|result| result.support)
+            .collect::<Vec<_>>(),
+        vec![FeatureSupport::Deprecated, FeatureSupport::Supported]
+    );
+    assert!(
+        results
+            .iter()
+            .any(|result| result.platform.as_str() == "adg_ext_chrome")
+    );
+    assert!(
+        results
+            .iter()
+            .any(|result| result.platform.as_str() == "custom_ubo")
+    );
+
+    let redirect_results = registry
+        .support("mixed", SyntaxFeature::redirect("noopjs"))
+        .expect("group override");
+    assert_eq!(redirect_results.len(), 2);
+    assert!(
+        redirect_results
+            .iter()
+            .all(|result| result.support == FeatureSupport::Deprecated)
+    );
+}
+
+#[test]
+fn registry_rejects_invalid_and_ambiguous_definitions() {
+    let invalid = PlatformRegistry::builder()
+        .with_platform(PlatformDefinition::new(
+            "Not_Allowed",
+            SpecificPlatform::AdgExtChrome,
+        ))
+        .build()
+        .expect_err("invalid custom name");
+    assert!(matches!(
+        invalid,
+        PlatformDefinitionError::InvalidName { .. }
+    ));
+
+    let duplicate = PlatformRegistry::builder()
+        .with_platform(PlatformDefinition::new(
+            "adg_ext_chrome",
+            SpecificPlatform::AdgExtChrome,
+        ))
+        .build()
+        .expect_err("built-in duplicate");
+    assert!(matches!(
+        duplicate,
+        PlatformDefinitionError::DuplicateName { .. }
+    ));
+
+    let empty = PlatformRegistry::builder()
+        .with_group(PlatformGroupDefinition::new(
+            "empty",
+            std::iter::empty::<PlatformQuery>(),
+        ))
+        .build()
+        .expect_err("empty group");
+    assert!(matches!(empty, PlatformDefinitionError::EmptyGroup { .. }));
+
+    let unknown = PlatformRegistry::builder()
+        .with_group(PlatformGroupDefinition::new("unknown_member", ["missing"]))
+        .build()
+        .expect_err("unknown member");
+    assert!(matches!(
+        unknown,
+        PlatformDefinitionError::UnknownMember { .. }
+    ));
+
+    let feature = SyntaxFeature::network_modifier("domain");
+    let conflict = PlatformRegistry::builder()
+        .with_platform(
+            PlatformDefinition::new("conflicting", SpecificPlatform::AdgExtChrome)
+                .with_override(feature.clone(), FeatureSupport::Supported)
+                .with_override(feature, FeatureSupport::Removed),
+        )
+        .build()
+        .expect_err("conflicting per-feature override");
+    assert!(matches!(
+        conflict,
+        PlatformDefinitionError::ConflictingOverride { .. }
+    ));
+}
+
+#[test]
+fn registry_rejects_platform_and_group_cycles() {
+    let platform_cycle = PlatformRegistry::builder()
+        .with_platform(PlatformDefinition::new("one", Platform::custom("two")))
+        .with_platform(PlatformDefinition::new("two", Platform::custom("one")))
+        .build()
+        .expect_err("inheritance cycle");
+    assert!(matches!(
+        platform_cycle,
+        PlatformDefinitionError::InheritanceCycle { .. }
+    ));
+
+    let group_cycle = PlatformRegistry::builder()
+        .with_group(PlatformGroupDefinition::new(
+            "one_group",
+            [PlatformQuery::custom_group("two_group")],
+        ))
+        .with_group(PlatformGroupDefinition::new(
+            "two_group",
+            [PlatformQuery::custom_group("one_group")],
+        ))
+        .build()
+        .expect_err("group cycle");
+    assert!(matches!(
+        group_cycle,
+        PlatformDefinitionError::GroupCycle { .. }
+    ));
 }

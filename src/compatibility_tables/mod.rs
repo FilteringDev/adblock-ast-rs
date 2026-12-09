@@ -1,17 +1,31 @@
 //! MIT-derived compatibility metadata for supported adblock products.
 //!
 //! The tables are generated from the pinned AGTree compatibility data and are
-//! embedded as static Rust values. Runtime lookup does not read files, invoke
+//! embedded as static Rust values. [`PlatformRegistry`] provides the v5-style
+//! immutable query context for built-in or custom platform/group definitions;
+//! capability support can be queried per concrete member without folding mixed
+//! group states into a Boolean. Runtime lookup does not read files, invoke
 //! Git, inspect environment variables, or access the network.
 //!
 //! Names are matched exactly. Aliases select a logical row; retrieval then
 //! selects the requested platform variant, while existence checks additionally
 //! require the queried alias to belong to that variant. Generic platform masks
-//! match any contained specific platform. A missing name or platform returns
-//! no result; queries never fabricate a generic fallback.
+//! remain an internal generated-row bridge. Public queries also accept
+//! [`Platform`] and [`PlatformQuery`]. A missing name or platform returns no
+//! generated result; registry feature queries return a typed error for undefined
+//! support rather than fabricating a fallback.
 
 #[rustfmt::skip]
 mod generated;
+pub mod platform;
+
+pub use platform::{
+    DefinitionError, FeatureCategory, FeatureSupport, FeatureSupportResult, Platform,
+    PlatformDefinition, PlatformDefinitionError, PlatformExpressionError,
+    PlatformExpressionEvaluator, PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition,
+    PlatformQuery, PlatformQueryError, PlatformRegistry, PlatformRegistryBuilder, QueryError,
+    RuleFamily, SelectorDialect, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
+};
 
 use std::borrow::Cow;
 use std::fmt;
@@ -780,6 +794,15 @@ pub struct PlatformMatch<'a, T> {
     pub data: &'a T,
 }
 
+/// Compatibility data resolved through a built-in/custom platform registry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResolvedPlatformMatch<'a, T> {
+    /// Canonical concrete public platform identity.
+    pub platform: Platform,
+    /// Matched generated compatibility variant.
+    pub data: &'a T,
+}
+
 /// Shared metadata access implemented by every generated record type.
 pub trait CompatibilityRecord {
     /// Returns the base metadata used by lookup.
@@ -819,6 +842,72 @@ pub struct CompatibilityTable<T: 'static> {
 }
 
 impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
+    /// Returns whether a normalized name or alias exists on any platform.
+    #[must_use]
+    pub fn has(&self, name: &str) -> bool {
+        self.exists_any(name)
+    }
+
+    /// Gets generated compatibility data for one concrete built-in platform.
+    ///
+    /// Custom platforms must first be resolved through
+    /// [`PlatformRegistry::specific_platform`] or queried with [`Self::query`].
+    #[must_use]
+    pub fn get(&self, name: &str, platform: &Platform) -> Option<&T> {
+        self.single(name, platform.specific()?)
+    }
+
+    /// Returns whether the feature is present on one concrete platform.
+    #[must_use]
+    pub fn supports(&self, name: &str, platform: &Platform) -> bool {
+        self.get(name, platform).is_some()
+    }
+
+    /// Returns the first generated match for a concrete or grouped registry
+    /// query in deterministic platform order.
+    ///
+    /// # Errors
+    ///
+    /// Returns a platform query error for an unresolved custom query.
+    pub fn query(
+        &self,
+        name: &str,
+        query: impl Into<PlatformQuery>,
+        registry: &PlatformRegistry,
+    ) -> Result<Option<&T>, PlatformQueryError> {
+        Ok(self.query_all(name, query, registry)?.into_iter().next())
+    }
+
+    /// Returns every concrete generated match for a registry query.
+    ///
+    /// Duplicate generated variants shared by multiple platform paths are
+    /// returned once, matching v5 `queryAll` semantics.
+    ///
+    /// # Errors
+    ///
+    /// Returns a platform query error for an unresolved custom query.
+    pub fn query_all(
+        &self,
+        name: &str,
+        query: impl Into<PlatformQuery>,
+        registry: &PlatformRegistry,
+    ) -> Result<Vec<&T>, PlatformQueryError> {
+        let mut matches = Vec::new();
+        for platform in registry.concrete_platforms(query)? {
+            let specific = registry.specific_platform(platform)?;
+            let Some(data) = self.single(name, specific) else {
+                continue;
+            };
+            if matches
+                .iter()
+                .all(|existing: &&T| !std::ptr::eq(*existing, data))
+            {
+                matches.push(data);
+            }
+        }
+        Ok(matches)
+    }
+
     /// Returns whether a normalized name or alias exists on any platform.
     #[must_use]
     pub fn exists_any(&self, name: &str) -> bool {
