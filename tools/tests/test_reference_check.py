@@ -109,6 +109,52 @@ class GitFixture(unittest.TestCase):
         commit, blob = self.commit_file(self.reference, "reference.txt", b"verified\n")
         return self.write_manifest(commit=commit, blob=blob), commit, blob
 
+    def write_oracle_manifest(
+        self,
+        *,
+        commit: str = "2" * 40,
+        key: str = "oracle-fixture",
+        repository: str = "example/oracle-fixture",
+        environment: str = "ADBLOCK_AST_ORACLE_FIXTURE_ROOT",
+        admitted_use: str = "behavior-only",
+        license_name: str = "GPL-3.0",
+        provider: str = "github",
+        submodule_lines: list[str] | None = None,
+    ) -> Path:
+        manifest = self.base / "regex-oracle-sources.toml"
+        checkout = f"https://{provider}.com/{repository}"
+        lines = [
+            "schema_version = 1",
+            "[[source]]",
+            f'key = "{key}"',
+            f'provider = "{provider}"',
+            f'repository = "{repository}"',
+            f'checkout = "{checkout}"',
+            f'environment = "{environment}"',
+            f'adapter = "{key}"',
+            f'commit = "{commit}"',
+            'snapshot = "2026-12-10"',
+            f'license = "{license_name}"',
+            f'admitted_use = "{admitted_use}"',
+            'authority = "behavior oracle test fixture"',
+            "blobs = [",
+            '  { kind = "license", path = "LICENSE", sha = "'
+            + ("3" * 40)
+            + '" },',
+            '  { kind = "manifest", path = "package.json", sha = "'
+            + ("4" * 40)
+            + '" },',
+            '  { kind = "code-entry", path = "src/index.js", sha = "'
+            + ("5" * 40)
+            + '" },',
+            "]",
+        ]
+        if submodule_lines is not None:
+            lines.extend(["submodules = [", *submodule_lines, "]"])
+        lines.append("")
+        manifest.write_text("\n".join(lines), encoding="utf-8")
+        return manifest
+
 
 class VerifyTests(GitFixture):
     def test_verify_valid_checkout(self) -> None:
@@ -353,6 +399,357 @@ class VerifyTests(GitFixture):
             )
 
 
+class OracleVerifyTests(GitFixture):
+    def prepare_oracle_reference(
+        self,
+        *,
+        with_submodule: bool = False,
+    ) -> tuple[Path, str, Path | None]:
+        self.initialize_repository(self.reference)
+        source = self.reference / "src"
+        source.mkdir()
+        (self.reference / "LICENSE").write_text("oracle license\n", encoding="utf-8")
+        (self.reference / "package.json").write_text("{}\n", encoding="utf-8")
+        (source / "index.js").write_text("export {};\n", encoding="utf-8")
+
+        submodule_root: Path | None = None
+        submodule_lines: list[str] | None = None
+        if with_submodule:
+            submodule_root = self.base / "oracle-submodule"
+            submodule_root.mkdir()
+            self.initialize_repository(submodule_root)
+            submodule_commit, _ = self.commit_file(
+                submodule_root,
+                "entry.js",
+                b"submodule\n",
+            )
+            result = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    os.fspath(self.reference),
+                    "-c",
+                    "protocol.file.allow=always",
+                    "submodule",
+                    "add",
+                    "-q",
+                    os.fspath(submodule_root),
+                    "nested-oracle",
+                ],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.git(
+                self.reference,
+                "config",
+                "-f",
+                ".gitmodules",
+                "submodule.nested-oracle.url",
+                "https://github.com/example/oracle-submodule",
+            )
+            submodule_lines = [
+                '  { path = "nested-oracle", provider = "github", '
+                'repository = "example/oracle-submodule", '
+                'checkout = "https://github.com/example/oracle-submodule", '
+                f'commit = "{submodule_commit}" }},'
+            ]
+
+        self.git(self.reference, "add", ".")
+        self.git(self.reference, "commit", "-q", "-m", "oracle source")
+        commit = self.git(self.reference, "rev-parse", "HEAD")
+        license_blob = self.git(self.reference, "rev-parse", "HEAD:LICENSE")
+        manifest_blob = self.git(self.reference, "rev-parse", "HEAD:package.json")
+        entry_blob = self.git(self.reference, "rev-parse", "HEAD:src/index.js")
+        manifest = self.write_oracle_manifest(
+            commit=commit,
+            submodule_lines=submodule_lines,
+        )
+        contents = manifest.read_text(encoding="utf-8")
+        contents = contents.replace("3" * 40, license_blob, 1)
+        contents = contents.replace("4" * 40, manifest_blob, 1)
+        contents = contents.replace("5" * 40, entry_blob, 1)
+        manifest.write_text(contents, encoding="utf-8")
+        return manifest, commit, submodule_root
+
+    def test_oracle_manifest_validates_strict_schema(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        source = reference_check.load_oracle_manifest(manifest)[0]
+
+        self.assertEqual(source.provider, "github")
+        self.assertEqual(source.admitted_use, "behavior-only")
+        self.assertEqual(
+            {blob.kind for blob in source.blobs},
+            {"license", "manifest", "code-entry"},
+        )
+
+        contents = manifest.read_text(encoding="utf-8")
+        manifest.write_text(
+            contents.replace(
+                'authority = "behavior oracle test fixture"',
+                'authority = "behavior oracle test fixture"\nunknown = "field"',
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(reference_check.ManifestError, "unknown field"):
+            reference_check.load_oracle_manifest(manifest)
+
+    def test_oracle_manifest_rejects_non_gpl_data_admission(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        cases = [
+            (
+                'admitted_use = "behavior-only"',
+                'admitted_use = "behavior-and-compatibility-data"',
+            ),
+            ('license = "GPL-3.0"', 'license = "MIT"'),
+            (
+                'authority = "behavior oracle test fixture"',
+                'authority = "AdGuard CoreLib compatibility-data"',
+            ),
+        ]
+        original = manifest.read_text(encoding="utf-8")
+        for index, (needle, replacement) in enumerate(cases):
+            with self.subTest(index=index):
+                manifest.write_text(original.replace(needle, replacement), encoding="utf-8")
+                with self.assertRaisesRegex(
+                    reference_check.ManifestError,
+                    "behavior-only|GPL-3.0|CoreLib",
+                ):
+                    reference_check.load_oracle_manifest(manifest)
+
+    def test_oracle_manifest_accepts_exact_gpl_later_license(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace(
+                'license = "GPL-3.0"',
+                'license = "GPL-3.0-or-later"',
+            ),
+            encoding="utf-8",
+        )
+
+        source = reference_check.load_oracle_manifest(manifest)[0]
+
+        self.assertEqual(source.license, "GPL-3.0-or-later")
+
+    def test_oracle_manifest_rejects_duplicate_or_nonprotocol_adapter(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        original = manifest.read_text(encoding="utf-8")
+        duplicate = original.removeprefix("schema_version = 1\n")
+        duplicate = duplicate.replace('key = "oracle-fixture"', 'key = "second"')
+        duplicate = duplicate.replace(
+            'repository = "example/oracle-fixture"',
+            'repository = "example/second"',
+        )
+        duplicate = duplicate.replace(
+            'checkout = "https://github.com/example/oracle-fixture"',
+            'checkout = "https://github.com/example/second"',
+        )
+        duplicate = duplicate.replace(
+            'environment = "ADBLOCK_AST_ORACLE_FIXTURE_ROOT"',
+            'environment = "ADBLOCK_AST_SECOND_ROOT"',
+        )
+        manifest.write_text(original + duplicate, encoding="utf-8")
+
+        with self.assertRaisesRegex(reference_check.ManifestError, "adapters"):
+            reference_check.load_oracle_manifest(manifest)
+
+        manifest.write_text(
+            original.replace(
+                'adapter = "oracle-fixture"',
+                'adapter = "OracleFixture"',
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(reference_check.ManifestError, "invalid adapter"):
+            reference_check.load_oracle_manifest(manifest)
+
+    def test_oracle_manifest_rejects_bad_provider_url_sha_and_roles(self) -> None:
+        manifest, commit, _ = self.prepare_oracle_reference()
+        original = manifest.read_text(encoding="utf-8")
+        mutations = [
+            (
+                'checkout = "https://github.com/example/oracle-fixture"',
+                'checkout = "https://gitlab.com/other/repository"',
+                "checkout",
+            ),
+            (
+                'provider = "github"',
+                'provider = "bitbucket"',
+                "provider",
+            ),
+            (
+                f'commit = "{commit}"',
+                'commit = "short"',
+                "commit",
+            ),
+            (
+                '{ kind = "manifest", path = "package.json",',
+                '{ kind = "license", path = "package.json",',
+                "include license, manifest, and code-entry",
+            ),
+        ]
+        for index, (needle, replacement, message) in enumerate(mutations):
+            with self.subTest(index=index):
+                manifest.write_text(original.replace(needle, replacement), encoding="utf-8")
+                with self.assertRaisesRegex(reference_check.ManifestError, message):
+                    reference_check.load_oracle_manifest(manifest)
+
+    def test_oracle_manifest_rejects_duplicate_environment(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        original = manifest.read_text(encoding="utf-8")
+        duplicate = original.removeprefix("schema_version = 1\n")
+        duplicate = duplicate.replace('key = "oracle-fixture"', 'key = "second"')
+        duplicate = duplicate.replace(
+            'repository = "example/oracle-fixture"',
+            'repository = "example/second"',
+        )
+        duplicate = duplicate.replace(
+            'checkout = "https://github.com/example/oracle-fixture"',
+            'checkout = "https://github.com/example/second"',
+        )
+        manifest.write_text(original + duplicate, encoding="utf-8")
+
+        with self.assertRaisesRegex(reference_check.ManifestError, "environments"):
+            reference_check.load_oracle_manifest(manifest)
+
+    def test_verify_valid_oracle_checkout_and_submodule(self) -> None:
+        manifest, _, submodule_root = self.prepare_oracle_reference(
+            with_submodule=True
+        )
+        self.assertIsNotNone(submodule_root)
+
+        sources = reference_check.verify_oracle_references(
+            manifest,
+            project_root=self.project,
+            environment={
+                "ADBLOCK_AST_ORACLE_FIXTURE_ROOT": os.fspath(self.reference)
+            },
+        )
+
+        self.assertEqual(sources[0].submodules[0].path, "nested-oracle")
+
+    def test_verify_oracle_rejects_missing_inside_dirty_wrong_head_and_blob(
+        self,
+    ) -> None:
+        manifest, commit, _ = self.prepare_oracle_reference()
+        environment = {
+            "ADBLOCK_AST_ORACLE_FIXTURE_ROOT": os.fspath(self.reference)
+        }
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError, "is not set"
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment={},
+            )
+
+        self.initialize_repository(self.project)
+        self.commit_file(self.project, "inside.txt", b"inside\n")
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError, "inside the project"
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment={
+                    "ADBLOCK_AST_ORACLE_FIXTURE_ROOT": os.fspath(self.project)
+                },
+            )
+
+        (self.reference / "dirty.txt").write_text("dirty\n", encoding="utf-8")
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError, "dirty worktree"
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment=environment,
+            )
+        (self.reference / "dirty.txt").unlink()
+
+        self.commit_file(self.reference, "later.txt", b"later\n")
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError, "HEAD does not match"
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment=environment,
+            )
+
+        original = manifest.read_text(encoding="utf-8")
+        self.git(self.reference, "reset", "--hard", commit)
+        license_blob = self.git(
+            self.reference,
+            "rev-parse",
+            f"{commit}:LICENSE",
+        )
+        manifest.write_text(
+            original.replace(license_blob, "f" * 40),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError, "blob 1 SHA"
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment=environment,
+            )
+
+    def test_verify_oracle_rejects_wrong_or_dirty_submodule(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference(with_submodule=True)
+        environment = {
+            "ADBLOCK_AST_ORACLE_FIXTURE_ROOT": os.fspath(self.reference)
+        }
+        nested = self.reference / "nested-oracle"
+        self.git(nested, "config", "user.email", "tests@example.invalid")
+        self.git(nested, "config", "user.name", "Reference Check Tests")
+        self.commit_file(nested, "later.txt", b"later\n")
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError,
+            "submodule HEAD does not match",
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment=environment,
+            )
+
+        self.git(nested, "reset", "--hard", "HEAD~1")
+        (nested / "dirty.txt").write_text("dirty\n", encoding="utf-8")
+        with self.assertRaisesRegex(
+            reference_check.OracleVerificationError,
+            "submodule has a dirty worktree",
+        ):
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment=environment,
+            )
+
+    def test_verify_oracle_sanitizes_checkout_failures(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        with self.assertRaises(reference_check.OracleVerificationError) as caught:
+            reference_check.verify_oracle_references(
+                manifest,
+                project_root=self.project,
+                environment={
+                    "ADBLOCK_AST_ORACLE_FIXTURE_ROOT": os.fspath(
+                        self.reference / "missing-private-path"
+                    )
+                },
+            )
+
+        self.assertNotIn(
+            "missing-private-path",
+            str(caught.exception),
+        )
+
+
 class RepositoryHygieneTests(GitFixture):
     def prepare_project(self) -> None:
         manifest_directory = self.project / "tools"
@@ -378,6 +775,11 @@ class RepositoryHygieneTests(GitFixture):
                     "",
                 ]
             ),
+            encoding="utf-8",
+        )
+        oracle_manifest = self.write_oracle_manifest()
+        (manifest_directory / "regex-oracle-sources.toml").write_text(
+            oracle_manifest.read_text(encoding="utf-8"),
             encoding="utf-8",
         )
         self.initialize_repository(self.project)
@@ -491,6 +893,31 @@ class RepositoryHygieneTests(GitFixture):
         with self.assertRaisesRegex(
             reference_check.RepositoryHygieneError,
             r"matches reference blob: renamed-copy\.txt",
+        ):
+            reference_check.check_repository(self.project)
+
+    def test_repository_hygiene_rejects_exact_oracle_blob_copy(self) -> None:
+        self.prepare_project()
+        contents = b"exact oracle blob contents\n"
+        copied = self.project / "oracle-copy.txt"
+        copied.write_bytes(contents)
+        manifest_path = self.project / "tools" / "regex-oracle-sources.toml"
+        manifest = manifest_path.read_text(encoding="utf-8").replace(
+            "5" * 40,
+            reference_check.git_blob_sha(contents),
+        )
+        manifest_path.write_text(manifest, encoding="utf-8")
+        self.git(
+            self.project,
+            "add",
+            "oracle-copy.txt",
+            "tools/regex-oracle-sources.toml",
+        )
+        self.git(self.project, "commit", "-q", "-m", "copied oracle blob")
+
+        with self.assertRaisesRegex(
+            reference_check.RepositoryHygieneError,
+            r"matches reference blob: oracle-copy\.txt",
         ):
             reference_check.check_repository(self.project)
 
@@ -702,6 +1129,181 @@ class WorkflowCheckTests(GitFixture):
             reference_check.check_workflow(manifest, workflow)
 
 
+class OracleWorkflowCheckTests(GitFixture):
+    def setUp(self) -> None:
+        super().setUp()
+        self.manifest = (
+            Path(__file__).resolve().parents[1] / "regex-oracle-sources.toml"
+        )
+        self.checked_in_workflow = (
+            Path(__file__).resolve().parents[2]
+            / ".github"
+            / "workflows"
+            / "regex-oracle-conformance.yml"
+        )
+        self.original = self.checked_in_workflow.read_text(encoding="utf-8")
+
+    def mutate_workflow(self, before: str, after: str) -> Path:
+        if before not in self.original:
+            self.fail(f"workflow mutation needle is missing: {before}")
+        workflow = self.base / "oracle-workflow.yml"
+        workflow.write_text(
+            self.original.replace(before, after),
+            encoding="utf-8",
+        )
+        return workflow
+
+    def check(self, workflow: Path | None = None) -> list[object]:
+        return reference_check.check_oracle_workflow(
+            self.manifest,
+            workflow if workflow is not None else self.checked_in_workflow,
+        )
+
+    def test_oracle_workflow_matches_manifest(self) -> None:
+        sources = self.check()
+        self.assertEqual(len(sources), 8)
+
+    def test_oracle_workflow_rejects_non_scheduled_or_write_events(self) -> None:
+        pull_request = self.mutate_workflow(
+            "  workflow_dispatch:\n",
+            "  workflow_dispatch:\n  pull_request:\n",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "scheduled/manual",
+        ):
+            self.check(pull_request)
+
+        writable = self.mutate_workflow(
+            "  contents: read\n",
+            "  contents: write\n",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "read-only",
+        ):
+            self.check(writable)
+
+    def test_oracle_workflow_rejects_unpinned_or_credentialed_checkout(
+        self,
+    ) -> None:
+        action = self.mutate_workflow(
+            "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+            "actions/checkout@v7",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "not pinned",
+        ):
+            self.check(action)
+
+        credentials = self.mutate_workflow(
+            "          persist-credentials: false\n",
+            "          persist-credentials: true\n",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "persist-credentials",
+        ):
+            self.check(credentials)
+
+    def test_oracle_workflow_rejects_ref_path_or_recursive_submodule(
+        self,
+    ) -> None:
+        cases = [
+            (
+                "ref: d68bab052e417af44d656f99a4aff862efcf91b2",
+                "ref: 1d68bab052e417af44d656f99a4aff862efcf91b",
+                "ref does not match",
+            ),
+            (
+                "path: reference-stage/ubo",
+                "path: reference-stage/not-ubo",
+                "path does not match",
+            ),
+            (
+                "          submodules: false\n",
+                "          submodules: recursive\n",
+                "materialized separately",
+            ),
+        ]
+        for index, (before, after, message) in enumerate(cases):
+            with self.subTest(index=index):
+                workflow = self.mutate_workflow(before, after)
+                with self.assertRaisesRegex(
+                    reference_check.WorkflowCheckError,
+                    message,
+                ):
+                    self.check(workflow)
+
+    def test_oracle_workflow_rejects_gitlab_materialization_drift(self) -> None:
+        workflow = self.mutate_workflow(
+            'git clone --no-checkout --filter=blob:none '
+            '"https://gitlab.com/eyeo/adblockplus/abc/abp2dnr"',
+            'git clone --no-checkout --filter=blob:none '
+            '"https://gitlab.com/eyeo/other/abp2dnr"',
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "GitLab materialization",
+        ):
+            self.check(workflow)
+
+    def test_oracle_workflow_rejects_staging_or_submodule_drift(self) -> None:
+        extra_source = self.mutate_workflow(
+            "for source in ubo ubol",
+            "for source in uBlock ubo ubol",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "exactly the top-level",
+        ):
+            self.check(extra_source)
+
+        missing_submodule = self.mutate_workflow(
+            'git -C "$destination/ubol" submodule update --init -- "uBlock"',
+            'git -C "$destination/ubol" rev-parse HEAD',
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "materialize submodule",
+        ):
+            self.check(missing_submodule)
+
+    def test_oracle_workflow_rejects_missing_environment_export(self) -> None:
+        workflow = self.mutate_workflow(
+            'echo "ADBLOCK_AST_WBLOCK_ROOT=$destination/wblock"',
+            'echo "ADBLOCK_AST_OTHER_ROOT=$destination/wblock"',
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "ADBLOCK_AST_WBLOCK_ROOT",
+        ):
+            self.check(workflow)
+
+    def test_oracle_workflow_rejects_product_adapter_execution(self) -> None:
+        fake_command = (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles.jsonl "
+            "--adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py"
+        )
+        workflow = self.mutate_workflow(
+            f"        run: {fake_command}",
+            (
+                f"        run: {fake_command}\n"
+                "      - name: Forbidden product adapter\n"
+                "        run: python3 tools/regex_oracle.py run "
+                "--fixtures tools/fixtures/regex-oracles.jsonl "
+                "--adapter ubo=unavailable\n"
+            ),
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "only the fixture-self",
+        ):
+            self.check(workflow)
+
+
 class PinFreshnessTests(GitFixture):
     def test_pin_freshness_matches_current_head(self) -> None:
         manifest, commit, _ = self.prepare_reference()
@@ -816,6 +1418,30 @@ class PackageProvenanceTests(GitFixture):
         ):
             reference_check.check_package_provenance(
                 "renamed-copy.txt\n",
+                self.project,
+                sources,
+            )
+
+    def test_package_filter_rejects_exact_oracle_blob_copy(self) -> None:
+        manifest = self.write_oracle_manifest()
+        contents = b"exact oracle package copy\n"
+        copied = self.project / "oracle-copy.txt"
+        copied.write_bytes(contents)
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace(
+                "5" * 40,
+                reference_check.git_blob_sha(contents),
+            ),
+            encoding="utf-8",
+        )
+        sources = reference_check.load_oracle_manifest(manifest)
+
+        with self.assertRaisesRegex(
+            reference_check.PackageContentError,
+            r"matches reference blob: oracle-copy\.txt",
+        ):
+            reference_check.check_package_provenance(
+                "oracle-copy.txt\n",
                 self.project,
                 sources,
             )

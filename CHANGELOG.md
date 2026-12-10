@@ -31,6 +31,10 @@ protected tag is pushed.
 - Add exhaustive platform/context regex pipelines, custom/group regex
   overrides, metadata-authored regex scriptlet roles, target-aware validation
   across parsed AST regex contexts, and `UnsupportedRegex` conversion errors.
+- Add a separate behavior-only regex oracle source contract, strict JSONL
+  recognize/compile/translate/match protocol runner, focused fake, and
+  scheduled credential-free conformance workflow without Cargo or runtime
+  dependencies.
 
 ### Changed
 
