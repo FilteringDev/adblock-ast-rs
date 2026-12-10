@@ -1251,16 +1251,19 @@ class OracleWorkflowCheckTests(GitFixture):
         ):
             self.check(credentials)
 
-    def test_oracle_workflow_rejects_node_runtime_or_action_drift(self) -> None:
-        version = self.mutate_workflow(
-            "          node-version: 26.14.0\n",
-            "          node-version: 26.0.0\n",
-        )
-        with self.assertRaisesRegex(
-            reference_check.WorkflowCheckError,
-            "Node.js version",
+    def test_oracle_workflow_rejects_runtime_or_action_drift(self) -> None:
+        for before, after, runtime in (
+            ("node-version: 26.14.0", "node-version: 26.0.0", "node"),
+            ("go-version: 1.26.5", "go-version: 1.25.0", "go"),
+            ("swift-version: 6.4.3", "swift-version: 6.3.0", "swift"),
         ):
-            self.check(version)
+            with self.subTest(runtime=runtime):
+                workflow = self.mutate_workflow(before, after)
+                with self.assertRaisesRegex(
+                    reference_check.WorkflowCheckError,
+                    f"{runtime} version",
+                ):
+                    self.check(workflow)
 
         action = self.mutate_workflow(
             "actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903",
@@ -1364,7 +1367,7 @@ class OracleWorkflowCheckTests(GitFixture):
         )
         with self.assertRaisesRegex(
             reference_check.WorkflowCheckError,
-            "only the fixture-self",
+            "pinned product contract",
         ):
             self.check(workflow)
 

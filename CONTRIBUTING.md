@@ -246,6 +246,37 @@ python3 tools/regex_oracle.py run \
   --adapter ubol=tools/regex-oracle-adapters/ubol.mjs
 ```
 
+The AdGuard layer records separate engine boundaries. `tsurlfilter` uses the
+source-built JavaScript package for parser/compiler/request, domain, header, and
+replacement observations, and installs the same source build's re2-wasm node
+validator for DNR conversion. `urlfilter` builds a temporary original Go worker
+against the pinned module and observes only Go `regexp`/rule matching.
+`safari-converter` links a temporary original Swift worker against the pinned
+`ContentBlockerConverter` target and Safari 26 conversion semantics. The exact
+runtime pins are Node.js 26.14.0, Go 1.26.5, and Swift 6.4.3.
+
+An accepted Safari conversion proves only converter output at the named Safari
+version. It does not prove `WKContentRuleListStore` compilation or request
+application. Likewise, re2-wasm DNR validation is not a Chromium, Safari, or
+CoreLib execution result. The normal source verifier, package check, and Rust
+gate remain root-free.
+
+```sh
+ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT=/path/to/tsurlfilter \
+ADBLOCK_AST_URLFILTER_ROOT=/path/to/urlfilter \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-adguard.jsonl \
+  --startup-timeout 180 --case-timeout 10 \
+  --adapter tsurlfilter=tools/regex-oracle-adapters/tsurlfilter.mjs \
+  --adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py
+
+ADBLOCK_AST_SAFARI_CONVERTER_ROOT=/path/to/SafariConverterLib \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-safari.jsonl \
+  --startup-timeout 600 --case-timeout 30 \
+  --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py
+```
+
 ## Crates.io releases
 
 Development commits always retain version `0.0.0-dev` in both `Cargo.toml` and

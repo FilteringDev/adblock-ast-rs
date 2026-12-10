@@ -3,11 +3,14 @@ import { resolve } from 'node:path';
 
 import {
     accepted,
+    installFailureBoundary,
     rejected,
     requireHead,
     requireRoot,
     runAdapter,
 } from './protocol.mjs';
+
+installFailureBoundary('ubo');
 
 const root = requireRoot('ADBLOCK_AST_UBO_ROOT');
 requireHead(root, 'd68bab052e417af44d656f99a4aff862efcf91b2');

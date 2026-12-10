@@ -1259,6 +1259,12 @@ _CHECKOUT_PATTERN = re.compile(
 _SETUP_NODE_PATTERN = re.compile(
     r"actions/setup-node@(?P<sha>[0-9a-f]{40})\Z"
 )
+_SETUP_GO_PATTERN = re.compile(
+    r"actions/setup-go@(?P<sha>[0-9a-f]{40})\Z"
+)
+_SETUP_SWIFT_PATTERN = re.compile(
+    r"swift-actions/setup-swift@(?P<sha>[0-9a-f]{40})\Z"
+)
 _STAGING_DESTINATION_PATTERN = re.compile(
     r"""destination\s*=\s*["']?\$RUNNER_TEMP/adblock-ast-references["']?"""
 )
@@ -1638,29 +1644,54 @@ def check_oracle_workflow(
         raise WorkflowCheckError(
             "oracle workflow contains an action outside a steps block"
         )
-    setup_node_steps = []
+    runtime_actions = {
+        "node": (_SETUP_NODE_PATTERN, "node-version"),
+        "go": (_SETUP_GO_PATTERN, "go-version"),
+        "swift": (_SETUP_SWIFT_PATTERN, "swift-version"),
+    }
+    setup_steps: dict[str, list[dict[str, str]]] = {
+        runtime: [] for runtime in runtime_actions
+    }
     for fields in action_steps:
         uses = fields.get("uses", "")
         if uses == "actions/checkout" or uses.startswith("actions/checkout@"):
             continue
-        if not _SETUP_NODE_PATTERN.fullmatch(uses):
+        matched_runtime = next(
+            (
+                runtime
+                for runtime, (pattern, _field) in runtime_actions.items()
+                if pattern.fullmatch(uses)
+            ),
+            None,
+        )
+        if matched_runtime is None:
             raise WorkflowCheckError(
                 f"oracle workflow uses unsupported action {uses!r}"
             )
-        setup_node_steps.append(fields)
-    node_versions = {
-        source.runtime_version
+        setup_steps[matched_runtime].append(fields)
+    manifest_runtimes = {
+        source.runtime
         for source in sources
-        if source.runtime == "node" and source.runtime_version is not None
+        if source.runtime is not None
     }
-    if len(node_versions) != 1 or len(setup_node_steps) != 1:
+    if manifest_runtimes - runtime_actions.keys():
         raise WorkflowCheckError(
-            "oracle workflow must configure one exact Node.js runtime pin"
+            "oracle workflow has no action mapping for a manifest runtime"
         )
-    if setup_node_steps[0].get("node-version") != next(iter(node_versions)):
-        raise WorkflowCheckError(
-            "oracle workflow Node.js version does not match the source manifest"
-        )
+    for runtime, (_pattern, version_field) in runtime_actions.items():
+        versions = {
+            source.runtime_version
+            for source in sources
+            if source.runtime == runtime and source.runtime_version is not None
+        }
+        if len(versions) != 1 or len(setup_steps[runtime]) != 1:
+            raise WorkflowCheckError(
+                f"oracle workflow must configure one exact {runtime} runtime pin"
+            )
+        if setup_steps[runtime][0].get(version_field) != next(iter(versions)):
+            raise WorkflowCheckError(
+                f"oracle workflow {runtime} version does not match the source manifest"
+            )
 
     github_sources = {
         source.repository: source
@@ -1770,6 +1801,20 @@ def check_oracle_workflow(
             "--adapter ubo=tools/regex-oracle-adapters/ubo.mjs "
             "--adapter ubol=tools/regex-oracle-adapters/ubol.mjs"
         ),
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-adguard.jsonl "
+            "--startup-timeout 180 --case-timeout 10 "
+            "--adapter tsurlfilter=tools/regex-oracle-adapters/tsurlfilter.mjs "
+            "--adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py"
+        ),
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-safari.jsonl "
+            "--startup-timeout 600 --case-timeout 30 "
+            "--adapter "
+            "safari-converter=tools/regex-oracle-adapters/safari_converter.py"
+        ),
     }
     command_lines = {
         line.removeprefix("run: ").strip()
@@ -1789,11 +1834,25 @@ def check_oracle_workflow(
         for command in required_commands
         if "tools/regex_oracle.py run" in command
     }
-    if len(adapter_lines) != 2 or {
+    if len(adapter_lines) != 4 or {
         line.strip() for line in adapter_lines
     } != expected_adapter_lines:
         raise WorkflowCheckError(
-            "oracle workflow may run only the fixture-self and pinned uBO adapters"
+            "oracle workflow adapters do not match the pinned product contract"
+        )
+    required_build_lines = {
+        'npm exec --yes --package=pnpm@10.33.4 -- pnpm --dir '
+        '"$ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT" install --frozen-lockfile',
+        'node "$ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT/scripts/'
+        'inject-package-versions.mjs"',
+        'npm exec --yes --package=pnpm@10.33.4 -- pnpm --dir '
+        '"$ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT" exec lerna run build '
+        '--scope=@adguard/tsurlfilter --scope=@adguard/dnr-converter '
+        '--include-dependencies',
+    }
+    if any(line not in stripped_lines for line in required_build_lines):
+        raise WorkflowCheckError(
+            "oracle workflow is missing the pinned tsurlfilter build contract"
         )
     return sources
 

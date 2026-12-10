@@ -1,6 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { createInterface } from 'node:readline';
 
+export function installFailureBoundary(adapter) {
+    const fail = () => {
+        process.stderr.write(`${adapter} adapter unavailable\n`);
+        process.exit(1);
+    };
+    process.on('uncaughtException', fail);
+    process.on('unhandledRejection', fail);
+}
+
 export function requireRoot(environment) {
     const value = process.env[environment];
     if ( !value ) {
