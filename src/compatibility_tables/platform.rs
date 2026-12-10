@@ -8,8 +8,9 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 
 use super::{
-    CompatibilityRecord, CompatibilityTable, GenericPlatform, JsonPathDialect, SpecificPlatform,
-    modifiers, redirects, scriptlets,
+    CompatibilityRecord, CompatibilityTable, GenericPlatform, JsonPathDialect,
+    PlatformAvailability, SpecificPlatform, modifiers, redirects, reserved_platform_availability,
+    scriptlets,
 };
 use crate::nodes::AdblockProduct;
 
@@ -77,6 +78,7 @@ impl Platform {
     pub fn try_custom(name: impl Into<Box<str>>) -> Result<Self, PlatformDefinitionError> {
         let name = name.into();
         validate_platform_name(&name)?;
+        reject_reserved_platform_name(&name)?;
         Ok(Self::Custom(name))
     }
 
@@ -244,6 +246,7 @@ impl PlatformGroup {
     pub fn try_custom(name: impl Into<Box<str>>) -> Result<Self, PlatformDefinitionError> {
         let name = name.into();
         validate_platform_name(&name)?;
+        reject_reserved_platform_name(&name)?;
         Ok(Self::Custom(name))
     }
 
@@ -916,6 +919,13 @@ pub enum PlatformDefinitionError {
         /// Validation requirement.
         reason: &'static str,
     },
+    /// A custom name is reserved for a planned built-in target.
+    ReservedName {
+        /// Reserved canonical spelling.
+        name: String,
+        /// Availability state that reserves the spelling.
+        availability: PlatformAvailability,
+    },
     /// A custom name collides with another platform or group.
     DuplicateName {
         /// Conflicting name.
@@ -980,6 +990,12 @@ impl fmt::Display for PlatformDefinitionError {
                 write!(
                     formatter,
                     "invalid platform definition name {name:?}: {reason}"
+                )
+            }
+            Self::ReservedName { name, availability } => {
+                write!(
+                    formatter,
+                    "platform definition name {name:?} is reserved for a future target ({availability:?})"
                 )
             }
             Self::DuplicateName { name } => {
@@ -1708,6 +1724,16 @@ fn validate_platform_name(name: &str) -> Result<(), PlatformDefinitionError> {
     Ok(())
 }
 
+fn reject_reserved_platform_name(name: &str) -> Result<(), PlatformDefinitionError> {
+    if let Some(availability) = reserved_platform_availability(name) {
+        return Err(PlatformDefinitionError::ReservedName {
+            name: name.to_owned(),
+            availability,
+        });
+    }
+    Ok(())
+}
+
 fn validate_query_name(name: &str) -> Result<(), PlatformQueryError> {
     validate_platform_name(name).map_err(|error| match error {
         PlatformDefinitionError::InvalidName { name, reason } => {
@@ -1726,6 +1752,7 @@ fn claim_name(
             name: name.to_owned(),
         });
     }
+    reject_reserved_platform_name(name)?;
     claimed.insert(name.to_owned(), "custom");
     Ok(())
 }

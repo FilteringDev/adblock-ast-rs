@@ -146,11 +146,7 @@ impl ConversionOptions {
     /// Returns the requested product-specific syntax.
     #[must_use]
     pub const fn target_syntax(&self) -> AdblockSyntax {
-        match self.target.product() {
-            AdblockProduct::AdGuard => AdblockSyntax::AdGuard,
-            AdblockProduct::UBlockOrigin => AdblockSyntax::UBlockOrigin,
-            AdblockProduct::AdblockPlus => AdblockSyntax::AdblockPlus,
-        }
+        self.target.output_syntax()
     }
 
     fn validation(&self) -> ValidationOptions {
@@ -269,9 +265,7 @@ pub fn convert_rule(
             Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) | Rule::Invalid(_)
         )
     {
-        if !options.platform.is_built_in() {
-            validate_custom_target(rule, options)?;
-        }
+        validate_unchanged_target(rule, options)?;
         return Ok(RuleConversionResult {
             rules: vec![rule.clone()],
             converted: false,
@@ -367,11 +361,17 @@ fn validate_options(
     Ok(())
 }
 
-fn validate_custom_target(rule: &Rule, options: &ConversionOptions) -> Result<(), ConversionError> {
+fn validate_unchanged_target(
+    rule: &Rule,
+    options: &ConversionOptions,
+) -> Result<(), ConversionError> {
     if matches!(rule, Rule::Invalid(_)) {
         return Ok(());
     }
     if let Rule::Raw(raw) = rule {
+        if options.platform.is_built_in() {
+            return Ok(());
+        }
         return Err(error_at(
             ConversionErrorKind::UnsupportedSyntax,
             format!(
@@ -383,16 +383,14 @@ fn validate_custom_target(rule: &Rule, options: &ConversionOptions) -> Result<()
     }
     let result = validate_rule(rule, &options.validation());
     if let Some(error) = result.errors.into_iter().next() {
+        let kind = conversion_kind_for_validation(error.kind());
+        let message = format!(
+            "target platform {} rejected output: {error}",
+            options.platform
+        );
         return Err(match error.span() {
-            Some(span) => ConversionError::at(
-                ConversionErrorKind::UnsupportedSyntax,
-                format!("custom platform rejected output: {error}"),
-                span,
-            ),
-            None => ConversionError::new(
-                ConversionErrorKind::UnsupportedSyntax,
-                format!("custom platform rejected output: {error}"),
-            ),
+            Some(span) => ConversionError::at(kind, message, span),
+            None => ConversionError::new(kind, message),
         });
     }
     Ok(())
@@ -412,9 +410,7 @@ fn finish_rule_conversion(
     }
     let converted = rules.len() != 1 || rules[0] != *input;
     if !converted {
-        if !options.platform.is_built_in() {
-            validate_custom_target(input, options)?;
-        }
+        validate_unchanged_target(input, options)?;
         return Ok(RuleConversionResult {
             rules,
             converted: false,

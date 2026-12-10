@@ -72,6 +72,25 @@ fn same_syntax_comments_empty_and_invalid_are_exact_owned_clones() {
 }
 
 #[test]
+fn unchanged_built_in_targets_still_validate_concrete_support() {
+    let rule = parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#);
+    assert!(validate_rule(&rule, &target_validation(SpecificPlatform::AdgExtChrome),).is_valid());
+
+    let supported = convert_rule(
+        &rule,
+        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+    )
+    .unwrap();
+    assert!(!supported.converted);
+    assert_eq!(supported.rules.as_slice(), std::slice::from_ref(&rule));
+
+    let unsupported =
+        convert_rule(&rule, &ConversionOptions::new(SpecificPlatform::AdgCbIos)).unwrap_err();
+    assert_eq!(unsupported.kind(), ConversionErrorKind::InvalidRule);
+    assert!(unsupported.message().contains("modifier \"domain\""));
+}
+
+#[test]
 fn converts_scriptlet_names_and_special_values_between_adguard_and_ubo() {
     let (_, ubo) = convert(
         "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
