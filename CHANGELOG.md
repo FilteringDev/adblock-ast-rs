@@ -29,6 +29,12 @@ protected tag is pushed.
   contexts; built-in `SpecificPlatform` values remain internal/generated
   compatibility bridges rather than the primary public target model.
 
+### Fixed
+
+- Validate regex domain entries in `$domain` values on supported AdGuard and
+  uBlock Origin platforms, including mixed domain lists and cosmetic-rule
+  conversion without treating `|` inside a regexp as a list separator.
+
 ## 0.0.1-beta.1
 
 - Initial beta publication of the implemented shared AST, parser/generator,

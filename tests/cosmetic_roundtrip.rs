@@ -51,6 +51,32 @@ fn round_trips_every_element_hiding_separator_and_exception() {
 }
 
 #[test]
+fn round_trips_regex_domain_modifier_without_losing_selector_syntax() {
+    let input = r#"[$domain=/anilife[0-9]+\.tv/]##*[class^="partner-banner-"]"#;
+    round_trip(input, input);
+
+    let CosmeticRule::ElementHiding(element) = cosmetic(input) else {
+        panic!("element hiding");
+    };
+    let modifiers = element.modifiers.as_ref().expect("AdGuard modifiers");
+    assert_eq!(modifiers.children.len(), 1);
+    assert_eq!(modifiers.children[0].name.value, "domain");
+    assert_eq!(
+        modifiers.children[0]
+            .value
+            .as_ref()
+            .expect("domain value")
+            .value,
+        r#"/anilife[0-9]+\.tv/"#
+    );
+    assert!(element.domains.children.is_empty());
+    assert_eq!(
+        element.body.selector.value,
+        r#"*[class^="partner-banner-"]"#
+    );
+}
+
+#[test]
 fn parses_and_compactly_generates_adguard_and_abp_css_bodies() {
     round_trip(
         " [$app=browser]example.org#$# .banner { color: red; } ",

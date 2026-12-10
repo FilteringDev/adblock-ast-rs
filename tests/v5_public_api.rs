@@ -189,6 +189,18 @@ fn independent_modifier_and_list_helpers_are_v5_style_root_exports() {
     assert!(!domains.children[0].exception);
     assert!(domains.children[1].exception);
 
+    let regex_domains =
+        parse_domain_list(r#"/anilife\d+\.(com|tv)/|plain.example|~/excluded\.\w+/"#)
+            .expect("regex domain list");
+    assert_eq!(regex_domains.children.len(), 3);
+    assert_eq!(
+        regex_domains.children[0].value.value,
+        r#"/anilife\d+\.(com|tv)/"#
+    );
+    assert_eq!(regex_domains.children[1].value.value, "plain.example");
+    assert!(regex_domains.children[2].exception);
+    assert_eq!(regex_domains.children[2].value.value, r#"/excluded\.\w+/"#);
+
     let modifier = parse_modifier("domain=example.org|example.com").expect("modifier");
     assert_eq!(modifier.name.value, "domain");
     assert_eq!(
