@@ -2,10 +2,10 @@
 //!
 //! Conversion consumes the shared owned AST and never mutates, reparses, or
 //! downloads data. The target is a concrete [`Platform`] resolved through an
-//! explicitly supplied [`PlatformRegistry`]; its inherited compatibility
-//! platform determines the requested syntax. Common rules that are valid for
-//! that product may remain [`AdblockSyntax::Common`]. Undefined or explicitly
-//! denied custom feature support fails closed.
+//! explicitly supplied [`PlatformRegistry`]; its descriptor output syntax
+//! determines the requested dialect independently of product identity. Common
+//! rules that are valid for that target may remain [`AdblockSyntax::Common`].
+//! Undefined or explicitly denied custom feature support fails closed.
 //!
 //! A rule conversion can produce more than one rule. In particular, Adblock
 //! Plus snippet filters with several calls are expanded in place when the
@@ -61,7 +61,7 @@ use crate::validator::{ValidationOptions, validate_rule};
 /// table variant. All trust permissions default to disabled.
 #[derive(Clone, Debug)]
 pub struct ConversionOptions {
-    /// Concrete generated compatibility platform retained by the converter.
+    /// Concrete descriptor identity retained by the converter.
     pub target: SpecificPlatform,
     /// Canonical public platform identity, including custom registry names.
     pub platform: Platform,
@@ -147,6 +147,17 @@ impl ConversionOptions {
     #[must_use]
     pub const fn target_syntax(&self) -> AdblockSyntax {
         self.target.output_syntax()
+    }
+
+    /// Returns the product whose syntax is emitted for the selected target.
+    #[must_use]
+    pub const fn target_output_product(&self) -> AdblockProduct {
+        match self.target_syntax() {
+            AdblockSyntax::Common => self.target.product(),
+            AdblockSyntax::AdGuard => AdblockProduct::AdGuard,
+            AdblockSyntax::UBlockOrigin => AdblockProduct::UBlockOrigin,
+            AdblockSyntax::AdblockPlus => AdblockProduct::AdblockPlus,
+        }
     }
 
     fn validation(&self) -> ValidationOptions {
@@ -349,6 +360,45 @@ fn validate_options(
     options: &ConversionOptions,
     span: Option<crate::nodes::SourceSpan>,
 ) -> Result<(), ConversionError> {
+    let specific = match options.registry.specific_platform(options.platform.clone()) {
+        Ok(specific) if specific != options.target => {
+            return Err(error_at(
+                ConversionErrorKind::InvalidConfiguration,
+                format!(
+                    "target platform {} does not resolve to compatibility platform {}",
+                    options.platform,
+                    options.target.as_str()
+                ),
+                span,
+            ));
+        }
+        Ok(specific) => specific,
+        Err(error) => {
+            return Err(error_at(
+                ConversionErrorKind::InvalidConfiguration,
+                format!("invalid conversion target: {error}"),
+                span,
+            ));
+        }
+    };
+    match specific.availability() {
+        availability if !availability.is_available() => {
+            return Err(error_at(
+                ConversionErrorKind::UnsupportedSyntax,
+                format!(
+                    "target platform {} is {} and cannot be used for conversion",
+                    options.platform,
+                    if availability.is_unavailable() {
+                        "unavailable"
+                    } else {
+                        "reserved"
+                    }
+                ),
+                span,
+            ));
+        }
+        _ => {}
+    }
     if options.jsonpath_assignment_allowed
         && (!options.filter_list_trusted || !options.trusted_resource_eligible)
     {
@@ -508,7 +558,7 @@ fn convert_modifier_list(
 ) -> Result<(), ConversionError> {
     let original = list.clone();
     let mut converted = Vec::new();
-    let merge_csp = options.target.product() == AdblockProduct::AdGuard
+    let merge_csp = options.target_output_product() == AdblockProduct::AdGuard
         && original.children.iter().any(|modifier| {
             matches!(
                 modifier.name.value.as_str(),
@@ -545,7 +595,10 @@ fn convert_modifier_list(
     }
     deduplicate_modifiers(&mut converted);
 
-    if matches!(options.target.product(), AdblockProduct::UBlockOrigin) {
+    if matches!(
+        options.target_output_product(),
+        AdblockProduct::UBlockOrigin
+    ) {
         add_ubo_redirect_types(&mut converted, options.target, list.span)?;
     }
     list.children = converted;
@@ -575,7 +628,7 @@ fn convert_modifier(
             .iter()
             .find(|entry| entry.platforms.contains(options.target.mask()))
             .map(|entry| &entry.data);
-        if options.target.product() == AdblockProduct::AdGuard {
+        if options.target_output_product() == AdblockProduct::AdGuard {
             let third_party = modifiers()
                 .rows()
                 .iter()
@@ -627,7 +680,7 @@ fn convert_modifier(
         )]);
     }
 
-    if options.target.product() == AdblockProduct::AdGuard {
+    if options.target_output_product() == AdblockProduct::AdGuard {
         let special = match source_name {
             "css" => Some(("stylesheet", None, false)),
             "doc" => Some(("document", None, false)),
@@ -738,7 +791,7 @@ fn convert_redirect_modifier(
         ));
     }
     if modifier.name.value == "redirect-rule"
-        && options.target.product() == AdblockProduct::AdblockPlus
+        && options.target_output_product() == AdblockProduct::AdblockPlus
     {
         return Err(error_at(
             ConversionErrorKind::IncompatibleModifier,
@@ -785,7 +838,7 @@ fn convert_redirect_modifier(
                 value.span.or(modifier.span),
             )
         })?;
-    let output_value = match options.target.product() {
+    let output_value = match options.target_output_product() {
         AdblockProduct::AdblockPlus => {
             if parsed.priority.is_some() {
                 return Err(error_at(
@@ -796,7 +849,7 @@ fn convert_redirect_modifier(
             }
             format!("abp-resource:{}", data.metadata.name)
         }
-        AdblockProduct::UBlockOrigin => parsed.priority.map_or_else(
+        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => parsed.priority.map_or_else(
             || data.metadata.name.to_owned(),
             |priority| format!("{}:{}", data.metadata.name, priority.raw),
         ),
@@ -810,7 +863,7 @@ fn convert_redirect_modifier(
 }
 
 fn redirect_modifier_name(source: &str, target: SpecificPlatform) -> String {
-    if target.product() == AdblockProduct::AdblockPlus {
+    if target.output_syntax().product() == Some(AdblockProduct::AdblockPlus) {
         "rewrite".to_owned()
     } else if source == "rewrite" {
         "redirect".to_owned()
@@ -997,22 +1050,24 @@ fn convert_css(
             | CosmeticRuleSeparator::AdGuardExtendedCssInjection
             | CosmeticRuleSeparator::AdGuardExtendedCssInjectionException
     );
-    output.separator = Value::new(match (options.target.product(), rule.exception, extended) {
-        (AdblockProduct::AdGuard, false, false) => CosmeticRuleSeparator::AdGuardCssInjection,
-        (AdblockProduct::AdGuard, true, false) => {
-            CosmeticRuleSeparator::AdGuardCssInjectionException
-        }
-        (AdblockProduct::AdGuard, false, true) => {
-            CosmeticRuleSeparator::AdGuardExtendedCssInjection
-        }
-        (AdblockProduct::AdGuard, true, true) => {
-            CosmeticRuleSeparator::AdGuardExtendedCssInjectionException
-        }
-        (_, false, true) => CosmeticRuleSeparator::ExtendedCssElementHiding,
-        (_, true, true) => CosmeticRuleSeparator::ExtendedCssElementHidingException,
-        (_, false, false) => CosmeticRuleSeparator::ElementHiding,
-        (_, true, false) => CosmeticRuleSeparator::ElementHidingException,
-    });
+    output.separator = Value::new(
+        match (options.target_output_product(), rule.exception, extended) {
+            (AdblockProduct::AdGuard, false, false) => CosmeticRuleSeparator::AdGuardCssInjection,
+            (AdblockProduct::AdGuard, true, false) => {
+                CosmeticRuleSeparator::AdGuardCssInjectionException
+            }
+            (AdblockProduct::AdGuard, false, true) => {
+                CosmeticRuleSeparator::AdGuardExtendedCssInjection
+            }
+            (AdblockProduct::AdGuard, true, true) => {
+                CosmeticRuleSeparator::AdGuardExtendedCssInjectionException
+            }
+            (_, false, true) => CosmeticRuleSeparator::ExtendedCssElementHiding,
+            (_, true, true) => CosmeticRuleSeparator::ExtendedCssElementHidingException,
+            (_, false, false) => CosmeticRuleSeparator::ElementHiding,
+            (_, true, false) => CosmeticRuleSeparator::ElementHidingException,
+        },
+    );
     Ok(output)
 }
 
@@ -1020,7 +1075,7 @@ fn convert_html(
     rule: &HtmlFilteringRule,
     options: &ConversionOptions,
 ) -> Result<HtmlFilteringRule, ConversionError> {
-    if options.target.product() == AdblockProduct::AdblockPlus {
+    if options.target_output_product() == AdblockProduct::AdblockPlus {
         return Err(error_at(
             ConversionErrorKind::UnsupportedSyntax,
             "Adblock Plus does not represent HTML filtering rules",
@@ -1045,7 +1100,7 @@ fn convert_html(
     output.modifiers = modifiers;
     output.domains = domains;
     output.metadata.set_syntax(options.target_syntax());
-    output.separator = Value::new(match (options.target.product(), rule.exception) {
+    output.separator = Value::new(match (options.target_output_product(), rule.exception) {
         (AdblockProduct::AdGuard, false) => CosmeticRuleSeparator::HtmlFiltering,
         (AdblockProduct::AdGuard, true) => CosmeticRuleSeparator::HtmlFilteringException,
         (_, false) => CosmeticRuleSeparator::ElementHiding,
@@ -1133,14 +1188,14 @@ fn convert_cosmetic_modifiers(
     let Some(source) = source else {
         return Ok((None, clone_domains(domains)));
     };
-    if options.target.product() == AdblockProduct::AdblockPlus {
+    if options.target_output_product() == AdblockProduct::AdblockPlus {
         return Err(error_at(
             ConversionErrorKind::IncompatibleModifier,
             "Adblock Plus does not support cosmetic rule modifiers",
             source.span.or(span),
         ));
     }
-    match options.target.product() {
+    match options.target_output_product() {
         AdblockProduct::AdGuard => {
             if source.children.len() != 1 {
                 return Err(error_at(
@@ -1173,7 +1228,7 @@ fn convert_cosmetic_modifiers(
                 clone_domains(domains),
             ))
         }
-        AdblockProduct::UBlockOrigin => {
+        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => {
             let mut output_modifiers = Vec::new();
             let mut output_domains = clone_domains(domains);
             for modifier in &source.children {
@@ -1280,7 +1335,7 @@ fn convert_scriptlet(
                 rule.body.span.or(rule.metadata.span),
             ));
         }
-        if options.target.product() == AdblockProduct::AdblockPlus {
+        if options.target_output_product() == AdblockProduct::AdblockPlus {
             return Err(error_at(
                 ConversionErrorKind::UnsupportedSyntax,
                 "Adblock Plus snippets cannot represent an empty exception call",
@@ -1300,7 +1355,7 @@ fn convert_scriptlet(
     }
 
     if rule.metadata.syntax == AdblockSyntax::AdblockPlus
-        && options.target.product() != AdblockProduct::AdblockPlus
+        && options.target_output_product() != AdblockProduct::AdblockPlus
     {
         let mut template = rule.clone();
         template.domains = domains;
@@ -1343,13 +1398,17 @@ fn prepare_scriptlet_shell_syntax(
     options: &ConversionOptions,
 ) {
     output.metadata.set_syntax(options.target_syntax());
-    output.separator = Value::new(match (options.target.product(), output.exception) {
+    output.separator = Value::new(match (options.target_output_product(), output.exception) {
         (AdblockProduct::AdGuard, false) => CosmeticRuleSeparator::AdGuardScriptletInjection,
         (AdblockProduct::AdGuard, true) => {
             CosmeticRuleSeparator::AdGuardScriptletInjectionException
         }
-        (AdblockProduct::UBlockOrigin, false) => CosmeticRuleSeparator::ElementHiding,
-        (AdblockProduct::UBlockOrigin, true) => CosmeticRuleSeparator::ElementHidingException,
+        (AdblockProduct::UBlockOrigin | AdblockProduct::WBlock, false) => {
+            CosmeticRuleSeparator::ElementHiding
+        }
+        (AdblockProduct::UBlockOrigin | AdblockProduct::WBlock, true) => {
+            CosmeticRuleSeparator::ElementHidingException
+        }
         (AdblockProduct::AdblockPlus, false) => CosmeticRuleSeparator::AdblockPlusSnippet,
         (AdblockProduct::AdblockPlus, true) => CosmeticRuleSeparator::AdblockPlusSnippetException,
     });
@@ -1363,7 +1422,7 @@ fn convert_scriptlet_modifiers(
     let Some(modifiers) = &rule.modifiers else {
         return Ok((domains, None));
     };
-    if options.target.product() != AdblockProduct::UBlockOrigin {
+    if options.target_output_product() != AdblockProduct::UBlockOrigin {
         return Err(error_at(
             ConversionErrorKind::IncompatibleModifier,
             "the target scriptlet syntax does not support cosmetic modifiers",
@@ -1441,18 +1500,18 @@ fn convert_scriptlet_call(
 
     let mut output = source.clone();
     output.children[0] = Parameter::Value(ScriptletArgument::new(
-        canonical_scriptlet_name(target_data, options.target.product()),
-        quote_for_target_name(options.target.product()),
+        canonical_scriptlet_name(target_data, options.target_output_product()),
+        quote_for_target_name(options.target_output_product()),
     ));
     if matches!(
         row.identity,
         "scriptlets/json-prune-fetch-response" | "scriptlets/json-prune-xhr-response"
     ) && source_syntax == AdblockSyntax::UBlockOrigin
-        && options.target.product() == AdblockProduct::AdGuard
+        && options.target_output_product() == AdblockProduct::AdGuard
     {
         remap_ubo_prune_response(&mut output, source.span)?;
     }
-    apply_target_quotes(&mut output, options.target.product())?;
+    apply_target_quotes(&mut output, options.target_output_product())?;
     if let Some(source_data) = source_data {
         convert_scriptlet_jsonpath(
             &mut output,
@@ -1465,28 +1524,28 @@ fn convert_scriptlet_call(
 
     match row.identity {
         "scriptlets/set-constant" => {
-            convert_set_constant(&mut output, source_syntax, options.target.product())?;
+            convert_set_constant(&mut output, source_syntax, options.target_output_product())?;
         }
         "scriptlets/prevent-fetch" => {
-            convert_prevent_fetch(&mut output, source_syntax, options.target.product());
+            convert_prevent_fetch(&mut output, source_syntax, options.target_output_product());
         }
         "scriptlets/remove-attr" | "scriptlets/remove-class" => {
             if source_syntax == AdblockSyntax::UBlockOrigin
-                && options.target.product() == AdblockProduct::AdGuard
+                && options.target_output_product() == AdblockProduct::AdGuard
             {
                 compact_ubo_remove_args(&mut output);
             }
         }
         "scriptlets/json-prune-fetch-response" | "scriptlets/json-prune-xhr-response"
             if source_syntax == AdblockSyntax::AdGuard
-                && options.target.product() == AdblockProduct::UBlockOrigin =>
+                && options.target_output_product() == AdblockProduct::UBlockOrigin =>
         {
             remap_adg_prune_response(&mut output);
         }
         _ => {}
     }
-    apply_target_quotes(&mut output, options.target.product())?;
-    ensure_target_delimiters_reversible(&output, options.target.product())?;
+    apply_target_quotes(&mut output, options.target_output_product())?;
+    ensure_target_delimiters_reversible(&output, options.target_output_product())?;
     output.span = None;
     output.raw = None;
     Ok(output)
@@ -1499,7 +1558,7 @@ fn data_for_product(
     let product = product?;
     let mask = match product {
         AdblockProduct::AdGuard => GenericPlatform::AdgAny.mask(),
-        AdblockProduct::UBlockOrigin => GenericPlatform::UboAny.mask(),
+        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => GenericPlatform::UboAny.mask(),
         AdblockProduct::AdblockPlus => GenericPlatform::AbpAny.mask(),
     };
     entries
@@ -1515,7 +1574,9 @@ fn canonical_scriptlet_name(data: &ScriptletData, _product: AdblockProduct) -> S
 const fn quote_for_target_name(product: AdblockProduct) -> QuoteKind {
     match product {
         AdblockProduct::AdGuard => QuoteKind::Single,
-        AdblockProduct::UBlockOrigin | AdblockProduct::AdblockPlus => QuoteKind::Unquoted,
+        AdblockProduct::UBlockOrigin | AdblockProduct::AdblockPlus | AdblockProduct::WBlock => {
+            QuoteKind::Unquoted
+        }
     }
 }
 
@@ -1626,7 +1687,7 @@ fn ensure_target_delimiters_reversible(
 ) -> Result<(), ConversionError> {
     let delimiter = match product {
         AdblockProduct::AdGuard => return Ok(()),
-        AdblockProduct::UBlockOrigin => ',',
+        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => ',',
         AdblockProduct::AdblockPlus => ' ',
     };
     for parameter in &call.children {
@@ -1935,7 +1996,7 @@ fn convert_scriptlet_jsonpath(
 
     if let Some(mode) = mode {
         if source_syntax == AdblockSyntax::AdGuard
-            && options.target.product() != AdblockProduct::AdGuard
+            && options.target_output_product() != AdblockProduct::AdGuard
         {
             if call.children.len() > source_data.parameters.len() + 1 {
                 call.children.remove(source_data.parameters.len() + 1);
@@ -1945,7 +2006,7 @@ fn convert_scriptlet_jsonpath(
         }
     }
     if source_syntax == AdblockSyntax::UBlockOrigin
-        && options.target.product() == AdblockProduct::AdGuard
+        && options.target_output_product() == AdblockProduct::AdGuard
         && call.children[1..]
             .iter()
             .enumerate()

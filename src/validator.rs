@@ -17,15 +17,16 @@ use std::net::IpAddr;
 use std::sync::Arc;
 
 use crate::compatibility_tables::{
-    ArgumentRole, CompatibilityMetadata, FeatureSupport, ModifierData, ModifierValueValidator,
-    Platform, PlatformQueryError, PlatformRegistry, RuleFamily, ScriptletData, SelectorDialect,
-    SpecificPlatform, SyntaxFeature, TrustGatedSyntax, modifiers, scriptlets,
+    ArgumentRole, CompatibilityMetadata, CompatibilityRecord, CompatibilityTable, FeatureSupport,
+    ModifierData, ModifierValueValidator, Platform, PlatformQueryError, PlatformRegistry,
+    RuleFamily, ScriptletData, SelectorDialect, SpecificPlatform, SyntaxFeature, TrustGatedSyntax,
+    modifiers, scriptlets,
 };
 use crate::errors::{ValidationError, ValidationErrorKind};
 use crate::nodes::{
-    AdblockSyntax, CommentRule, CosmeticRule, CosmeticRuleSeparator, CssInjectionRule, DomainList,
-    ElementHidingRule, FilterList, Modifier, NetworkRule, Parameter, QuoteKind, Rule, RuleCategory,
-    ScriptletInjectionRule, SourceSpan, Value,
+    AdblockProduct, AdblockSyntax, CommentRule, CosmeticRule, CosmeticRuleSeparator,
+    CssInjectionRule, DomainList, ElementHidingRule, FilterList, Modifier, NetworkRule, Parameter,
+    QuoteKind, Rule, RuleCategory, ScriptletInjectionRule, SourceSpan, Value,
 };
 use crate::utils::split_by_unquoted_unescaped_non_regex;
 
@@ -367,6 +368,37 @@ pub fn validate_filter_list(
 }
 
 fn invalid_options(options: &ValidationOptions, result: &mut ValidationResult) -> bool {
+    match options.registry.specific_platform(options.target.clone()) {
+        Ok(specific) if specific != options.platform => {
+            result.errors.push(ValidationError::new(
+                ValidationErrorKind::InvalidConfiguration,
+                format!(
+                    "target platform {} does not resolve to compatibility platform {}",
+                    options.target,
+                    options.platform.as_str()
+                ),
+            ));
+            return true;
+        }
+        Ok(specific) if !specific.availability().is_available() => {
+            result.errors.push(ValidationError::new(
+                ValidationErrorKind::UnsupportedPlatform,
+                format!(
+                    "target platform {} is unavailable and cannot be validated",
+                    options.target
+                ),
+            ));
+            return true;
+        }
+        Ok(_) => {}
+        Err(error) => {
+            result.errors.push(ValidationError::new(
+                ValidationErrorKind::InvalidConfiguration,
+                format!("invalid validation target: {error}"),
+            ));
+            return true;
+        }
+    }
     if options.jsonpath_assignment_allowed
         && (!options.filter_list_trusted || !options.trusted_resource_eligible)
     {
@@ -451,9 +483,7 @@ fn validate_registry_feature(
 }
 
 fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut ValidationResult) {
-    if let Some(source_product) = rule.syntax().product()
-        && source_product != options.platform.product()
-    {
+    if !options.platform.accepts_syntax(rule.syntax()) {
         push_error(
             result,
             ValidationErrorKind::UnsupportedPlatform,
@@ -1055,7 +1085,7 @@ fn validate_scriptlet_syntax(
         );
         return false;
     }
-    if options.platform.product() != required_product {
+    if !options.platform.accepts_syntax(rule.metadata.syntax) {
         push_error(
             result,
             ValidationErrorKind::UnsupportedPlatform,
@@ -1203,7 +1233,7 @@ fn validate_cosmetic_product(
             );
             return false;
         }
-        if options.platform.product() != required_product {
+        if !options.platform.accepts_syntax(syntax) {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -1291,6 +1321,34 @@ enum ModifierScope {
     Cosmetic,
 }
 
+fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
+    table: &CompatibilityTable<T>,
+    name: &str,
+    target: SpecificPlatform,
+    preferred_syntax: Option<AdblockSyntax>,
+) -> SpecificPlatform {
+    if target.product() != AdblockProduct::WBlock {
+        return target;
+    }
+    let preferred = preferred_syntax
+        .and_then(AdblockSyntax::product)
+        .and_then(|product| match product {
+            AdblockProduct::AdGuard => Some(SpecificPlatform::AdgExtChrome),
+            AdblockProduct::UBlockOrigin => Some(SpecificPlatform::UboExtChrome),
+            AdblockProduct::AdblockPlus => Some(SpecificPlatform::AbpExtChrome),
+            AdblockProduct::WBlock => None,
+        });
+    preferred
+        .into_iter()
+        .chain([
+            SpecificPlatform::UboExtChrome,
+            SpecificPlatform::AdgExtChrome,
+            SpecificPlatform::AbpExtChrome,
+        ])
+        .find(|platform| table.exists(name, platform.mask()))
+        .unwrap_or(target)
+}
+
 fn validate_modifiers(
     list: &[Modifier],
     options: &ValidationOptions,
@@ -1321,7 +1379,7 @@ fn validate_modifiers(
         }
         if matches!(scope, ModifierScope::Cosmetic)
             && source_name == "matches-path"
-            && options.platform.product() == crate::nodes::AdblockProduct::UBlockOrigin
+            && options.platform.accepts_syntax(AdblockSyntax::UBlockOrigin)
         {
             if !validate_registry_feature(
                 options,
@@ -1379,7 +1437,9 @@ fn validate_modifiers(
                     .filter(|name| *name != source_name),
             ) {
                 let encoded_alias = format!("~{logical_name}");
-                if table.exists(&encoded_alias, options.platform.mask()) {
+                let alias_platform =
+                    compatibility_lookup_platform(table, &encoded_alias, options.platform, None);
+                if table.exists(&encoded_alias, alias_platform.mask()) {
                     lookup_name = encoded_alias;
                     negation_consumed_by_alias = true;
                     break;
@@ -1393,7 +1453,9 @@ fn validate_modifiers(
         } else {
             source_row
         };
-        let Some(data) = table.single(&lookup_name, options.platform) else {
+        let lookup_platform =
+            compatibility_lookup_platform(table, &lookup_name, options.platform, None);
+        let Some(data) = table.single(&lookup_name, lookup_platform) else {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -1405,7 +1467,7 @@ fn validate_modifiers(
             );
             continue;
         };
-        if !table.exists(&lookup_name, options.platform.mask()) {
+        if !table.exists(&lookup_name, lookup_platform.mask()) {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -2065,7 +2127,13 @@ fn validate_scriptlet(
             );
             continue;
         }
-        let Some(data) = table.single(name, options.platform) else {
+        let lookup_platform = compatibility_lookup_platform(
+            table,
+            name,
+            options.platform,
+            Some(rule.metadata.syntax),
+        );
+        let Some(data) = table.single(name, lookup_platform) else {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -2077,7 +2145,7 @@ fn validate_scriptlet(
             );
             continue;
         };
-        if !table.exists(name, options.platform.mask()) {
+        if !table.exists(name, lookup_platform.mask()) {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,

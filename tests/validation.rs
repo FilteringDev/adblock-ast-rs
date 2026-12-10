@@ -49,6 +49,48 @@ fn public_api_is_send_sync_and_defaults_are_safe() {
 }
 
 #[test]
+fn validates_runtime_catalog_syntax_availability_and_domain_capabilities() {
+    let wblock = options(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "||example.org^$domain=example.org",
+        "example.org#%#//scriptlet('set-constant', 'ads', 'true')",
+        "example.org##+js(set-constant.js, ads, true)",
+        "example.org#$#override-property-read ads true",
+    ] {
+        let result = validate_rule(&parse(input), &wblock);
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+
+    let regex_adguard =
+        parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#);
+    assert!(validate_rule(&regex_adguard, &wblock).is_valid());
+    for platform in [
+        SpecificPlatform::AdgExtChromeMv3,
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::AbpExtChromeMv3,
+    ] {
+        let result = validate_rule(&regex_adguard, &options(platform));
+        assert!(
+            !result.is_valid(),
+            "regex domains must be rejected on {platform:?}"
+        );
+    }
+
+    for platform in [
+        SpecificPlatform::AdgExtFirefoxMv3,
+        SpecificPlatform::AbpExtFirefoxMv3,
+    ] {
+        let result = validate_rule(&parse("||example.org^"), &options(platform));
+        assert_eq!(result.errors.len(), 1);
+        assert_eq!(
+            result.errors[0].kind(),
+            ValidationErrorKind::UnsupportedPlatform
+        );
+        assert!(result.errors[0].message().contains("unavailable"));
+    }
+}
+
+#[test]
 fn dispatches_all_rule_categories_and_preserves_inputs() {
     let parser_options = ParserOptions {
         parse_host_rules: true,
@@ -783,9 +825,35 @@ fn validates_regex_domain_modifier_values_on_supported_platforms() {
             SpecificPlatform::AbpExtOpera,
             SpecificPlatform::AbpExtEdge,
             SpecificPlatform::AbpExtFirefox,
+            SpecificPlatform::AdgExtChromeMv3,
+            SpecificPlatform::AdgExtOperaMv3,
+            SpecificPlatform::AdgExtEdgeMv3,
+            SpecificPlatform::UboExtChromeMv3,
+            SpecificPlatform::UboExtOperaMv3,
+            SpecificPlatform::UboExtEdgeMv3,
+            SpecificPlatform::UboExtFirefoxMv3,
+            SpecificPlatform::UboExtSafariMv3,
+            SpecificPlatform::AbpExtChromeMv3,
+            SpecificPlatform::AbpExtOperaMv3,
+            SpecificPlatform::AbpExtEdgeMv3,
         ] {
             assert!(
                 !validate_rule(&parse(input), &options(platform)).is_valid(),
+                "{input} on {platform:?}"
+            );
+        }
+        for platform in [
+            SpecificPlatform::WblockCbMacos,
+            SpecificPlatform::WblockCbIos,
+            SpecificPlatform::WblockCbIpados,
+            SpecificPlatform::WblockCbVisionos,
+            SpecificPlatform::WblockExtSafariMacos,
+            SpecificPlatform::WblockExtSafariIos,
+            SpecificPlatform::WblockExtSafariIpados,
+            SpecificPlatform::WblockExtSafariVisionos,
+        ] {
+            assert!(
+                validate_rule(&parse(input), &options(platform)).is_valid(),
                 "{input} on {platform:?}"
             );
         }

@@ -95,9 +95,20 @@ mask discriminants. Their `PlatformDescriptor` records the concrete product,
 availability, native accepted syntaxes, output syntax, and a legacy base with
 the corresponding AGTree compatibility bit. `PlatformMask` remains the
 generated-data bridge for the original 18 targets, and
-`SpecificPlatform::ALL` and `SpecificPlatform::LEGACY_ALL` currently contain
-exactly that legacy set. Planned target names can be reserved without exposing
-new variants or changing generated compatibility data.
+`SpecificPlatform::LEGACY_ALL` contains exactly that unchanged set.
+`SpecificPlatform::ALL` contains all 37 available built-ins, while
+`KNOWN_ALL` adds the two known unavailable Firefox MV3 identities. New groups
+expand descriptor identities directly instead of combining legacy mask bits;
+`PlatformGroup::Any` intentionally retains its original 18-target expansion.
+
+Available AdGuard/uBlock/ABP MV3 and wBlock content-blocker/Safari targets have
+first-class descriptors. A legacy base only supplies generated modifier,
+redirect, and scriptlet rows; product identity, accepted source syntaxes,
+output syntax, availability, and exact regex-domain capability remain
+descriptor-owned. wBlock is `AdblockProduct::WBlock`, accepts all three
+product syntaxes plus Common for source compatibility, and emits uBlock Origin
+syntax. The two known unavailable identities stay queryable and registrable
+as custom bases but always report feature support as `Unsupported`.
 
 Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
 `rt-multi-thread`, and `sync` backs the implemented default-enabled pipeline;

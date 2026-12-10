@@ -10,7 +10,8 @@ use adblock_ast::nodes::{
     AdblockProduct, AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, Domain, DomainList,
     DomainListSeparator, EmptyRule, FilterList, InvalidRule, Modifier, ModifierList, NewLine,
     Parameter, ParameterList, QuoteKind, RawSource, Rule, RuleCategory, RuleMetadata,
-    ScriptletArgument, ScriptletInjectionRule, ScriptletInjectionRuleBody, SourceSpan, Value,
+    ScriptletArgument, ScriptletInjectionRule, ScriptletInjectionRuleBody, SourceSpan, SyntaxFlags,
+    Value,
 };
 use adblock_ast::parser::{ParseErrorHandler, ParseMode, ParserOptions};
 
@@ -203,6 +204,24 @@ fn semantic_strings_and_duplicate_separators_are_preserved() {
     assert_eq!(AdblockProduct::AdGuard.as_str(), "AdGuard");
     assert_eq!(AdblockProduct::UBlockOrigin.as_str(), "UblockOrigin");
     assert_eq!(AdblockProduct::AdblockPlus.as_str(), "AdblockPlus");
+    assert_eq!(AdblockProduct::WBlock.as_str(), "wBlock");
+    assert!(SyntaxFlags::ALL.contains(SyntaxFlags::WBLOCK));
+    assert!(SyntaxFlags::from(AdblockSyntax::Common).contains_product(AdblockProduct::WBlock));
+    for syntax in [
+        AdblockSyntax::AdGuard,
+        AdblockSyntax::UBlockOrigin,
+        AdblockSyntax::AdblockPlus,
+    ] {
+        let flags = SyntaxFlags::from(syntax);
+        assert!(flags.contains_product(AdblockProduct::WBlock));
+        assert_eq!(flags.exact_syntax(), Some(syntax));
+    }
+    assert_eq!(
+        (SyntaxFlags::ADGUARD | SyntaxFlags::UBLOCK_ORIGIN | SyntaxFlags::ADBLOCK_PLUS)
+            .exact_syntax(),
+        Some(AdblockSyntax::Common)
+    );
+    assert!(SyntaxFlags::WBLOCK.exact_syntax().is_none());
     assert_eq!(RuleCategory::Empty.as_str(), "Empty");
     assert_eq!(RuleCategory::Invalid.as_str(), "Invalid");
     assert_eq!(RuleCategory::Cosmetic.as_str(), "Cosmetic");
