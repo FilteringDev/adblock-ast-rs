@@ -328,6 +328,15 @@ fn rejects_scriptlet_modifiers_except_the_domain_bridge() {
         ["example.org,one.example,~two.example##+js(set-constant.js, x, true)"]
     );
 
+    let (_, regex_bridge) = convert(
+        r#"[$domain=/anilife[0-9]+\.(com|tv)/|other.example]##*[class^="partner-banner-"]"#,
+        SpecificPlatform::UboExtChrome,
+    );
+    assert_eq!(
+        regex_bridge,
+        [r#"/anilife[0-9]+\.(com|tv)/,other.example##*[class^="partner-banner-"]"#]
+    );
+
     let error = convert_rule(
         &parse("[$path=/page]example.org#%#//scriptlet('set-constant', 'x', 'true')"),
         &ConversionOptions::new(SpecificPlatform::UboExtChrome),

@@ -48,6 +48,7 @@ use crate::nodes::{
     Rule, ScriptletArgument, ScriptletInjectionRule, ScriptletInjectionRuleBody, SelectorList,
     SimpleSelector, Value,
 };
+use crate::utils::split_by_unquoted_unescaped_non_regex;
 use crate::validator::jsonpath::{
     JsonPathAnalysisState, JsonPathMode, JsonPathOperation, JsonPathSyntax,
     analyze_jsonpath_with_mode,
@@ -1236,7 +1237,7 @@ fn append_modifier_domains(
             span,
         ));
     }
-    for item in raw.split('|') {
+    for item in split_by_unquoted_unescaped_non_regex(raw, b'|') {
         if item.is_empty() {
             return Err(error_at(
                 ConversionErrorKind::IncompatibleModifier,

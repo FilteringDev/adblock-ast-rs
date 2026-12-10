@@ -747,6 +747,67 @@ fn filter_list_concatenates_rule_diagnostics_and_tolerates_missing_locations() {
 }
 
 #[test]
+fn validates_regex_domain_modifier_values_on_supported_platforms() {
+    let adguard_cosmetic =
+        parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/|example.org]##*[class^="partner-banner-"]"#);
+    assert!(validate_rule(&adguard_cosmetic, &options(SpecificPlatform::AdgExtChrome)).is_valid());
+    assert!(!validate_rule(&adguard_cosmetic, &options(SpecificPlatform::AdgCbIos)).is_valid());
+
+    for input in [
+        r#"ads$domain=/anilife[0-9]+\.(com|tv)/"#,
+        r#"ads$domain=~/anilife[0-9]+\.(com|tv)/|example.org"#,
+    ] {
+        for platform in [
+            SpecificPlatform::AdgOsWindows,
+            SpecificPlatform::AdgOsMac,
+            SpecificPlatform::AdgOsAndroid,
+            SpecificPlatform::AdgExtChrome,
+            SpecificPlatform::AdgExtOpera,
+            SpecificPlatform::AdgExtEdge,
+            SpecificPlatform::AdgExtFirefox,
+            SpecificPlatform::UboExtChrome,
+            SpecificPlatform::UboExtOpera,
+            SpecificPlatform::UboExtEdge,
+            SpecificPlatform::UboExtFirefox,
+        ] {
+            assert!(
+                validate_rule(&parse(input), &options(platform)).is_valid(),
+                "{input} on {platform:?}"
+            );
+        }
+        for platform in [
+            SpecificPlatform::AdgCbAndroid,
+            SpecificPlatform::AdgCbIos,
+            SpecificPlatform::AdgCbSafari,
+            SpecificPlatform::AbpExtChrome,
+            SpecificPlatform::AbpExtOpera,
+            SpecificPlatform::AbpExtEdge,
+            SpecificPlatform::AbpExtFirefox,
+        ] {
+            assert!(
+                !validate_rule(&parse(input), &options(platform)).is_valid(),
+                "{input} on {platform:?}"
+            );
+        }
+    }
+
+    assert!(
+        !validate_rule(
+            &parse(r#"ads$domain=/unterminated|example.org"#),
+            &options(SpecificPlatform::AdgExtChrome),
+        )
+        .is_valid()
+    );
+    assert!(
+        !validate_rule(
+            &parse(r#"ads$domain=/with-invalid-flag/x|example.org"#),
+            &options(SpecificPlatform::AdgExtChrome),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
 fn warnings_do_not_affect_validity_and_regex_formats_are_not_overclaimed() {
     let copied_regex = parse("ads$redirect=noopjs");
     let result = validate_rule(&copied_regex, &ValidationOptions::default());

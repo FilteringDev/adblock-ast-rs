@@ -27,6 +27,7 @@ use crate::nodes::{
     ElementHidingRule, FilterList, Modifier, NetworkRule, Parameter, QuoteKind, Rule, RuleCategory,
     ScriptletInjectionRule, SourceSpan, Value,
 };
+use crate::utils::split_by_unquoted_unescaped_non_regex;
 
 use self::jsonpath::{
     JsonPathAnalysisState, JsonPathMode, JsonPathOperation, analyze_jsonpath_with_mode,
@@ -942,7 +943,10 @@ fn validate_cosmetic_common(
         );
     }
     for domain in &domains.children {
-        if !valid_cosmetic_domain(domain.value.value.as_str()) {
+        if !valid_cosmetic_domain(
+            domain.value.value.as_str(),
+            options.platform.supports_domain_regex(),
+        ) {
             push_error(
                 result,
                 ValidationErrorKind::InvalidValue,
@@ -1558,7 +1562,7 @@ fn validate_modifier_shape(
                 );
                 return;
             }
-            validate_modifier_value(modifier, data, value, result, rule_span);
+            validate_modifier_value(modifier, data, value, options, result, rule_span);
             if matches!(modifier.name.value.as_str(), "redirect" | "redirect-rule") {
                 let _ = validate_registry_feature(
                     options,
@@ -1596,6 +1600,7 @@ fn validate_modifier_value(
     modifier: &Modifier,
     data: &ModifierData,
     value: &Value<String>,
+    options: &ValidationOptions,
     result: &mut ValidationResult,
     rule_span: Option<SourceSpan>,
 ) {
@@ -1605,7 +1610,7 @@ fn validate_modifier_value(
         .or(modifier.name.span)
         .or(rule_span);
     let valid = if let Some(validator) = data.value_validator {
-        validate_known_modifier_value(validator, &value.value)
+        validate_known_modifier_value(validator, &value.value, options.platform)
     } else if data.value_format.is_some() {
         result.warnings.push(ValidationWarning::new(
             ValidationWarningKind::UnverifiedModifierValue,
@@ -1636,11 +1641,19 @@ fn validate_modifier_value(
     }
 }
 
-fn validate_known_modifier_value(kind: ModifierValueValidator, value: &str) -> bool {
+fn validate_known_modifier_value(
+    kind: ModifierValueValidator,
+    value: &str,
+    platform: SpecificPlatform,
+) -> bool {
     match kind {
         ModifierValueValidator::Domain => valid_modifier_domain(strip_domain_marker(value), true),
-        ModifierValueValidator::PipeSeparatedDomains => valid_domain_list(value, true),
-        ModifierValueValidator::PipeSeparatedDenyallowDomains => valid_domain_list(value, false),
+        ModifierValueValidator::PipeSeparatedDomains => {
+            valid_domain_list(value, true, platform.supports_domain_regex())
+        }
+        ModifierValueValidator::PipeSeparatedDenyallowDomains => {
+            valid_domain_list(value, false, false)
+        }
         ModifierValueValidator::PipeSeparatedApps => valid_app_list(value),
         ModifierValueValidator::PipeSeparatedMethods => valid_method_list(value),
         ModifierValueValidator::PipeSeparatedStealthOptions => {
@@ -1657,19 +1670,22 @@ fn strip_domain_marker(value: &str) -> &str {
     value.strip_prefix('~').unwrap_or(value)
 }
 
-fn valid_domain_list(value: &str, allow_exceptions: bool) -> bool {
-    value.split('|').all(|item| {
-        let (exception, domain) = item
-            .strip_prefix('~')
-            .map_or((false, item), |domain| (true, domain));
-        !domain.is_empty()
-            && (allow_exceptions || !exception)
-            && if allow_exceptions {
-                valid_modifier_domain(domain, true)
-            } else {
-                !domain.contains('*') && valid_domain(domain)
-            }
-    })
+fn valid_domain_list(value: &str, allow_exceptions: bool, allow_regex: bool) -> bool {
+    split_by_unquoted_unescaped_non_regex(value, b'|')
+        .into_iter()
+        .all(|item| {
+            let (exception, domain) = item
+                .strip_prefix('~')
+                .map_or((false, item), |domain| (true, domain));
+            !domain.is_empty()
+                && (allow_exceptions || !exception)
+                && if allow_exceptions {
+                    valid_modifier_domain(domain, true)
+                        || (allow_regex && valid_domain_regex(domain))
+                } else {
+                    !domain.contains('*') && valid_domain(domain)
+                }
+        })
 }
 
 fn valid_app_list(value: &str) -> bool {
@@ -1840,17 +1856,22 @@ fn valid_delimited_regex(value: &str) -> bool {
     }
     let bytes = value.as_bytes();
     let mut escaped = false;
+    let mut in_class = false;
     for (index, byte) in bytes.iter().enumerate().skip(1) {
         if escaped {
             escaped = false;
             continue;
         }
-        if *byte == b'\\' {
-            escaped = true;
-        } else if *byte == b'/' {
-            return bytes[index + 1..]
-                .iter()
-                .all(|byte| byte.is_ascii_alphabetic());
+        match *byte {
+            b'\\' => escaped = true,
+            b'[' if !in_class => in_class = true,
+            b']' if in_class => in_class = false,
+            b'/' if !in_class => {
+                return bytes[index + 1..]
+                    .iter()
+                    .all(|byte| byte.is_ascii_alphabetic());
+            }
+            _ => {}
         }
     }
     false
@@ -1912,8 +1933,12 @@ fn valid_host_label(value: &str) -> bool {
         && value.chars().next_back().is_some_and(char::is_alphanumeric)
 }
 
-fn valid_cosmetic_domain(value: &str) -> bool {
-    valid_delimited_regex(value) || valid_domain(value)
+fn valid_domain_regex(value: &str) -> bool {
+    value.ends_with('/') && valid_delimited_regex(value)
+}
+
+fn valid_cosmetic_domain(value: &str, allow_regex: bool) -> bool {
+    (allow_regex && valid_domain_regex(value)) || valid_domain(value)
 }
 
 fn validate_scriptlet(

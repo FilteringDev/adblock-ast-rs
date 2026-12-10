@@ -5,7 +5,10 @@ use crate::nodes::{
     App, AppList, Domain, DomainList, DomainListSeparator, Method, MethodList, Modifier,
     SourceSpan, StealthOption, StealthOptionList, Value,
 };
-use crate::utils::{find_next_unescaped, split_by_unescaped, trim_rule_whitespace};
+use crate::utils::{
+    find_next_unescaped, split_by_unescaped, split_by_unquoted_unescaped_non_regex,
+    trim_rule_whitespace,
+};
 
 use super::ParserOptions;
 
@@ -30,7 +33,7 @@ pub fn parse_domain_list_with_separator(
 ) -> Result<DomainList, ParseError> {
     let mut children = Vec::new();
     let mut offset = 0;
-    for raw_item in split_by_unescaped(input, separator.as_str().as_bytes()[0]) {
+    for raw_item in split_by_unquoted_unescaped_non_regex(input, separator.as_str().as_bytes()[0]) {
         let item = parse_negatable_value(raw_item, input, &mut offset, options)?;
         children.push(Domain {
             value: item.value,

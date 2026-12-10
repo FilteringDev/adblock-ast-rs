@@ -168,6 +168,24 @@ impl SpecificPlatform {
             }
         }
     }
+
+    pub(crate) const fn supports_domain_regex(self) -> bool {
+        use SpecificPlatform as S;
+        matches!(
+            self,
+            S::AdgOsWindows
+                | S::AdgOsMac
+                | S::AdgOsAndroid
+                | S::AdgExtChrome
+                | S::AdgExtOpera
+                | S::AdgExtEdge
+                | S::AdgExtFirefox
+                | S::UboExtChrome
+                | S::UboExtOpera
+                | S::UboExtEdge
+                | S::UboExtFirefox
+        )
+    }
 }
 
 /// A named group of specific platforms.
