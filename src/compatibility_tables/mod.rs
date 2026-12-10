@@ -18,6 +18,7 @@
 #[rustfmt::skip]
 mod generated;
 pub mod platform;
+pub mod regex;
 
 pub use platform::{
     DefinitionError, FeatureCategory, FeatureSupport, FeatureSupportResult, Platform,
@@ -25,6 +26,10 @@ pub use platform::{
     PlatformExpressionEvaluator, PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition,
     PlatformQuery, PlatformQueryError, PlatformRegistry, PlatformRegistryBuilder, QueryError,
     RuleFamily, SelectorDialect, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
+};
+pub use regex::{
+    PlatformRegexBehavior, RegexContextBehavior, RegexEngine, RegexStage, RegexStageProfile,
+    built_in_regex_behavior,
 };
 
 use std::borrow::Cow;
@@ -935,10 +940,6 @@ impl SpecificPlatform {
     pub const fn output_syntax(self) -> AdblockSyntax {
         self.descriptor().output_syntax()
     }
-
-    pub(crate) const fn supports_domain_regex(self) -> bool {
-        self.descriptor().supports_domain_regex()
-    }
 }
 
 /// A named group of specific platforms.
@@ -1494,7 +1495,7 @@ pub struct RedirectData {
     pub resource_types: &'static [ResourceType],
 }
 
-/// Semantic role of a scriptlet argument for future validation/conversion.
+/// Semantic role of a scriptlet argument for validation and conversion.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ArgumentRole {
@@ -1510,6 +1511,8 @@ pub enum ArgumentRole {
     Selector,
     /// Stack trace matching text.
     Stack,
+    /// A complete slash-delimited regular expression when regex syntax is used.
+    RegularExpression,
 }
 
 /// JSONPath expression family represented by a scriptlet parameter.

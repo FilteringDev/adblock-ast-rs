@@ -153,12 +153,17 @@ assert_eq!(
 ```
 
 Registry construction validates names, inheritance cycles, group cycles,
-duplicates, and conflicting overrides. Support is categorized independently
-for rule families, network modifiers, cosmetic modifiers, scriptlets,
-redirects, selector/JSONPath dialects, and trust-gated syntax. Unknown support
-is a typed query error and never falls through as supported. Generated rows
-retain source provenance; normal runtime use does not read reference files or
-the network.
+duplicates, conflicting feature overrides, and conflicting regex-context
+overrides. `PlatformDefinition::with_regex_override` and the corresponding
+group API assign an ordered `RegexContextBehavior` explicitly; group behavior
+takes precedence over a member's custom override, while unavailable targets
+cannot be reactivated. `PlatformRegistry::concrete_regex_behavior` and
+`query_regex_behavior` resolve those behaviors per concrete target. Support is
+categorized independently for rule families, network modifiers, cosmetic
+modifiers, scriptlets, redirects, selector/JSONPath dialects, and trust-gated
+syntax. Unknown support is a typed query error and never falls through as
+supported. Generated rows retain source provenance; normal runtime use does
+not read reference files or the network.
 
 ## Validation
 
@@ -209,10 +214,16 @@ assert_eq!(
 
 The extraction is deliberately context-specific: ordinary paths, URLs, and
 scriptlet/procedural text are not searched generically for slash pairs.
-Profiles describe only the scanner's ECMAScript, RE2, Go, Rust, WebKit, or
-opaque feature matrix; they are not platform mappings or engine substitutes.
-Regex analysis is an independent API in this release and is not yet integrated
-into `RuleValidator` validation or conversion outcomes.
+`RuleValidator` resolves an ordered platform-specific pipeline for every known
+regex-bearing context: network patterns, domain items, header/HLS/removeparam/
+replace/url-transform values, `:matches-path(...)`, audited procedural selector
+pseudos, JSONPath regexes and needles, and metadata-annotated scriptlet
+arguments. Structural defects are `InvalidValue`; known target rejection is
+`UnsupportedPlatform`; unknown or opaque capability evidence is the
+non-fatal `UnverifiedRegex` warning. The selected built-in pipeline can include
+separate source JavaScript, browser RE2, WebKit, Rust, JavaScript runtime, or
+CoreLibrary stages. The static descriptors are not engines or substitutes for
+executing a pattern.
 
 ## Conversion
 
@@ -244,6 +255,10 @@ uBlock Origin semantics without losing its distinct product identity.
 Unavailable targets fail validation/conversion even if the rule could otherwise
 be copied unchanged. Use `ConversionOptions::for_platform` to pass an explicit
 custom registry.
+Conversion applies the same target validation to unchanged exact clones and to
+changed generated outputs. Unverified regex warnings and target-specific
+regex rejection become `ConversionErrorKind::UnsupportedRegex`; malformed
+known regex input remains `InvalidRule`.
 
 ## Bounded async pipeline
 

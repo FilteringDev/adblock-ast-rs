@@ -52,7 +52,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
 | Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
 | Regex context and static profile descriptors | `regex` | Dependency-free contexts, dialects, capabilities, policies, and configurable profiles implemented |
-| Regex syntax extraction and classification | `validator::regex` | Dependency-free context extraction, byte spans, structural diagnostics, and profile classification implemented; evaluation and validator integration intentionally deferred |
+| Regex syntax extraction and classification | `validator::regex` | Dependency-free context extraction, byte spans, structural diagnostics, ordered profile classification, and audited procedural-argument extraction implemented |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Generated static metadata, provenance, platforms, and query APIs implemented |
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
@@ -87,10 +87,12 @@ modules must not depend on a higher-level parser or converter.
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
 platform inherits one registered base and can override independently tagged
-syntax features; custom groups expand to per-platform support rather than a
-Boolean folded across mixed members. Conversion requires a concrete resolved
-platform, while group queries are used to inspect capability sets. Undefined
-support fails closed at validation/conversion boundaries.
+syntax features and regex contexts; custom groups expand to per-platform
+support rather than a Boolean folded across mixed members. Group regex
+overrides take precedence over registered custom overrides, but never change
+availability. Conversion requires a concrete resolved platform, while group
+queries are used to inspect capability sets. Undefined support fails closed at
+validation/conversion boundaries.
 
 `regex` owns dependency-free context, dialect, capability, policy, and profile
 descriptors so compatibility data can consume them without depending on the
@@ -101,10 +103,31 @@ accepted regex envelopes (network/domain items, header values, substitutions,
 JSONPath/scriptlet/procedural positions, and `:matches-path(...)` arguments)
 instead of scanning arbitrary slash-containing text. It records original
 half-open UTF-8 byte ranges and separates malformed structure from static
-profile support. The default, dialect-specific, and opaque profiles are not
-platform descriptors and are not consulted by normal rule validation yet.
-That integration is deliberately a later layer after extraction behavior and
-span contracts have focused tests.
+profile support.
+
+`compatibility_tables::regex` owns the platform/context catalog. It supplies
+ordered `RegexStageProfile` values for all 39 known targets and all 13
+contexts, representing pipelines rather than one "effective engine." JavaScript
+source may be followed by declarative-network RE2; wBlock retains distinct
+Rust and WebKit stages; JavaScript procedural/scriptlet paths remain separate;
+and AdGuard CoreLibrary is explicitly opaque. Available targets always have a
+resolved entry while unavailable identities always return `Unsupported`.
+`PlatformRegistry`, `PlatformDefinition`, and `PlatformGroupDefinition` store
+custom overrides without process-global state. Regex behavior is resolved per
+concrete platform and `ValidationOptions` exposes the concrete query.
+
+The validator maps analyzer output by origin instead of treating every regex
+diagnostic as invalid syntax: structural defects are `InvalidValue`, explicit
+profile rejection is `UnsupportedPlatform`, and unknown/opaque support is an
+`UnverifiedRegex` warning. Direct AST `Value` spans are rebased into byte
+ranges; decoded scriptlet arguments conservatively retain the whole argument
+span. The same diagnostics cover network patterns, modifier and cosmetic
+domains, header/HLS/removeparam/replace/url-transform values, `:matches-path`,
+audited procedural pseudos, JSONPath inline regexes and needles, and
+metadata-marked scriptlet arguments. `ArgumentRole::RegularExpression` is an
+independently authored role overlay, not inferred from arbitrary parameter
+names. Conversion validates both unchanged and generated output; unknown
+regex proof is an `UnsupportedRegex` conversion error.
 
 Built-in `SpecificPlatform` values are semantic target identities, not packed
 mask discriminants. Their `PlatformDescriptor` records the concrete product,

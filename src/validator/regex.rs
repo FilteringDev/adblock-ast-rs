@@ -22,6 +22,238 @@ pub use crate::regex::{
     RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile,
 };
 
+/// A regex-capable argument found in an explicitly admitted procedural pseudo.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ProceduralRegexArgument {
+    start: usize,
+    end: usize,
+}
+
+impl ProceduralRegexArgument {
+    pub(crate) const fn start(self) -> usize {
+        self.start
+    }
+
+    pub(crate) const fn end(self) -> usize {
+        self.end
+    }
+}
+
+/// Extracts slash-literal arguments only from audited regex-capable pseudos.
+///
+/// Unknown pseudo-classes remain opaque plain selector text. Slash characters
+/// in quotes, nested unrelated arguments, URLs, and ordinary selector values
+/// are not globally classified as expressions.
+#[must_use]
+pub(crate) fn procedural_regex_arguments(input: &str) -> Vec<ProceduralRegexArgument> {
+    const NAMES: &[&str] = &[
+        "has-text",
+        "matches-attr",
+        "matches-css",
+        "matches-prop",
+        "matches-property",
+        "remove-attr",
+        "remove-class",
+    ];
+
+    let bytes = input.as_bytes();
+    let mut result = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' {
+            index = (index + 2).min(bytes.len());
+            continue;
+        }
+        if matches!(bytes[index], b'\'' | b'"') {
+            index = skip_quoted_selector(input, index);
+            continue;
+        }
+        if bytes[index] != b':' {
+            index += char_width(input, index);
+            continue;
+        }
+        let name_start = index + 1;
+        let mut name_end = name_start;
+        while bytes
+            .get(name_end)
+            .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+        {
+            name_end += 1;
+        }
+        if name_end == name_start || bytes.get(name_end) != Some(&b'(') {
+            index = name_end;
+            continue;
+        }
+        let argument_start = name_end + 1;
+        let admitted = NAMES.contains(&&input[name_start..name_end]);
+        let Some(argument_end) = matching_selector_parenthesis(input, name_end) else {
+            return result;
+        };
+        if admitted {
+            extract_procedural_arguments(input, argument_start, argument_end, &mut result);
+        }
+        index = argument_start;
+    }
+    result.sort_by_key(|argument| (argument.start, argument.end));
+    result.dedup();
+    result
+}
+
+/// Returns whether a network/domain value uses the products' slash-delimited
+/// regex commitment: a leading slash and a final unescaped slash, with no
+/// external flag suffix.
+#[must_use]
+pub(crate) fn is_committed_network_regex(input: &str) -> bool {
+    input.len() >= 2
+        && input.starts_with('/')
+        && input.ends_with('/')
+        && !is_escaped_byte(input, input.len() - 1)
+}
+
+fn matching_selector_parenthesis(input: &str, opening: usize) -> Option<usize> {
+    let bytes = input.as_bytes();
+    let mut depth = 1_usize;
+    let mut index = opening + 1;
+    let mut quote = None;
+    let mut in_class = false;
+    let mut regex = false;
+    let mut escaped = false;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if escaped {
+            escaped = false;
+            index += 1;
+            continue;
+        }
+        if byte == b'\\' {
+            escaped = true;
+            index += 1;
+            continue;
+        }
+        if let Some(delimiter) = quote {
+            if byte == delimiter {
+                quote = None;
+            }
+            index += char_width(input, index);
+            continue;
+        }
+        if matches!(byte, b'\'' | b'"') {
+            quote = Some(byte);
+            index += 1;
+            continue;
+        }
+        if regex {
+            if byte == b'[' {
+                in_class = true;
+            } else if byte == b']' {
+                in_class = false;
+            } else if byte == b'/' && !in_class {
+                regex = false;
+            }
+            index += char_width(input, index);
+            continue;
+        }
+        match byte {
+            b'/' if previous_procedural_token(bytes, opening + 1, index) => regex = true,
+            b'(' => depth += 1,
+            b')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(index);
+                }
+            }
+            _ => {}
+        }
+        index += char_width(input, index);
+    }
+    None
+}
+
+fn extract_procedural_arguments(
+    input: &str,
+    start: usize,
+    end: usize,
+    output: &mut Vec<ProceduralRegexArgument>,
+) {
+    let bytes = input.as_bytes();
+    let mut index = start;
+    let mut depth = 0_usize;
+    while index < end {
+        match bytes[index] {
+            b'\\' => index = (index + 2).min(end),
+            b'\'' | b'"' => index = skip_quoted_selector(input, index).min(end),
+            b'(' => {
+                depth += 1;
+                index += 1;
+            }
+            b')' if depth > 0 => {
+                depth -= 1;
+                index += 1;
+            }
+            b'/' if depth == 0 && previous_procedural_token(bytes, start, index) => {
+                let mut close = index + 1;
+                let mut escaped = false;
+                let mut in_class = false;
+                let mut complete = false;
+                while close < end {
+                    let byte = bytes[close];
+                    if escaped {
+                        escaped = false;
+                    } else if byte == b'\\' {
+                        escaped = true;
+                    } else if byte == b'[' {
+                        in_class = true;
+                    } else if byte == b']' {
+                        in_class = false;
+                    } else if byte == b'/' && !in_class {
+                        close += 1;
+                        while close < end && bytes[close].is_ascii_alphabetic() {
+                            close += 1;
+                        }
+                        output.push(ProceduralRegexArgument {
+                            start: index,
+                            end: close,
+                        });
+                        index = close;
+                        complete = true;
+                        break;
+                    }
+                    close += 1;
+                }
+                if !complete {
+                    index = end;
+                }
+            }
+            _ => index += char_width(input, index),
+        }
+    }
+}
+
+fn previous_procedural_token(bytes: &[u8], start: usize, at: usize) -> bool {
+    bytes[start..at]
+        .iter()
+        .copied()
+        .rev()
+        .find(|byte| !byte.is_ascii_whitespace())
+        .is_none_or(|byte| matches!(byte, b',' | b'='))
+}
+
+fn skip_quoted_selector(input: &str, opening: usize) -> usize {
+    let bytes = input.as_bytes();
+    let quote = bytes[opening];
+    let mut index = opening + 1;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' {
+            index += 2.min(bytes.len() - index);
+        } else if bytes[index] == quote {
+            return index + 1;
+        } else {
+            index += char_width(input, index);
+        }
+    }
+    bytes.len()
+}
+
 /// A half-open UTF-8 byte range relative to the analyzer's complete input.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct RegexSpan {
@@ -725,7 +957,17 @@ fn extract_literal(
         RegexContext::NetworkPattern
         | RegexContext::DomainItem
         | RegexContext::CosmeticDomainItem => {
-            slash_literal_at(input, 0, FlagBoundary::End, dialect)
+            if let Some(committed) = committed_slash_literal(input) {
+                return Some(committed);
+            }
+            let literal = slash_literal_at(input, 0, FlagBoundary::End, dialect)?;
+            if literal.flags_span().slice(input).is_some_and(|flags| {
+                !flags.is_empty() && !flags.bytes().all(|byte| byte.is_ascii_alphabetic())
+            }) {
+                None
+            } else {
+                Some(literal)
+            }
         }
         RegexContext::HeaderValue => {
             let colon = input.find(':')?;
@@ -744,12 +986,63 @@ fn extract_literal(
             let start = json_path_inline_start(input)?;
             slash_literal_at(input, start, FlagBoundary::JsonPathInline, dialect)
         }
-        RegexContext::JsonPathNeedle
-        | RegexContext::ScriptletArgument
-        | RegexContext::ProceduralSelector => {
+        RegexContext::ScriptletArgument => {
+            let opening = usize::from(input.starts_with('!'));
+            scriptlet_slash_literal(input, opening)
+        }
+        RegexContext::JsonPathNeedle | RegexContext::ProceduralSelector => {
             slash_literal_at(input, 0, FlagBoundary::End, dialect).filter(RegexLiteral::is_complete)
         }
     }
+}
+
+fn scriptlet_slash_literal(input: &str, opening: usize) -> Option<RegexLiteral> {
+    if input.as_bytes().get(opening) != Some(&b'/') {
+        return None;
+    }
+    let closing = (opening + 1..input.len()).rev().find(|index| {
+        input.as_bytes()[*index] == b'/'
+            && !is_escaped_byte(input, *index)
+            && (index + 1..input.len()).all(|flag| {
+                matches!(
+                    input.as_bytes()[flag],
+                    b'd' | b'g' | b'i' | b'm' | b's' | b'u' | b'v' | b'y'
+                )
+            })
+    })?;
+    Some(RegexLiteral {
+        kind: RegexLiteralKind::Pattern,
+        envelope: span(opening, input.len()),
+        opening: span(opening, opening + 1),
+        pattern: span(opening + 1, closing),
+        pattern_closing: Some(span(closing, closing + 1)),
+        replacement: None,
+        closing: Some(span(closing, closing + 1)),
+        flags: span(closing + 1, input.len()),
+        complete: true,
+    })
+}
+
+fn committed_slash_literal(input: &str) -> Option<RegexLiteral> {
+    if input.len() < 2
+        || !input.starts_with('/')
+        || !input.ends_with('/')
+        || is_escaped_byte(input, input.len() - 1)
+    {
+        return None;
+    }
+    let closing = input.len() - 1;
+    Some(RegexLiteral {
+        kind: RegexLiteralKind::Pattern,
+        envelope: span(0, input.len()),
+        opening: span(0, 1),
+        pattern: span(1, closing),
+        pattern_closing: Some(span(closing, closing + 1)),
+        replacement: None,
+        closing: Some(span(closing, closing + 1)),
+        flags: span(input.len(), input.len()),
+        complete: true,
+    })
 }
 
 #[derive(Copy, Clone)]
@@ -1400,6 +1693,15 @@ impl<'a> Scanner<'a> {
                         );
                         quantifiable = false;
                     }
+                    index += 1;
+                }
+                b'/' => {
+                    self.structural_issue(
+                        RegexIssueKind::InvalidEnvelope,
+                        span(index, index + 1),
+                        "slash-delimited pattern body contains an unescaped `/`",
+                    );
+                    quantifiable = true;
                     index += 1;
                 }
                 b'|' => {
@@ -2596,6 +2898,13 @@ impl<'a> Scanner<'a> {
         let is_ecmascript = self.profile.dialect().uses_ecmascript_literal_semantics();
         while index < replacement.end() {
             if bytes[index] == b'\\' {
+                if !is_ecmascript
+                    && bytes.get(index + 1) == Some(&b'$')
+                    && bytes.get(index + 2).is_some_and(u8::is_ascii_digit)
+                {
+                    index += 1;
+                    continue;
+                }
                 index += 1;
                 if index < replacement.end() {
                     index += char_width(self.input, index);
@@ -2610,11 +2919,19 @@ impl<'a> Scanner<'a> {
                 break;
             };
             match next {
-                b'$' | b'&' | b'`' | b'\'' => {
+                b'$' => {
                     self.push_capability(
                         RegexCapability::ReplacementCapture,
                         span(index, index + 2),
-                        is_ecmascript.then_some(CapabilitySupport::NotApplicable),
+                        Some(CapabilitySupport::NotApplicable),
+                    );
+                    index += 2;
+                }
+                b'&' | b'`' | b'\'' => {
+                    self.push_capability(
+                        RegexCapability::ReplacementSpecialCapture,
+                        span(index, index + 2),
+                        None,
                     );
                     index += 2;
                 }
@@ -2642,8 +2959,15 @@ impl<'a> Scanner<'a> {
                     } else {
                         (two_digit_end.unwrap_or(first_end), true)
                     };
+                    let capability = if !is_ecmascript && first == 0 {
+                        RegexCapability::ReplacementSpecialCapture
+                    } else if capture_end - index > 2 {
+                        RegexCapability::ReplacementMultiDigitCapture
+                    } else {
+                        RegexCapability::ReplacementCapture
+                    };
                     self.push_capability(
-                        RegexCapability::ReplacementCapture,
+                        capability,
                         span(index, capture_end),
                         if active {
                             None
@@ -2677,7 +3001,7 @@ impl<'a> Scanner<'a> {
                         None
                     };
                     self.push_capability(
-                        RegexCapability::ReplacementCapture,
+                        RegexCapability::ReplacementNamedCapture,
                         span(index, capture_end),
                         support,
                     );
@@ -3021,6 +3345,22 @@ mod tests {
                 RegexProfile::ecmascript_legacy(),
             )
             .is_present()
+        );
+    }
+
+    #[test]
+    fn extracts_only_audited_procedural_regex_arguments() {
+        let input =
+            r#".ad:unknown(/plain/):has-text(/a\/b/i):matches-attr(name=/x[/-]*/):href(/path/)"#;
+        let arguments = procedural_regex_arguments(input);
+        let values: Vec<_> = arguments
+            .iter()
+            .map(|argument| &input[argument.start()..argument.end()])
+            .collect();
+        assert_eq!(values, [r"/a\/b/i", r"/x[/-]*/"]);
+        assert!(
+            procedural_regex_arguments(".ad:has-text(/abc)").is_empty(),
+            "an unterminated slash may be plain pseudo text"
         );
     }
 

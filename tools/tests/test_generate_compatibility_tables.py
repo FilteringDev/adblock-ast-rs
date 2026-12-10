@@ -102,12 +102,34 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         self.assertEqual(
             generator.argument_role("m3u-prune", "propsToRemove"),
-            ("Value", False),
+            ("RegularExpression", False),
         )
         self.assertEqual(
             generator.argument_role("prevent-fetch", "propsToMatch"),
-            ("Value", False),
+            ("RegularExpression", False),
         )
+        self.assertEqual(
+            generator.argument_role("trusted-replace-fetch-response", "pattern"),
+            ("RegularExpression", False),
+        )
+        for scriptlet, parameter in [
+            ("abort-current-inline-script", "search"),
+            ("abort-current-script", "search"),
+            ("adjust-setTimeout", "matchCallback"),
+            ("close-window", "path"),
+            ("m3u-prune", "urlToMatch"),
+            ("prevent-addEventListener", "listenerSearch"),
+            ("prevent-window-open", "delay"),
+            ("no-window-open-if", "match"),
+            ("no-setTimeout-if", "matchCallback"),
+            ("no-requestAnimationFrame-if", "search"),
+            ("remove-node-text", "textMatch"),
+            ("xml-prune", "urlToMatch"),
+        ]:
+            self.assertEqual(
+                generator.argument_role(scriptlet, parameter),
+                ("RegularExpression", False),
+            )
         self.assertEqual(
             generator.argument_role("xml-prune", "propsToMatch"),
             ("Selector", False),

@@ -27,7 +27,10 @@ protected tag is pushed.
   `validator::regex` classifier with context-specific slash-literal
   extraction, byte-relative spans, structural/capability diagnostics, and
   independently configurable ECMAScript, RE2, Go, Rust, WebKit, and opaque
-  static profiles, without changing validator/converter outcomes.
+  static profiles.
+- Add exhaustive platform/context regex pipelines, custom/group regex
+  overrides, metadata-authored regex scriptlet roles, target-aware validation
+  across parsed AST regex contexts, and `UnsupportedRegex` conversion errors.
 
 ### Changed
 
@@ -39,6 +42,9 @@ protected tag is pushed.
 - Keep the original 18-bit compatibility mask as a generated-data bridge while
   target identity, availability, accepted/output syntax, and exact regex-domain
   capability come from runtime platform descriptors.
+- Validate regex structure and stage support in-place instead of treating the
+  analyzer as a standalone API; unresolved or opaque target behavior becomes a
+  validation warning and a conversion failure.
 
 ### Fixed
 

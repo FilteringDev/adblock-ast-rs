@@ -6,14 +6,17 @@ use adblock_ast::compatibility_tables::{
     GENERATED_AT_SOURCE_COMMIT, GENERATED_SCHEMA_VERSION, GENERATOR_VERSION, GenericPlatform,
     JsonPathDialect, MODIFIER_ENTRY_COUNT, MODIFIER_ROW_COUNT, Platform, PlatformAvailability,
     PlatformDefinition, PlatformDefinitionError, PlatformDescriptor, PlatformGroup,
-    PlatformGroupDefinition, PlatformMask, PlatformQuery, PlatformQueryError, PlatformRegistry,
-    ProvenanceKind, REDIRECT_ENTRY_COUNT, REDIRECT_ROW_COUNT, RedirectData, ResourceType,
-    RuleFamily, SCRIPTLET_ENTRY_COUNT, SCRIPTLET_ROW_COUNT, SOURCE_ROW_MANIFEST, ScriptletData,
-    SelectorDialect, SpecificPlatform, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
-    modifiers, normalize_modifier_name, normalize_redirect_name, parse_platform_mask,
-    parse_redirect_name, redirects, scriptlets,
+    PlatformGroupDefinition, PlatformMask, PlatformQuery, PlatformQueryError,
+    PlatformRegexBehavior, PlatformRegistry, ProvenanceKind, REDIRECT_ENTRY_COUNT,
+    REDIRECT_ROW_COUNT, RedirectData, RegexContextBehavior, RegexEngine, RegexStage,
+    RegexStageProfile, ResourceType, RuleFamily, SCRIPTLET_ENTRY_COUNT, SCRIPTLET_ROW_COUNT,
+    SOURCE_ROW_MANIFEST, ScriptletData, SelectorDialect, SpecificPlatform, SyntaxFeature,
+    SyntaxFeatureCategory, TrustGatedSyntax, built_in_regex_behavior, modifiers,
+    normalize_modifier_name, normalize_redirect_name, parse_platform_mask, parse_redirect_name,
+    redirects, scriptlets,
 };
 use adblock_ast::nodes::{AdblockProduct, AdblockSyntax};
+use adblock_ast::regex::{RegexContext, RegexProfile};
 
 fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) {
     for row in rows {
@@ -1309,7 +1312,7 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
             .expect("M3U pruner")
             .parameters[0]
             .role,
-        ArgumentRole::Value
+        ArgumentRole::RegularExpression
     );
     assert_eq!(
         scriptlets()
@@ -1317,8 +1320,32 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
             .expect("fetch guard")
             .parameters[0]
             .role,
-        ArgumentRole::Value
+        ArgumentRole::RegularExpression
     );
+    assert_eq!(
+        scriptlets()
+            .one("trusted-replace-fetch-response", adg)
+            .expect("response replacer")
+            .parameters[0]
+            .role,
+        ArgumentRole::RegularExpression
+    );
+    for (name, parameter) in [
+        ("abort-current-script.js", 1),
+        ("no-setTimeout-if.js", 0),
+        ("no-requestAnimationFrame-if.js", 0),
+        ("no-window-open-if.js", 0),
+    ] {
+        assert_eq!(
+            scriptlets()
+                .one(name, ubo)
+                .unwrap_or_else(|| panic!("known uBO variant {name}"))
+                .parameters[parameter]
+                .role,
+            ArgumentRole::RegularExpression,
+            "{name} regex role must match its canonical product variant"
+        );
+    }
 
     assert!(scriptlets().exists_any("override-property-read"));
     assert_eq!(
@@ -1332,6 +1359,206 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
     assert!(!scriptlets().exists("override-property-read", ubo.mask()));
     assert!(scriptlets().one("override-property-read", abp).is_some());
     assert!(scriptlets().get_row("not-a-scriptlet").is_empty());
+}
+
+#[test]
+fn regex_behavior_catalog_is_exhaustive_and_stage_specific() {
+    let registry = PlatformRegistry::builtins();
+    for platform in SpecificPlatform::KNOWN_ALL {
+        for context in RegexContext::ALL {
+            let catalog = built_in_regex_behavior(*platform, *context)
+                .expect("every known target and context has an explicit behavior");
+            let query = registry
+                .concrete_regex_behavior(*platform, *context)
+                .expect("registry behavior");
+            assert_eq!(catalog.behavior(), query.behavior());
+            if !platform.availability().is_available() {
+                assert_eq!(
+                    query.behavior(),
+                    &RegexContextBehavior::Unsupported,
+                    "{platform:?} {context:?}"
+                );
+            }
+        }
+    }
+
+    let mv3 = registry
+        .concrete_regex_behavior(
+            SpecificPlatform::AdgExtChromeMv3,
+            RegexContext::NetworkPattern,
+        )
+        .unwrap();
+    assert_eq!(
+        mv3.behavior()
+            .stages()
+            .unwrap()
+            .iter()
+            .map(RegexStageProfile::engine)
+            .collect::<Vec<_>>(),
+        [RegexEngine::JavaScript, RegexEngine::Re2]
+    );
+    let wblock = registry
+        .concrete_regex_behavior(
+            SpecificPlatform::WblockExtSafariMacos,
+            RegexContext::NetworkPattern,
+        )
+        .unwrap();
+    assert_eq!(
+        wblock
+            .behavior()
+            .stages()
+            .unwrap()
+            .iter()
+            .map(RegexStageProfile::engine)
+            .collect::<Vec<_>>(),
+        [RegexEngine::Rust, RegexEngine::WebKit]
+    );
+    assert_eq!(
+        wblock
+            .behavior()
+            .stages()
+            .unwrap()
+            .iter()
+            .map(RegexStageProfile::stage)
+            .collect::<Vec<_>>(),
+        [RegexStage::RuntimeRust, RegexStage::WebKitContentBlocker]
+    );
+}
+
+#[test]
+fn custom_and_group_regex_overrides_preserve_precedence_and_availability() {
+    let runtime = RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::RuntimeJavaScript,
+        RegexEngine::JavaScript,
+        RegexProfile::ecmascript_unicode(),
+    )]);
+    let mut platform = PlatformDefinition::new("managed_network", SpecificPlatform::UboExtChrome)
+        .with_regex_override(
+            RegexContext::NetworkPattern,
+            RegexContextBehavior::Unsupported,
+        );
+    platform.add_regex_override(RegexContext::DomainItem, runtime.clone());
+    assert_eq!(platform.regex_overrides().len(), 2);
+    assert_eq!(
+        platform.get_regex_override(RegexContext::DomainItem),
+        Some(&runtime)
+    );
+    let mut group =
+        PlatformGroupDefinition::new("managed_group", [Platform::custom("managed_network")]);
+    group.add_regex_override(RegexContext::NetworkPattern, runtime.clone());
+    assert_eq!(
+        group.get_regex_override(RegexContext::NetworkPattern),
+        Some(&runtime)
+    );
+    assert_eq!(group.regex_overrides().len(), 1);
+    let registry = PlatformRegistry::builder()
+        .platform(platform)
+        .group(group)
+        .build()
+        .unwrap();
+
+    assert_eq!(
+        registry
+            .concrete_regex_behavior(
+                Platform::custom("managed_network"),
+                RegexContext::NetworkPattern,
+            )
+            .unwrap()
+            .behavior(),
+        &RegexContextBehavior::Unsupported
+    );
+    let grouped = registry
+        .query_regex_behavior(
+            PlatformGroup::custom("managed_group"),
+            RegexContext::NetworkPattern,
+        )
+        .unwrap();
+    assert_eq!(grouped.len(), 1);
+    assert_eq!(grouped[0].platform(), &Platform::custom("managed_network"));
+    assert_eq!(grouped[0].behavior(), &runtime);
+    assert_eq!(
+        registry
+            .regex_behavior(
+                PlatformGroup::custom("managed_group"),
+                RegexContext::NetworkPattern,
+            )
+            .unwrap(),
+        grouped
+    );
+    assert_eq!(
+        registry
+            .concrete_regex_behavior(
+                Platform::custom("managed_network"),
+                RegexContext::DomainItem,
+            )
+            .unwrap()
+            .behavior(),
+        &runtime
+    );
+
+    let unavailable = PlatformRegistry::builder()
+        .platform(
+            PlatformDefinition::new(
+                "managed_unavailable_regex",
+                SpecificPlatform::AdgExtFirefoxMv3,
+            )
+            .with_regex_override(RegexContext::NetworkPattern, runtime),
+        )
+        .build()
+        .unwrap();
+    assert_eq!(
+        unavailable
+            .concrete_regex_behavior(
+                Platform::custom("managed_unavailable_regex"),
+                RegexContext::NetworkPattern,
+            )
+            .unwrap()
+            .behavior(),
+        &RegexContextBehavior::Unsupported
+    );
+
+    let manual = PlatformRegexBehavior::new(
+        SpecificPlatform::AdgExtChrome,
+        RegexContext::NetworkPattern,
+        RegexContextBehavior::unsupported(),
+    );
+    assert_eq!(manual.platform(), &Platform::AdgExtChrome);
+    assert_eq!(
+        manual.specific_platform(),
+        Some(SpecificPlatform::AdgExtChrome)
+    );
+    assert_eq!(manual.context(), RegexContext::NetworkPattern);
+    assert!(!manual.behavior().is_supported());
+    assert_eq!(manual.behavior().stages(), None);
+}
+
+#[test]
+fn registry_rejects_conflicting_regex_overrides() {
+    let error = PlatformRegistry::builder()
+        .platform(
+            PlatformDefinition::new("conflicting_regex", SpecificPlatform::AdgExtChrome)
+                .with_regex_override(
+                    RegexContext::NetworkPattern,
+                    RegexContextBehavior::Unsupported,
+                )
+                .with_regex_override(
+                    RegexContext::NetworkPattern,
+                    RegexContextBehavior::pipeline([RegexStageProfile::new(
+                        RegexStage::RuntimeJavaScript,
+                        RegexEngine::JavaScript,
+                        RegexProfile::ecmascript_legacy(),
+                    )]),
+                ),
+        )
+        .build()
+        .unwrap_err();
+    assert!(matches!(
+        error,
+        PlatformDefinitionError::ConflictingRegexOverride {
+            context: RegexContext::NetworkPattern,
+            ..
+        }
+    ));
 }
 
 #[test]

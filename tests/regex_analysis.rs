@@ -25,9 +25,12 @@ fn reports_balancing_and_dangling_structure_errors() {
 
     let unclosed_class = analyze("/[abc/", RegexProfile::ecmascript_legacy());
     assert!(issue_kinds(&unclosed_class).contains(&RegexIssueKind::UnclosedClass));
-    assert!(issue_kinds(&unclosed_class).contains(&RegexIssueKind::InvalidEnvelope));
 
-    let dangling = analyze(r"/abc\", RegexProfile::ecmascript_legacy());
+    let dangling = analyze_regex(
+        r"/abc\",
+        RegexContext::HlsValue,
+        RegexProfile::ecmascript_legacy(),
+    );
     assert!(issue_kinds(&dangling).contains(&RegexIssueKind::DanglingEscape));
     assert!(issue_kinds(&dangling).contains(&RegexIssueKind::InvalidEnvelope));
 }
@@ -444,8 +447,18 @@ fn extracts_only_in_context_specific_envelopes() {
         RegexContext::ScriptletArgument,
         RegexContext::ProceduralSelector,
     ] {
+        let source = if matches!(
+            context,
+            RegexContext::NetworkPattern
+                | RegexContext::DomainItem
+                | RegexContext::CosmeticDomainItem
+        ) {
+            "/abc/"
+        } else {
+            "/abc/i"
+        };
         assert!(
-            analyze_regex("/abc/i", context, slash.clone()).is_present(),
+            analyze_regex(source, context, slash.clone()).is_present(),
             "{context:?}"
         );
         assert!(
@@ -457,6 +470,18 @@ fn extracts_only_in_context_specific_envelopes() {
     assert!(
         !analyze_regex("/shop", RegexContext::MatchesPath, slash.clone()).is_present(),
         "an unterminated leading slash is a plain path, not a proven regex"
+    );
+    let inverted = analyze_regex("!/(abc/gi", RegexContext::ScriptletArgument, slash.clone());
+    assert!(inverted.is_present());
+    assert_eq!(
+        inverted
+            .pattern_span()
+            .and_then(|span| span.slice("!/(abc/gi")),
+        Some("(abc")
+    );
+    assert!(
+        !analyze_regex("/api/v1", RegexContext::ScriptletArgument, slash.clone(),).is_present(),
+        "slash-leading plain scriptlet values are not regex literals"
     );
 
     let header = analyze_regex(
@@ -478,6 +503,15 @@ fn extracts_only_in_context_specific_envelopes() {
             slash.clone(),
         )
         .is_present()
+    );
+    assert!(
+        !analyze_regex(
+            "/assets/image.js",
+            RegexContext::NetworkPattern,
+            slash.clone(),
+        )
+        .is_present(),
+        "ordinary slash paths are not network regex literals"
     );
 
     for context in [RegexContext::ReplaceValue, RegexContext::UrlTransformValue] {
@@ -523,7 +557,7 @@ fn extracts_jsonpath_inline_and_needle_without_claiming_plain_paths() {
     assert!(analyze_regex("/needle/i", RegexContext::JsonPathNeedle, profile.clone()).is_present());
     assert!(
         !analyze_regex("/needle", RegexContext::JsonPathNeedle, profile.clone()).is_present(),
-        "needles require a terminated slash body"
+        "a leading slash without a closing delimiter is a plain response needle"
     );
     assert!(
         !analyze_regex(
@@ -895,11 +929,19 @@ fn classifies_replacement_captures_against_pattern_captures() {
             .capabilities()
             .iter()
             .filter(|usage| {
-                usage.capability() == RegexCapability::ReplacementCapture
-                    && usage.support() == CapabilitySupport::Supported
+                matches!(
+                    usage.capability(),
+                    RegexCapability::ReplacementCapture | RegexCapability::ReplacementNamedCapture
+                ) && usage.support() == CapabilitySupport::Supported
             })
             .count(),
         3
+    );
+    assert!(
+        captures
+            .capabilities()
+            .iter()
+            .any(|usage| usage.capability() == RegexCapability::ReplacementNamedCapture)
     );
 
     let unknown_profile =

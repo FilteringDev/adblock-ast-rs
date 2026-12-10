@@ -232,6 +232,8 @@ pub enum ConversionErrorKind {
     UnsupportedSyntax,
     /// A scriptlet cannot be converted.
     UnsupportedScriptlet,
+    /// A regular expression cannot be proven valid for the target pipeline.
+    UnsupportedRegex,
     /// A modifier cannot be represented compatibly.
     IncompatibleModifier,
     /// A JSON path cannot be represented or converted.
@@ -317,12 +319,19 @@ pub enum ValidationErrorKind {
     InvalidConfiguration,
 }
 
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum ValidationErrorOrigin {
+    General,
+    Regex,
+}
+
 /// A typed validation failure with an optional narrow source span.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct ValidationError {
     kind: ValidationErrorKind,
     message: String,
     span: Option<SourceSpan>,
+    origin: ValidationErrorOrigin,
 }
 
 impl ValidationError {
@@ -333,6 +342,16 @@ impl ValidationError {
             kind,
             message: message.into(),
             span: None,
+            origin: ValidationErrorOrigin::General,
+        }
+    }
+
+    pub(crate) fn regex(kind: ValidationErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            span: None,
+            origin: ValidationErrorOrigin::Regex,
         }
     }
 
@@ -365,6 +384,30 @@ impl ValidationError {
     #[must_use]
     pub const fn span(&self) -> Option<SourceSpan> {
         self.span
+    }
+
+    #[must_use]
+    pub(crate) const fn is_regex(&self) -> bool {
+        matches!(self.origin, ValidationErrorOrigin::Regex)
+    }
+}
+
+impl PartialEq for ValidationError {
+    fn eq(&self, other: &Self) -> bool {
+        self.kind == other.kind && self.message == other.message && self.span == other.span
+    }
+}
+
+impl Eq for ValidationError {}
+
+impl fmt::Debug for ValidationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("ValidationError")
+            .field("kind", &self.kind)
+            .field("message", &self.message)
+            .field("span", &self.span)
+            .finish()
     }
 }
 

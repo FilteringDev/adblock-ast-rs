@@ -131,6 +131,37 @@ MODE_PARAMETERS = {
 SELECTOR_PARAMETERS = {
     "xml-prune": {"propsToMatch", "optionalProp"},
 }
+REGEX_PARAMETERS = {
+    "abort-current-inline-script": {"search"},
+    "adjust-setInterval": {"matchCallback"},
+    "adjust-setTimeout": {"matchCallback"},
+    "close-window": {"path"},
+    "debug-current-inline-script": {"search"},
+    "m3u-prune": {"propsToRemove", "urlToMatch"},
+    "prevent-addEventListener": {"typeSearch", "listenerSearch"},
+    "prevent-element-src-loading": {"match"},
+    "prevent-eval-if": {"search"},
+    "prevent-fetch": {"propsToMatch"},
+    "prevent-innerHTML": {"pattern"},
+    "prevent-requestAnimationFrame": {"search"},
+    "prevent-setInterval": {"matchCallback"},
+    "prevent-setTimeout": {"matchCallback"},
+    "prevent-window-open": {"match", "delay"},
+    "remove-cookie": {"match"},
+    "remove-node-text": {"textMatch"},
+    "trusted-replace-fetch-response": {"pattern"},
+    "trusted-replace-node-text": {"pattern"},
+    "trusted-replace-xhr-response": {"pattern"},
+    "xml-prune": {"urlToMatch"},
+}
+SCRIPTLET_NAME_ALIASES = {
+    "abort-current-script": "abort-current-inline-script",
+    "addEventListener-defuser": "prevent-addEventListener",
+    "no-requestAnimationFrame-if": "prevent-requestAnimationFrame",
+    "no-setInterval-if": "prevent-setInterval",
+    "no-setTimeout-if": "prevent-setTimeout",
+    "no-window-open-if": "prevent-window-open",
+}
 BASE_FIELDS = {
     "name",
     "aliases",
@@ -994,9 +1025,12 @@ def argument_role(scriptlet: str, name: str) -> tuple[str, bool]:
     """Classify audited scriptlet parameters without parsing their values."""
 
     base_name = scriptlet[:-3] if scriptlet.endswith(".js") else scriptlet
+    base_name = SCRIPTLET_NAME_ALIASES.get(base_name, base_name)
     path_role = PATH_PARAMETER_ROLES.get(base_name, {}).get(name)
     if path_role is not None:
         return path_role, True
+    if name in REGEX_PARAMETERS.get(base_name, set()):
+        return "RegularExpression", False
     if name == "stack":
         return "Stack", False
     if name in MODE_PARAMETERS.get(base_name, set()):
