@@ -2,15 +2,28 @@
 
 ## Scope
 
-This repository is currently a nonfunctional library scaffold and is not
-intended for production use. Security reports about the future parser must
-consider untrusted filter-list input, malformed UTF-8 or syntax, excessive
-allocation or CPU use, source-span integrity, and differences between strict
-and tolerant parsing.
+This library parses, generates, converts, and validates untrusted filter-list
+input. Reports must consider malformed UTF-8 or syntax, excessive allocation
+or CPU use, source-span integrity, compatibility metadata, conversion
+trust boundaries, and differences between strict and tolerant parsing.
 
 Dependency and CI workflow issues are also in scope, including unsafe-code
 introductions, supply-chain pinning, and release configuration when those
-surfaces are added.
+surfaces change.
+
+## Supported versions
+
+Only the latest stable crates.io release receives security fixes. Beta
+releases are unsupported prereleases, and older stable releases are not
+automatically eligible for backports. The production-readiness and support
+review in the release pull request remains a prerequisite for the first
+public release.
+
+| Version | Security support |
+| --- | --- |
+| Latest stable release | Yes |
+| Beta prereleases | No |
+| Older stable releases | No |
 
 ## Reporting
 
@@ -30,9 +43,9 @@ Include:
 Do not publish test cases, proof-of-concept data, or advisories until the fix
 and coordinated disclosure are agreed.
 
-## Production status
+## Production review
 
-No parsing, conversion, or validation code exists in this scaffold. A future
-release must establish supported versions, response expectations, and a
-security review process before it is recommended for untrusted production
-input.
+Before the first release, the maintainers must review implemented behavior
+against the documented implementation-status matrix, supported inputs,
+resource limits, source-span contract, dependency surface, and public API
+stability. That review does not expand the latest-stable-only support policy.
