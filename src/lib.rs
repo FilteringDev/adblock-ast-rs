@@ -25,6 +25,7 @@ pub mod nodes;
 pub mod parser;
 #[cfg(feature = "tokio-pipeline")]
 pub mod pipeline;
+pub mod regex;
 pub mod tokenizer;
 pub mod utils;
 pub mod validator;
@@ -66,6 +67,10 @@ pub use parser::{
 };
 pub use parser::{
     parse_app_list, parse_domain_list, parse_method_list, parse_modifier, parse_stealth_option_list,
+};
+pub use regex::{
+    CapabilitySupport, RegexBraceQuantifierPolicy, RegexCapability, RegexContext, RegexDialect,
+    RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile,
 };
 pub use validator::{
     FilterListValidator, ModifierValidationScope, ModifierValidator, RuleValidator,

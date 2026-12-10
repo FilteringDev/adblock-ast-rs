@@ -20,8 +20,11 @@ and hosts-file rules plus empty/tolerant-invalid entries. Static modifier,
 redirect, and scriptlet compatibility tables are generated from the pinned
 MIT-licensed AGTree data, and the validator performs platform, lifecycle,
 modifier, scriptlet-contract, trust, and conservative JSONPath checks without
-mutating the AST. Synchronous conversion now transforms owned AST values for concrete AdGuard,
-uBlock Origin, Adblock Plus, or wBlock targets. The default
+mutating the AST. Crate-level regex descriptors define explicit static
+profiles, while the validator-owned analyzer classifies context-specific
+slash literals without compiling or executing them. Synchronous conversion
+now transforms owned AST values for concrete AdGuard, uBlock Origin, Adblock
+Plus, or wBlock targets. The default
 `tokio-pipeline` feature adds bounded asynchronous filter-list streaming.
 General structured selector conversion is still intentionally limited. The
 project is not currently published to crates.io. Development checkouts retain
@@ -182,6 +185,34 @@ retain the narrowest available source span, or `None` when locations were not
 collected. Safe options disable trusted-list, trusted-resource, and JSONPath
 assignment permission independently. Scriptlet scope comes from the AST
 exception marker and domains; it is not inferred from raw rule text.
+
+`adblock_ast::regex` owns dependency-free regex context and profile
+descriptors. `adblock_ast::validator::regex` provides a classifier for
+independently supplied regex-bearing values and re-exports those descriptors:
+
+```rust
+use adblock_ast::regex::{RegexContext, RegexProfile};
+use adblock_ast::validator::regex::analyze_regex;
+
+let analysis = analyze_regex(
+    "header:/text\\s+plain/gi",
+    RegexContext::HeaderValue,
+    &RegexProfile::ecmascript_legacy(),
+);
+assert!(analysis.is_present());
+assert!(analysis.is_supported());
+assert_eq!(
+    analysis.pattern_span().unwrap().slice("header:/text\\s+plain/gi"),
+    Some(r"text\s+plain"),
+);
+```
+
+The extraction is deliberately context-specific: ordinary paths, URLs, and
+scriptlet/procedural text are not searched generically for slash pairs.
+Profiles describe only the scanner's ECMAScript, RE2, Go, Rust, WebKit, or
+opaque feature matrix; they are not platform mappings or engine substitutes.
+Regex analysis is an independent API in this release and is not yet integrated
+into `RuleValidator` validation or conversion outcomes.
 
 ## Conversion
 
