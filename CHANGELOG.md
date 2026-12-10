@@ -1,5 +1,9 @@
 # Changelog
 
+Release sections are verbatim GitHub Release notes. Each release PR adds
+exactly one `## X.Y.Z` or `## X.Y.Z-beta.N` section before an unprefixed
+protected tag is pushed.
+
 ## Unreleased
 
 ### Added
@@ -24,3 +28,11 @@
 - **BREAKING:** conversion and validation accept registry-aware platform
   contexts; built-in `SpecificPlatform` values remain internal/generated
   compatibility bridges rather than the primary public target model.
+
+## 0.0.1-beta.1
+
+- Initial beta publication of the implemented shared AST, parser/generator,
+  conversion, compatibility-aware validation, walker, and bounded Tokio
+  filter-list pipeline.
+- Establish immutable-tag, GitHub-draft, and OIDC crates.io publication
+  automation with reproducible staged package verification.

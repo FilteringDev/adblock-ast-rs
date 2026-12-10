@@ -24,7 +24,10 @@ mutating the AST. Synchronous conversion now transforms owned AST values for a
 concrete AdGuard, uBlock Origin, or Adblock Plus target. The default
 `tokio-pipeline` feature adds bounded asynchronous filter-list streaming.
 General structured selector conversion is still intentionally limited. The
-project is not published to crates.io.
+project is not currently published to crates.io. Development checkouts retain
+`0.0.0-dev` and cannot be published; protected `X.Y.Z` and
+`X.Y.Z-beta.N` tags stage a publishable version through the
+[release process](CONTRIBUTING.md#cratesio-releases).
 
 ## Public API quick start
 

@@ -172,11 +172,87 @@ pin. GPL-3.0 reference implementations may inform independently written
 behavior tests, but their code or generated catalogs must not be copied into the
 Apache-2.0 crate.
 
+## Crates.io releases
+
+Development commits always retain version `0.0.0-dev` in both `Cargo.toml` and
+`Cargo.lock`, plus literal `publish = false` in `Cargo.toml`. Do not commit a
+release version bump or restore release metadata on `main`.
+
+1. Prepare a release PR with exactly one non-empty `## X.Y.Z` or
+   `## X.Y.Z-beta.N` section in `CHANGELOG.md`. The section body is used
+   verbatim as the GitHub Release notes. Stable versions and beta
+   prereleases use unprefixed SemVer tags; `vX.Y.Z`, other prerelease labels,
+   and leading-zero components are rejected.
+2. Merge the release PR and wait for successful `push` runs on its exact
+   `main` commit in Repository checks and Rust toolchains. A designated
+   release manager then pushes the protected version tag. GitHub rules block
+   updates and deletions of these tags.
+3. Review the automatic draft, then publish the immutable GitHub Release.
+   Publishing it is the approval for `.github/workflows/publish-crate.yml`.
+   For a transient failure, use **Re-run all jobs** so the original tag and
+   release metadata are checked again.
+
+Preflight stages the tag version and `publish = ["crates-io"]` only in a
+disposable detached worktree. It requires the development metadata on the
+tagged commit, confirms the tag's exact-`main` CI results, extracts canonical
+notes, runs the locked package tests and package-hygiene check, and records the
+archive SHA-256 before draft creation. The publisher independently reproduces
+that digest before requesting any crates.io credential. An existing unyanked
+version with the same digest is a successful no-op. A yanked version or digest
+conflict fails closed.
+
+The `crates-io` GitHub environment is restricted to protected release tags.
+The publish job is the only job with `id-token: write`; GitHub Actions exchanges
+that identity for a short-lived crates.io token. Do not store a long-lived
+crates.io token in repository or environment secrets.
+
+### First publication bootstrap
+
+The first crates.io upload requires a crate owner to bootstrap the crate before
+crates.io can trust its GitHub publisher. Use a clean Linux checkout at the
+exact protected tag with the canonical `origin` and a current
+`origin/main`, then set `version` to the tag name:
+
+```sh
+release_tmp="$(mktemp -d)"
+python3 -B tools/release_contract.py stage "$version" \
+  "$(git rev-parse HEAD)" --local \
+  --stage-dir "$release_tmp/stage" \
+  --target-dir "$release_tmp/target" \
+  --body-output "$release_tmp/notes.md" \
+  --digest-output "$release_tmp/package.sha256"
+(
+  cd "$release_tmp/stage" &&
+  cargo publish --dry-run --allow-dirty --locked --registry crates-io \
+    --all-features --target-dir "$release_tmp/target"
+)
+sha256sum "$release_tmp/target/package/adblock-ast-$version.crate"
+```
+
+Compare the local digest with both
+`"$release_tmp/package.sha256"` and the draft workflow's package digest. Then
+run the same `cargo publish` command from the staged worktree without
+`--dry-run`, using a short-lived crates.io API token supplied only for that
+command. Revoke the token immediately.
+
+In the crate's crates.io Trusted Publishing settings, configure GitHub owner
+`FilteringDev`, repository `adblock-ast-rs`, workflow filename
+`publish-crate.yml`, and environment `crates-io`. Enable **Trusted Publishing
+Only**. Publish the immutable GitHub draft to exercise the idempotent no-op
+path for the bootstrapped checksum. The next release is the first OIDC upload.
+Remove the staging worktree after the bootstrap:
+
+```sh
+git worktree remove --force "$release_tmp/stage"
+rm -rf "$release_tmp"
+```
+
 ## Continuous integration
 
 `check.yml` is the required pull-request gate:
 
 - verify whitespace, formatting, Clippy, and rustdoc;
+- reject release metadata outside a detached release worktree;
 - reject vendored reference repositories and package-content leakage;
 - build and test all targets and features on Linux x86_64;
 - build and test without optional features on Linux x86_64, with no-default
@@ -188,6 +264,13 @@ Apache-2.0 crate.
 nightly releases. Stable remains blocking. A beta failure on a pull request and
 nightly failures are reported without blocking unrelated changes. Moving
 toolchains also run weekly.
+
+`release-preflight.yml` validates exact tagged source and required `main` CI,
+then creates reproducible package outputs for release callers.
+`prepare-release-draft.yml` creates or verifies the matching draft release when
+a protected version tag is pushed. `publish-crate.yml` reruns preflight after
+release publication, verifies immutable metadata and package identity, obtains
+an OIDC token only when needed, and confirms the crates.io checksum.
 
 All third-party workflow actions must be pinned to full commit SHAs. Workflows
 use read-only permissions and do not persist checkout credentials.

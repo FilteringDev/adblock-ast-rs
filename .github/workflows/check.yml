@@ -21,6 +21,18 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Check development metadata pushed to main
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: python3 -B tools/release_contract.py check-dev "$GITHUB_SHA" --base "$BEFORE"
+
+      - name: Check development metadata in incoming commits
+        if: github.event_name == 'pull_request'
+        run: >-
+          python3 -B tools/release_contract.py check-dev "$GITHUB_SHA"
+          --base "$(git rev-parse HEAD^1)"
+
       - name: Check whitespace against the first parent
         run: git diff --check HEAD^ HEAD
 
