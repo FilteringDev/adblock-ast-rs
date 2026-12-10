@@ -565,6 +565,50 @@ class OracleVerifyTests(GitFixture):
         with self.assertRaisesRegex(reference_check.ManifestError, "invalid adapter"):
             reference_check.load_oracle_manifest(manifest)
 
+    def test_oracle_manifest_validates_exact_runtime_pin_pair(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        original = manifest.read_text(encoding="utf-8")
+        manifest.write_text(
+            original.replace(
+                'snapshot = "2026-12-10"',
+                'snapshot = "2026-12-10"\n'
+                'runtime = "node"\n'
+                'runtime_version = "26.14.0"',
+            ),
+            encoding="utf-8",
+        )
+
+        source = reference_check.load_oracle_manifest(manifest)[0]
+
+        self.assertEqual((source.runtime, source.runtime_version), ("node", "26.14.0"))
+
+        manifest.write_text(
+            original.replace(
+                'snapshot = "2026-12-10"',
+                'snapshot = "2026-12-10"\n'
+                'runtime = "node"',
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(
+            reference_check.ManifestError,
+            "supplied together",
+        ):
+            reference_check.load_oracle_manifest(manifest)
+
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace(
+                'runtime = "node"',
+                'runtime = "node"\nruntime_version = "26.latest"',
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(
+            reference_check.ManifestError,
+            "runtime_version",
+        ):
+            reference_check.load_oracle_manifest(manifest)
+
     def test_oracle_manifest_rejects_bad_provider_url_sha_and_roles(self) -> None:
         manifest, commit, _ = self.prepare_oracle_reference()
         original = manifest.read_text(encoding="utf-8")
@@ -1206,6 +1250,27 @@ class OracleWorkflowCheckTests(GitFixture):
             "persist-credentials",
         ):
             self.check(credentials)
+
+    def test_oracle_workflow_rejects_node_runtime_or_action_drift(self) -> None:
+        version = self.mutate_workflow(
+            "          node-version: 26.14.0\n",
+            "          node-version: 26.0.0\n",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "Node.js version",
+        ):
+            self.check(version)
+
+        action = self.mutate_workflow(
+            "actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903",
+            "actions/setup-node@v6",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "unsupported action",
+        ):
+            self.check(action)
 
     def test_oracle_workflow_rejects_ref_path_or_recursive_submodule(
         self,

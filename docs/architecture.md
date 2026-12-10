@@ -209,10 +209,10 @@ Regex oracle sources use the separate `tools/regex-oracle-sources.toml`
 contract because every admitted repository is GPL behavior evidence rather than
 copyable implementation or compatibility data. Each pin records provider,
 checkout URL, adapter identity, source and selected blob SHAs, snapshot,
-authority, and exact behavior-only admission. The manifest currently covers
-uBO/uBOL, AdGuard TypeScript/Go/Safari paths, Eyeo ABP paths, and wBlock; it
-does not admit CoreLibrary. Required uBOL, RE2, and Abseil Gitlinks are exact
-child revisions rather than top-level sources.
+authority, exact behavior-only admission, and active runtime pins. The manifest
+currently covers uBO/uBOL, AdGuard TypeScript/Go/Safari paths, Eyeo ABP paths,
+and wBlock; it does not admit CoreLibrary. Required uBOL, RE2, and Abseil
+Gitlinks are exact child revisions rather than top-level sources.
 
 `tools/reference_check.py` validates this manifest without environment
 variables, verifies explicitly supplied clean roots without downloads, and
@@ -220,8 +220,19 @@ checks selected blobs plus exact clean submodule HEADs. GitHub and GitLab
 checkouts remain outside the project. `tools/run-with-regex-oracles.sh` is the
 local gate for a supplied debug command, while the scheduled/manual
 `regex-oracle-conformance.yml` workflow materializes sources in
-`RUNNER_TEMP` and runs only the protocol fake. Normal Rust builds, tests, and the
-published package do not depend on these roots or on any engine adapter.
+`RUNNER_TEMP` and runs the protocol fake plus pinned headless uBO/uBOL
+adapters. Normal Rust builds, tests, and the published package do not depend on
+these roots or on any engine adapter.
+
+The uBO layer keeps upstream JavaScript loading outside the repository and uses
+only thin entrypoints from the pinned checkouts. The MV2 adapter observes
+parser, compiler, request/domain/header engine, replacement-parser, and stock
+DNR stages. The uBOL adapter observes parser, JavaScript compile, custom
+conversion, and embedded-uBO stock conversion separately. Node `.mjs` entries
+are selected without shell execution, and exact Node.js 26.14.0 is recorded
+with both manifest pins. Browser RE2 validation/application remains unavailable
+here: the adapter intentionally rejects a `match` request rather than
+translating headless custom conversion into browser evidence.
 
 The stdlib-only oracle boundary is a bounded JSONL line protocol. A fixture
 supplies `schema`, `id`, `case`, `adapter`, `stage`, `context`, `input`,
@@ -232,8 +243,8 @@ rejection `reason`; `match` reports Boolean results aligned to `subjects`.
 Unavailable root/executable state is an execution error, not syntax evidence.
 Unsupported is the narrower adapter observation that a recognized case cannot
 be handled at a declared stage. Expected values remain adapter-specific and
-the checked-in corpus uses an original self-test adapter, so observations are
-not generalized across products.
+the checked-in base corpus uses an original self-test adapter, so observations
+are not generalized across products.
 
 ## Implemented core contracts
 

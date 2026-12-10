@@ -52,6 +52,12 @@ ORACLE_SUBMODULE_FIELDS = frozenset(
     {"path", "provider", "repository", "checkout", "commit"}
 )
 ORACLE_BLOB_FIELDS = frozenset({"kind", "path", "sha"})
+ORACLE_SOURCE_OPTIONAL_FIELDS = frozenset(
+    {"submodules", "runtime", "runtime_version"}
+)
+RUNTIME_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
+RUNTIME_VERSION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\Z")
+NODE_VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+\Z")
 KNOWN_REFERENCE_NAMES = frozenset(
     {
         "agtree",
@@ -182,6 +188,8 @@ class OracleSourceSpec:
     authority: str
     blobs: tuple[OracleBlobSpec, ...]
     submodules: tuple[OracleSubmoduleSpec, ...]
+    runtime: str | None
+    runtime_version: str | None
 
 
 @dataclass(frozen=True)
@@ -470,9 +478,9 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
         raise ManifestError(f"source {index}: entry must be a table")
     _require_exact_fields(
         value,
-        ORACLE_SOURCE_FIELDS - {"submodules"},
+        ORACLE_SOURCE_FIELDS - ORACLE_SOURCE_OPTIONAL_FIELDS,
         context,
-        optional=frozenset({"submodules"}),
+        optional=ORACLE_SOURCE_OPTIONAL_FIELDS,
     )
 
     key = _require_string(value, "key", context)
@@ -547,6 +555,29 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
     if len(set(submodule_paths)) != len(submodule_paths):
         raise ManifestError(f"{context}: duplicate submodule path")
 
+    runtime_value = value.get("runtime")
+    runtime_version_value = value.get("runtime_version")
+    if (runtime_value is None) != (runtime_version_value is None):
+        raise ManifestError(
+            f"{context}: runtime and runtime_version must be supplied together"
+        )
+    runtime: str | None = None
+    runtime_version: str | None = None
+    if runtime_value is not None:
+        runtime = _require_string(value, "runtime", context)
+        if not RUNTIME_PATTERN.fullmatch(runtime):
+            raise ManifestError(f"{context}: invalid runtime")
+        runtime_version = _require_string(value, "runtime_version", context)
+        if (
+            len(runtime_version.encode("utf-8")) > 128
+            or not RUNTIME_VERSION_PATTERN.fullmatch(runtime_version)
+            or (
+                runtime == "node"
+                and not NODE_VERSION_PATTERN.fullmatch(runtime_version)
+            )
+        ):
+            raise ManifestError(f"{context}: invalid runtime_version")
+
     return OracleSourceSpec(
         key=key,
         provider=provider,
@@ -561,6 +592,8 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
         authority=authority,
         blobs=blobs,
         submodules=submodules,
+        runtime=runtime,
+        runtime_version=runtime_version,
     )
 
 
@@ -1223,6 +1256,9 @@ _FIELD_PATTERN = re.compile(r"^(?P<name>[A-Za-z][A-Za-z0-9_-]*)\s*:\s*(?P<value>
 _CHECKOUT_PATTERN = re.compile(
     r"actions/checkout@(?P<sha>[0-9a-f]{40})\Z"
 )
+_SETUP_NODE_PATTERN = re.compile(
+    r"actions/setup-node@(?P<sha>[0-9a-f]{40})\Z"
+)
 _STAGING_DESTINATION_PATTERN = re.compile(
     r"""destination\s*=\s*["']?\$RUNNER_TEMP/adblock-ast-references["']?"""
 )
@@ -1249,7 +1285,7 @@ def _yaml_scalar(raw: str) -> str:
     return value.split(" #", 1)[0].rstrip()
 
 
-def _checkout_steps(workflow: str) -> list[dict[str, str]]:
+def _action_steps(workflow: str) -> list[dict[str, str]]:
     lines = workflow.splitlines()
     steps: list[dict[str, str]] = []
     for steps_index, steps_line in enumerate(lines):
@@ -1298,13 +1334,22 @@ def _checkout_steps(workflow: str) -> list[dict[str, str]]:
                         raise WorkflowCheckError(
                             "workflow contains an invalid quoted scalar"
                         ) from error
-            uses = fields.get("uses")
-            if uses is not None and (
-                uses == "actions/checkout"
-                or uses.startswith("actions/checkout@")
-            ):
+            if fields.get("uses") is not None:
                 steps.append(fields)
     return steps
+
+
+def _checkout_steps(workflow: str) -> list[dict[str, str]]:
+    """Extract actions/checkout steps from a workflow."""
+
+    return [
+        fields
+        for fields in _action_steps(workflow)
+        if (
+            fields.get("uses") == "actions/checkout"
+            or fields.get("uses", "").startswith("actions/checkout@")
+        )
+    ]
 
 
 def workflow_checkout_pairs(workflow: str) -> list[tuple[str, str]]:
@@ -1578,6 +1623,7 @@ def check_oracle_workflow(
     _check_oracle_workflow_events(workflow)
     _check_oracle_workflow_permissions(workflow)
 
+    action_steps = _action_steps(workflow)
     checkout_steps = _checkout_steps(workflow)
     if not checkout_steps:
         raise WorkflowCheckError(
@@ -1588,9 +1634,32 @@ def check_oracle_workflow(
         for line in workflow.splitlines()
         if (match := re.fullmatch(r"\s+uses:\s*(?P<value>.+)", line)) is not None
     ]
-    if len(use_lines) != len(checkout_steps):
+    if len(use_lines) != len(action_steps):
         raise WorkflowCheckError(
-            "oracle workflow uses an action other than actions/checkout"
+            "oracle workflow contains an action outside a steps block"
+        )
+    setup_node_steps = []
+    for fields in action_steps:
+        uses = fields.get("uses", "")
+        if uses == "actions/checkout" or uses.startswith("actions/checkout@"):
+            continue
+        if not _SETUP_NODE_PATTERN.fullmatch(uses):
+            raise WorkflowCheckError(
+                f"oracle workflow uses unsupported action {uses!r}"
+            )
+        setup_node_steps.append(fields)
+    node_versions = {
+        source.runtime_version
+        for source in sources
+        if source.runtime == "node" and source.runtime_version is not None
+    }
+    if len(node_versions) != 1 or len(setup_node_steps) != 1:
+        raise WorkflowCheckError(
+            "oracle workflow must configure one exact Node.js runtime pin"
+        )
+    if setup_node_steps[0].get("node-version") != next(iter(node_versions)):
+        raise WorkflowCheckError(
+            "oracle workflow Node.js version does not match the source manifest"
         )
 
     github_sources = {
@@ -1695,6 +1764,12 @@ def check_oracle_workflow(
             "--adapter "
             "fixture-self=tools/tests/fakes/regex_oracle_adapter.py"
         ),
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-ubo.jsonl "
+            "--adapter ubo=tools/regex-oracle-adapters/ubo.mjs "
+            "--adapter ubol=tools/regex-oracle-adapters/ubol.mjs"
+        ),
     }
     command_lines = {
         line.removeprefix("run: ").strip()
@@ -1709,12 +1784,16 @@ def check_oracle_workflow(
         for line in workflow.splitlines()
         if "tools/regex_oracle.py" in line and "--adapter" in line
     ]
-    if len(adapter_lines) != 1 or any(
-        any(f"--adapter {source.adapter}=" in line for source in sources)
-        for line in adapter_lines
-    ):
+    expected_adapter_lines = {
+        f"run: {command}"
+        for command in required_commands
+        if "tools/regex_oracle.py run" in command
+    }
+    if len(adapter_lines) != 2 or {
+        line.strip() for line in adapter_lines
+    } != expected_adapter_lines:
         raise WorkflowCheckError(
-            "oracle workflow may run only the fixture-self fake adapter"
+            "oracle workflow may run only the fixture-self and pinned uBO adapters"
         )
     return sources
 

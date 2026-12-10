@@ -35,6 +35,9 @@ protected tag is pushed.
   recognize/compile/translate/match protocol runner, focused fake, and
   scheduled credential-free conformance workflow without Cargo or runtime
   dependencies.
+- Add pinned uBlock Origin MV2 and uBOL MV3 parser, compiler, DNR translation,
+  and request/domain/header/replacement observations while preserving
+  browser-only DNR application as an explicit unavailable stage.
 
 ### Changed
 

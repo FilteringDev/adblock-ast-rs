@@ -234,9 +234,9 @@ wBlock. The admissions are behavior-only: they do not admit CoreLibrary or
 compatibility-data copying. Set the corresponding explicitly named
 `ADBLOCK_AST_*_ROOT` variables documented in
 [CONTRIBUTING.md](CONTRIBUTING.md#external-behavior-references), then use
-`bash tools/run-with-regex-oracles.sh` to verify exact clean checkouts before a local
-debug command. Verification never downloads; normal Cargo builds and tests need
-neither roots nor a network connection.
+`bash tools/run-with-regex-oracles.sh` to verify exact clean checkouts before a
+local debug command. Verification never downloads; normal Cargo builds and
+tests need neither roots nor a network connection.
 
 `tools/regex_oracle.py` is a stdlib-only JSONL driver. Each fixture contains:
 
@@ -253,6 +253,14 @@ engine observation; `accepted: false` means that stage is **unsupported** for
 that adapter and case. These observations are never presented as universal
 engine results. The checked-in fixture corpus exercises protocol behavior with
 `fixture-self`, not a product implementation.
+
+The separate uBO corpus exercises original adapters against the pinned
+checkouts only. `ubo` covers MV2 parsing, compilation, request/domain/header
+matching, trusted response replacement, and the stock DNR converter. `ubol`
+covers the uBOL parser plus custom and stock conversion. Neither adapter claims
+a browser result: authoritative DNR `isRegexSupported()` and installed-rule
+matching stay explicitly unavailable until their browser harness is run. The
+workflow pins Node.js 26.14.0 alongside the exact source and submodule commits.
 
 ```sh
 python3 tools/reference_check.py check-oracle-sources

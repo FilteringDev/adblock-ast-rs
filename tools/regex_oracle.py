@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -410,6 +411,13 @@ def parse_adapter(value: str) -> AdapterExecutable:
             command = (os.fspath(path),)
         elif path.suffix == ".py":
             command = (sys.executable, os.fspath(path))
+        elif path.suffix in {".js", ".mjs", ".cjs"}:
+            node = shutil.which("node")
+            if node is None:
+                raise RegexOracleError(
+                    f"adapter {name!r} requires an unavailable Node.js runtime"
+                )
+            command = (node, os.fspath(path))
         else:
             raise RegexOracleError(
                 f"adapter {name!r} executable is unavailable"

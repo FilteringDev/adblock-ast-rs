@@ -20,6 +20,11 @@ jobs:
           path: project
           persist-credentials: false
 
+      - name: Set up pinned Node.js runtime
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: 26.14.0
+
       - name: Check out uBlock Origin oracle
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -129,3 +134,7 @@ jobs:
       - name: Run protocol corpus with focused fake
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles.jsonl --adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py
+
+      - name: Run pinned uBO parser, compiler, DNR, and MV2 match observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-ubo.jsonl --adapter ubo=tools/regex-oracle-adapters/ubo.mjs --adapter ubol=tools/regex-oracle-adapters/ubol.mjs
