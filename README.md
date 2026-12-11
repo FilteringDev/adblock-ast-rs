@@ -560,7 +560,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
 | `src/parser/` | Comment, cosmetic, scriptlet, network, hosts, and filter-list parsing plus parser options. |
 | `src/generator/` | Comment, cosmetic, scriptlet, network, hosts, invalid/empty rule, and filter-list generation. |
 | `src/converter/` | Implemented read-only rule/filter-list AST conversion for concrete targets. |
-| `src/pipeline.rs` | Implemented bounded Tokio async stream processing behind `tokio-pipeline`. |
+| `src/pipeline/` | Implemented bounded Tokio async stream processing behind `tokio-pipeline`. |
 | `src/validator.rs` | Implemented read-only compatibility and conservative JSONPath validation. |
 | `src/compatibility_tables/` | Implemented generated data-backed syntax and product support queries. |
 | `src/walker.rs` | Implemented read-only AST walk and search API. |

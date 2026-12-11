@@ -17,7 +17,7 @@ request notes. Run development commands from the repository root.
 | `src/parser/` | Rule, filter-list, comment, cosmetic, and network parsers. |
 | `src/generator/` | AST-to-filter-list serialization. |
 | `src/converter/` | Syntax conversion implemented over stable AST values. |
-| `src/pipeline.rs` | Default-enabled, optional-feature-gated bounded Tokio streaming. |
+| `src/pipeline/` | Default-enabled, optional-feature-gated bounded Tokio streaming. |
 | `src/validator.rs`, `src/compatibility_tables/` | Compatibility-aware validation and support data. |
 | `src/tokenizer.rs`, `src/utils.rs`, internal `src/ast_utils.rs` | Shared lexical, general, and AST-specific helpers. |
 | `src/errors.rs`, `src/version.rs` | Public error and version types. |
