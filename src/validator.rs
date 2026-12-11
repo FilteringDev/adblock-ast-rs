@@ -19,9 +19,9 @@ use std::sync::Arc;
 
 use crate::compatibility_tables::{
     ArgumentRole, CompatibilityMetadata, CompatibilityRecord, CompatibilityTable, FeatureSupport,
-    ModifierData, ModifierValueValidator, Platform, PlatformQueryError, PlatformRegistry,
-    RuleFamily, ScriptletData, SelectorDialect, SpecificPlatform, SyntaxFeature, TrustGatedSyntax,
-    modifiers, scriptlets,
+    ModifierData, ModifierValueValidator, Platform, PlatformQueryError, PlatformRegexBehavior,
+    PlatformRegistry, RuleFamily, ScriptletData, SelectorDialect, SpecificPlatform, SyntaxFeature,
+    TrustGatedSyntax, modifiers, scriptlets,
 };
 use crate::errors::{ValidationError, ValidationErrorKind};
 use crate::nodes::{
@@ -29,10 +29,15 @@ use crate::nodes::{
     CssInjectionRule, DomainList, ElementHidingRule, FilterList, Modifier, NetworkRule, Parameter,
     QuoteKind, Rule, RuleCategory, ScriptletInjectionRule, SourceSpan, Value,
 };
+use crate::regex::RegexContext;
+use crate::regex::{CapabilitySupport, RegexProfile};
 use crate::utils::split_by_unquoted_unescaped_non_regex;
 
 use self::jsonpath::{
     JsonPathAnalysisState, JsonPathMode, JsonPathOperation, analyze_jsonpath_with_mode,
+};
+use self::regex::{
+    RegexIssue, RegexIssueKind, RegexSpan, analyze_regex, procedural_regex_arguments,
 };
 
 /// Validates one already parsed rule.
@@ -79,6 +84,9 @@ impl ModifierValidator {
         scope: ModifierValidationScope,
     ) -> ValidationResult {
         let mut result = ValidationResult::default();
+        if invalid_options(options, &mut result) {
+            return result;
+        }
         validate_modifiers(
             std::slice::from_ref(modifier),
             options,
@@ -174,6 +182,20 @@ impl ValidationOptions {
         self.registry.concrete_support(self.target.clone(), feature)
     }
 
+    /// Resolves the selected target's behavior for one regex-bearing context.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed query error when the target is unregistered or no
+    /// explicit behavior was catalogued for the context.
+    pub fn regex_behavior(
+        &self,
+        context: RegexContext,
+    ) -> Result<PlatformRegexBehavior, PlatformQueryError> {
+        self.registry
+            .concrete_regex_behavior(self.target.clone(), context)
+    }
+
     /// Sets the trusted filter-list context flag.
     #[must_use]
     pub fn with_filter_list_trusted(mut self, trusted: bool) -> Self {
@@ -225,6 +247,8 @@ pub enum ValidationWarningKind {
     UnverifiedModifierValue,
     /// A JSONPath construct is recognized but outside the supported analyzer subset.
     UnsupportedJsonPath,
+    /// A regex profile intentionally leaves syntax or support unverified.
+    UnverifiedRegex,
 }
 
 /// A non-fatal compatibility or confidence diagnostic.
@@ -413,6 +437,297 @@ fn invalid_options(options: &ValidationOptions, result: &mut ValidationResult) -
     }
 }
 
+fn validate_regex_input(
+    input: &str,
+    context: RegexContext,
+    options: &ValidationOptions,
+    source_span: Option<SourceSpan>,
+    exact_semantic_span: bool,
+    result: &mut ValidationResult,
+) -> bool {
+    let extraction = analyze_regex(input, context, RegexProfile::ecmascript_legacy());
+    if !extraction.is_present() {
+        return false;
+    }
+    let resolved = match options.regex_behavior(context) {
+        Ok(resolved) => resolved,
+        Err(error) => {
+            push_regex_error(
+                result,
+                ValidationErrorKind::InvalidConfiguration,
+                format!("cannot resolve regular expression behavior for {context:?}: {error}"),
+                extraction.span().and_then(|span| {
+                    rebase_regex_span(source_span, span, input, exact_semantic_span)
+                }),
+                source_span,
+            );
+            return true;
+        }
+    };
+    let Some(stages) = resolved.behavior().stages() else {
+        push_regex_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            format!(
+                "regular expressions in {context:?} are not supported on target platform {}",
+                options.target
+            ),
+            extraction
+                .span()
+                .and_then(|span| rebase_regex_span(source_span, span, input, exact_semantic_span)),
+            source_span,
+        );
+        return true;
+    };
+    if stages.is_empty() {
+        push_regex_error(
+            result,
+            ValidationErrorKind::InvalidConfiguration,
+            format!(
+                "regular expression pipeline for {context:?} on target platform {} is empty",
+                options.target
+            ),
+            source_span,
+            source_span,
+        );
+        return true;
+    }
+    if let Some(opaque_stage) = stages.iter().find(|stage| stage.profile().is_opaque()) {
+        for issue in extraction.issues().iter().filter(|issue| {
+            issue.kind() != RegexIssueKind::InvalidEnvelope && is_intrinsic_regex_issue(issue, true)
+        }) {
+            map_regex_issue(
+                issue,
+                opaque_stage.stage(),
+                context,
+                input,
+                source_span,
+                exact_semantic_span,
+                true,
+                result,
+            );
+        }
+    }
+    for (stage_index, stage) in stages.iter().enumerate() {
+        let analysis = analyze_regex(input, context, stage.profile());
+        if !analysis.is_present() {
+            push_regex_error(
+                result,
+                ValidationErrorKind::InvalidConfiguration,
+                format!(
+                    "regular expression pipeline stage {:?} did not recognize an admitted {context:?} literal",
+                    stage.stage()
+                ),
+                source_span,
+                source_span,
+            );
+            continue;
+        }
+        let mut rejected = false;
+        for issue in analysis.issues() {
+            map_regex_issue(
+                issue,
+                stage.stage(),
+                context,
+                input,
+                source_span,
+                exact_semantic_span,
+                stage_index == 0,
+                result,
+            );
+            rejected |= issue.is_error();
+        }
+        if rejected {
+            break;
+        }
+    }
+    true
+}
+
+#[allow(clippy::too_many_arguments)]
+fn map_regex_issue(
+    issue: &RegexIssue,
+    stage: crate::compatibility_tables::RegexStage,
+    context: RegexContext,
+    input: &str,
+    source_span: Option<SourceSpan>,
+    exact_semantic_span: bool,
+    source_stage: bool,
+    result: &mut ValidationResult,
+) {
+    let span = rebase_regex_span(source_span, issue.span(), input, exact_semantic_span);
+    let structural = is_intrinsic_regex_issue(issue, source_stage);
+    if structural {
+        push_regex_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            format!(
+                "regular expression in {context:?} was rejected by {:?}: {}",
+                stage,
+                issue.message()
+            ),
+            span,
+            source_span,
+        );
+        return;
+    }
+    if issue.kind() == RegexIssueKind::OpaqueRegex
+        || issue.support() == Some(CapabilitySupport::Unknown)
+    {
+        push_warning(
+            result,
+            ValidationWarningKind::UnverifiedRegex,
+            format!(
+                "regular expression in {context:?} is not fully verified by {:?}: {}",
+                stage,
+                issue.message()
+            ),
+            span.or(source_span),
+        );
+        return;
+    }
+    let kind = if issue.kind() == RegexIssueKind::InvalidFlag
+        || issue.support() == Some(CapabilitySupport::Unsupported)
+    {
+        ValidationErrorKind::UnsupportedPlatform
+    } else {
+        push_warning(
+            result,
+            ValidationWarningKind::UnverifiedRegex,
+            format!(
+                "regular expression in {context:?} is not fully verified by {:?}: {}",
+                stage,
+                issue.message()
+            ),
+            span.or(source_span),
+        );
+        return;
+    };
+    push_regex_error(
+        result,
+        kind,
+        format!(
+            "regular expression in {context:?} was rejected by {:?}: {}",
+            stage,
+            issue.message()
+        ),
+        span,
+        source_span,
+    );
+}
+
+fn is_intrinsic_regex_issue(issue: &RegexIssue, source_stage: bool) -> bool {
+    matches!(
+        issue.kind(),
+        RegexIssueKind::InvalidEnvelope
+            | RegexIssueKind::UnclosedGroup
+            | RegexIssueKind::UnexpectedClosingGroup
+            | RegexIssueKind::UnclosedClass
+            | RegexIssueKind::UnexpectedClosingClass
+            | RegexIssueKind::UnexpectedClosingBrace
+            | RegexIssueKind::MalformedClassRange
+            | RegexIssueKind::DanglingEscape
+            | RegexIssueKind::DuplicateFlag
+            | RegexIssueKind::MalformedGroupName
+    ) || matches!(issue.kind(), RegexIssueKind::InvalidFlag if source_stage)
+        || matches!(
+            issue.kind(),
+            RegexIssueKind::MalformedQuantifier | RegexIssueKind::UnsupportedEscape
+                if issue.support().is_none()
+        )
+}
+
+fn rebase_regex_span(
+    source_span: Option<SourceSpan>,
+    relative: RegexSpan,
+    input: &str,
+    exact_semantic_span: bool,
+) -> Option<SourceSpan> {
+    let base = source_span?;
+    if !exact_semantic_span || base.len() != input.len() || relative.end() > input.len() {
+        return Some(base);
+    }
+    let start = base.start().checked_add(relative.start())?;
+    let end = base.start().checked_add(relative.end())?;
+    SourceSpan::new(start, end).ok()
+}
+
+fn push_regex_error(
+    result: &mut ValidationResult,
+    kind: ValidationErrorKind,
+    message: impl Into<String>,
+    narrow_span: Option<SourceSpan>,
+    fallback_span: Option<SourceSpan>,
+) {
+    let error = ValidationError::regex(kind, message);
+    let error = narrow_span
+        .or(fallback_span)
+        .map_or(error.clone(), |span| error.with_span(span));
+    result.errors.push(error);
+}
+
+fn validate_procedural_selector(
+    selector: &Value<String>,
+    options: &ValidationOptions,
+    fallback_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    for argument in procedural_regex_arguments(&selector.value) {
+        let input = &selector.value[argument.start()..argument.end()];
+        let argument_span = selector
+            .span
+            .filter(|span| span.len() == selector.value.len())
+            .and_then(|span| {
+                let start = span.start().checked_add(argument.start())?;
+                let end = span.start().checked_add(argument.end())?;
+                SourceSpan::new(start, end).ok()
+            })
+            .or(selector.span)
+            .or(fallback_span);
+        validate_regex_input(
+            input,
+            RegexContext::ProceduralSelector,
+            options,
+            argument_span,
+            true,
+            result,
+        );
+    }
+}
+
+fn validate_jsonpath_inline_regexes(
+    input: &str,
+    options: &ValidationOptions,
+    source_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let mut offset = 0;
+    while offset < input.len() {
+        let suffix = &input[offset..];
+        let detection = analyze_regex(
+            suffix,
+            RegexContext::JsonPathInline,
+            RegexProfile::ecmascript_legacy(),
+        );
+        let Some(literal) = detection.span() else {
+            return;
+        };
+        validate_regex_input(
+            suffix,
+            RegexContext::JsonPathInline,
+            options,
+            source_span,
+            false,
+            result,
+        );
+        let consumed = literal.end();
+        if consumed == 0 {
+            return;
+        }
+        offset += consumed;
+    }
+}
+
 fn rule_family_feature(rule: &Rule) -> Option<SyntaxFeature> {
     Some(SyntaxFeature::rule_family(match rule {
         Rule::Comment(_) => RuleFamily::Comment,
@@ -532,6 +847,16 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
             invalid.error.span().or(invalid.metadata.span),
         )),
         Rule::Network(NetworkRule::Basic(network)) => {
+            if crate::validator::regex::is_committed_network_regex(&network.pattern.value) {
+                validate_regex_input(
+                    &network.pattern.value,
+                    RegexContext::NetworkPattern,
+                    options,
+                    network.pattern.span.or(network.metadata.span),
+                    true,
+                    result,
+                );
+            }
             if network.pattern.value.trim().is_empty()
                 && network
                     .modifiers
@@ -679,6 +1004,12 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
                 result,
             );
             validate_element_separator(element, result);
+            validate_procedural_selector(
+                &element.body.selector,
+                options,
+                element.body.span.or(element.metadata.span),
+                result,
+            );
             if element.body.selector.value.trim().is_empty() {
                 push_error(
                     result,
@@ -748,6 +1079,12 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
                 result,
             );
             validate_css_separator(css, result);
+            validate_procedural_selector(
+                &css.body.selector,
+                options,
+                css.body.span.or(css.metadata.span),
+                result,
+            );
             if css.body.selector.value.trim().is_empty() {
                 push_error(
                     result,
@@ -860,6 +1197,12 @@ fn validate_rule_inner(rule: &Rule, options: &ValidationOptions, result: &mut Va
                         .or(html.metadata.span),
                 );
             }
+            validate_procedural_selector(
+                &html.body.selector,
+                options,
+                html.body.span.or(html.metadata.span),
+                result,
+            );
         }
         Rule::Cosmetic(CosmeticRule::JsInjection(js)) => {
             validate_cosmetic_product(
@@ -974,10 +1317,16 @@ fn validate_cosmetic_common(
         );
     }
     for domain in &domains.children {
-        if !valid_cosmetic_domain(
-            domain.value.value.as_str(),
-            options.platform.supports_domain_regex(),
-        ) {
+        let regex = crate::validator::regex::is_committed_network_regex(&domain.value.value)
+            && validate_regex_input(
+                &domain.value.value,
+                RegexContext::CosmeticDomainItem,
+                options,
+                domain.value.span.or(domains.span).or(rule_span),
+                true,
+                result,
+            );
+        if !regex && !valid_domain(&domain.value.value) {
             push_error(
                 result,
                 ValidationErrorKind::InvalidValue,
@@ -1044,6 +1393,15 @@ fn validate_cosmetic_common(
                     ValidationErrorKind::InvalidValue,
                     "uBlock Origin matches-path modifier requires a non-empty value",
                     modifier.span.or(span),
+                );
+            } else if let Some(value) = &modifier.value {
+                validate_regex_input(
+                    &value.value,
+                    RegexContext::MatchesPath,
+                    options,
+                    value.span.or(modifier.span).or(span),
+                    true,
+                    result,
                 );
             }
         } else {
@@ -1402,6 +1760,19 @@ fn validate_modifiers(
                     "uBlock Origin matches-path modifier requires a non-empty value",
                     modifier.span.or(modifier.name.span).or(rule_span),
                 );
+            } else if let Some(value) = &modifier.value {
+                validate_regex_input(
+                    &value.value,
+                    RegexContext::MatchesPath,
+                    options,
+                    value
+                        .span
+                        .or(modifier.span)
+                        .or(modifier.name.span)
+                        .or(rule_span),
+                    true,
+                    result,
+                );
             }
             continue;
         }
@@ -1672,8 +2043,63 @@ fn validate_modifier_value(
         .or(modifier.span)
         .or(modifier.name.span)
         .or(rule_span);
+    if data.value_validator == Some(ModifierValueValidator::PipeSeparatedDomains) {
+        validate_domain_modifier_value(
+            &value.value,
+            value.span.or(modifier.span).or(rule_span),
+            options,
+            result,
+        );
+        return;
+    }
+    if let Some(context) = modifier_regex_context(&modifier.name.value) {
+        if context == RegexContext::ReplaceValue
+            && options.platform.product() == AdblockProduct::UBlockOrigin
+            && (value.value.starts_with("json:") || value.value.starts_with("jsonl:"))
+        {
+            let payload = value
+                .value
+                .strip_prefix("json:")
+                .or_else(|| value.value.strip_prefix("jsonl:"))
+                .expect("recognized JSON replacement prefix");
+            validate_jsonpath_inline_regexes(payload, options, span, result);
+            return;
+        }
+        if context == RegexContext::UrlTransformValue {
+            validate_urltransform_modifier(&value.value, options, span, result);
+            return;
+        }
+        let present = validate_regex_input(&value.value, context, options, span, true, result);
+        if !present
+            && matches!(
+                context,
+                RegexContext::ReplaceValue | RegexContext::UrlTransformValue
+            )
+        {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!(
+                    "modifier {:?} requires a slash-delimited substitution regular expression",
+                    modifier.name.value
+                ),
+                span,
+            );
+        }
+        return;
+    }
     let valid = if let Some(validator) = data.value_validator {
-        validate_known_modifier_value(validator, &value.value, options.platform)
+        match validator {
+            ModifierValueValidator::Regexp => validate_regex_input(
+                &value.value,
+                RegexContext::NetworkPattern,
+                options,
+                span,
+                true,
+                result,
+            ),
+            _ => validate_known_modifier_value(validator, &value.value),
+        }
     } else if data.value_format.is_some() {
         result.warnings.push(ValidationWarning::new(
             ValidationWarningKind::UnverifiedModifierValue,
@@ -1704,16 +2130,238 @@ fn validate_modifier_value(
     }
 }
 
-fn validate_known_modifier_value(
-    kind: ModifierValueValidator,
+fn validate_urltransform_modifier(
     value: &str,
-    platform: SpecificPlatform,
-) -> bool {
+    options: &ValidationOptions,
+    source_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let mut cursor = 0;
+    while cursor < value.len() {
+        let segment_start = cursor;
+        let segment_end = if value.as_bytes().get(cursor) == Some(&b'/') {
+            let Some(pattern_end) = urltransform_slash(value, cursor + 1, true) else {
+                let incomplete = &value[cursor..];
+                validate_urltransform_segment(incomplete, cursor, options, source_span, result);
+                return;
+            };
+            let Some(replacement_end) = urltransform_slash(value, pattern_end + 1, false) else {
+                let incomplete = &value[cursor..];
+                validate_urltransform_segment(incomplete, cursor, options, source_span, result);
+                return;
+            };
+            let mut end = replacement_end + 1;
+            while value
+                .as_bytes()
+                .get(end)
+                .is_some_and(u8::is_ascii_alphabetic)
+            {
+                end += 1;
+            }
+            end
+        } else {
+            value[cursor..]
+                .find('|')
+                .map_or(value.len(), |relative| cursor + relative)
+        };
+        let segment = &value[segment_start..segment_end];
+        if segment.is_empty() {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                "URL transform pipeline contains an empty segment",
+                urltransform_segment_span(source_span, segment_start, segment_end, value.len()),
+            );
+        } else if matches!(segment, "b64" | "pct") {
+            if options
+                .regex_behavior(RegexContext::UrlTransformValue)
+                .is_ok_and(|behavior| {
+                    behavior.behavior().stages().is_some_and(|stages| {
+                        stages.iter().any(|stage| {
+                            stage.stage()
+                                == crate::compatibility_tables::RegexStage::DeclarativeNetwork
+                        })
+                    })
+                })
+            {
+                push_regex_error(
+                    result,
+                    ValidationErrorKind::UnsupportedPlatform,
+                    format!(
+                        "URL transform operation {segment:?} is not representable in a declarative-network pipeline"
+                    ),
+                    urltransform_segment_span(source_span, segment_start, segment_end, value.len()),
+                    source_span,
+                );
+            }
+        } else if segment.starts_with('/') {
+            validate_urltransform_segment(segment, segment_start, options, source_span, result);
+        } else {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!("unknown URL transform pipeline operation {segment:?}"),
+                urltransform_segment_span(source_span, segment_start, segment_end, value.len()),
+            );
+        }
+        if segment_end == value.len() {
+            return;
+        }
+        if value.as_bytes().get(segment_end) != Some(&b'|') {
+            let bad_end = value[segment_end..]
+                .find('|')
+                .map_or(value.len(), |relative| segment_end + relative);
+            validate_urltransform_segment(
+                &value[segment_start..bad_end],
+                segment_start,
+                options,
+                source_span,
+                result,
+            );
+            cursor = bad_end + usize::from(bad_end < value.len());
+            continue;
+        }
+        cursor = segment_end + 1;
+    }
+}
+
+fn validate_urltransform_segment(
+    segment: &str,
+    offset: usize,
+    options: &ValidationOptions,
+    source_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let segment_span = source_span.and_then(|span| {
+        let start = span.start().checked_add(offset)?;
+        let end = start.checked_add(segment.len())?;
+        SourceSpan::new(start, end).ok()
+    });
+    let present = validate_regex_input(
+        segment,
+        RegexContext::UrlTransformValue,
+        options,
+        segment_span.or(source_span),
+        segment_span.is_some(),
+        result,
+    );
+    if !present {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "URL transform substitution requires a slash-delimited regular expression",
+            segment_span.or(source_span),
+        );
+    }
+}
+
+fn urltransform_segment_span(
+    source_span: Option<SourceSpan>,
+    start: usize,
+    end: usize,
+    input_len: usize,
+) -> Option<SourceSpan> {
+    source_span
+        .filter(|span| span.len() == input_len)
+        .and_then(|span| {
+            let start = span.start().checked_add(start)?;
+            let end = span.start().checked_add(end)?;
+            SourceSpan::new(start, end).ok()
+        })
+}
+
+fn urltransform_slash(input: &str, mut index: usize, honor_class: bool) -> Option<usize> {
+    let bytes = input.as_bytes();
+    let mut in_class = false;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' {
+            index += 1;
+            if index < bytes.len() {
+                index += urltransform_char_width(input, index);
+            }
+            continue;
+        }
+        match bytes[index] {
+            b'[' if honor_class && !in_class => in_class = true,
+            b']' if honor_class && in_class => in_class = false,
+            b'/' if !in_class => return Some(index),
+            _ => {}
+        }
+        index += urltransform_char_width(input, index);
+    }
+    None
+}
+
+fn urltransform_char_width(input: &str, index: usize) -> usize {
+    input[index..].chars().next().map_or(1, char::len_utf8)
+}
+
+fn modifier_regex_context(name: &str) -> Option<RegexContext> {
+    Some(match name {
+        "header" => RegexContext::HeaderValue,
+        "hls" => RegexContext::HlsValue,
+        "removeparam" => RegexContext::RemoveParamValue,
+        "replace" => RegexContext::ReplaceValue,
+        "urltransform" => RegexContext::UrlTransformValue,
+        _ => return None,
+    })
+}
+
+fn validate_domain_modifier_value(
+    value: &str,
+    source_span: Option<SourceSpan>,
+    options: &ValidationOptions,
+    result: &mut ValidationResult,
+) {
+    let mut offset = 0;
+    for raw_item in split_by_unquoted_unescaped_non_regex(value, b'|') {
+        let item_offset = offset;
+        offset += raw_item.len() + 1;
+        let (exception, item) = raw_item
+            .strip_prefix('~')
+            .map_or((false, raw_item), |item| (true, item));
+        let marker_offset = usize::from(exception);
+        let item_span = source_span
+            .filter(|span| span.len() == value.len())
+            .and_then(|span| {
+                let start = span.start().checked_add(item_offset + marker_offset)?;
+                let end = start.checked_add(item.len())?;
+                SourceSpan::new(start, end).ok()
+            })
+            .or(source_span);
+        if item.is_empty() {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                "domain modifier contains an empty item",
+                item_span,
+            );
+            continue;
+        }
+        if crate::validator::regex::is_committed_network_regex(item) {
+            validate_regex_input(
+                item,
+                RegexContext::DomainItem,
+                options,
+                item_span,
+                true,
+                result,
+            );
+        } else if !valid_modifier_domain(item, true) {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!("invalid domain modifier item {raw_item:?}"),
+                item_span,
+            );
+        }
+    }
+}
+
+fn validate_known_modifier_value(kind: ModifierValueValidator, value: &str) -> bool {
     match kind {
         ModifierValueValidator::Domain => valid_modifier_domain(strip_domain_marker(value), true),
-        ModifierValueValidator::PipeSeparatedDomains => {
-            valid_domain_list(value, true, platform.supports_domain_regex())
-        }
+        ModifierValueValidator::PipeSeparatedDomains => valid_domain_list(value, true, false),
         ModifierValueValidator::PipeSeparatedDenyallowDomains => {
             valid_domain_list(value, false, false)
         }
@@ -2000,10 +2648,6 @@ fn valid_domain_regex(value: &str) -> bool {
     value.ends_with('/') && valid_delimited_regex(value)
 }
 
-fn valid_cosmetic_domain(value: &str, allow_regex: bool) -> bool {
-    (allow_regex && valid_domain_regex(value)) || valid_domain(value)
-}
-
 fn validate_scriptlet(
     rule: &ScriptletInjectionRule,
     options: &ValidationOptions,
@@ -2280,6 +2924,16 @@ fn validate_scriptlet_parameters(
         let Some(argument) = value else {
             continue;
         };
+        if contract.role == ArgumentRole::RegularExpression {
+            validate_regex_input(
+                &argument.value,
+                RegexContext::ScriptletArgument,
+                options,
+                argument.span.or(call_span),
+                false,
+                result,
+            );
+        }
         if matches!(
             contract.role,
             ArgumentRole::JsonPath | ArgumentRole::JsonPathNeedle
@@ -2366,6 +3020,37 @@ fn validate_scriptlet_parameters(
                         analysis.span(),
                     );
                 }
+            }
+            match (contract.role, analysis.state()) {
+                (ArgumentRole::JsonPath, JsonPathAnalysisState::Supported)
+                | (ArgumentRole::JsonPath, JsonPathAnalysisState::RecognizedUnsupported) => {
+                    validate_jsonpath_inline_regexes(
+                        &argument.value,
+                        options,
+                        argument.span.or(call_span),
+                        result,
+                    );
+                }
+                (
+                    ArgumentRole::JsonPathNeedle,
+                    JsonPathAnalysisState::Supported | JsonPathAnalysisState::RecognizedUnsupported,
+                ) => {
+                    validate_jsonpath_inline_regexes(
+                        &argument.value,
+                        options,
+                        argument.span.or(call_span),
+                        result,
+                    );
+                    validate_regex_input(
+                        &argument.value,
+                        RegexContext::JsonPathNeedle,
+                        options,
+                        argument.span.or(call_span),
+                        false,
+                        result,
+                    );
+                }
+                _ => {}
             }
         }
     }

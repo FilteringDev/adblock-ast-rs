@@ -9,10 +9,11 @@ use std::fmt;
 
 use super::{
     CompatibilityRecord, CompatibilityTable, GenericPlatform, JsonPathDialect,
-    PlatformAvailability, SpecificPlatform, modifiers, redirects, reserved_platform_availability,
-    scriptlets,
+    PlatformAvailability, PlatformRegexBehavior, RegexContextBehavior, SpecificPlatform,
+    built_in_regex_behavior, modifiers, redirects, reserved_platform_availability, scriptlets,
 };
 use crate::nodes::AdblockProduct;
+use crate::regex::RegexContext;
 
 const PLATFORM_NAME_ERROR: &str = "name must start with a lowercase ASCII letter and contain only lowercase ASCII letters, digits, '_' or '-'";
 
@@ -1061,6 +1062,7 @@ pub struct PlatformDefinition {
     name: Box<str>,
     base: Platform,
     overrides: Vec<(SyntaxFeature, FeatureSupport)>,
+    regex_overrides: Vec<(RegexContext, RegexContextBehavior)>,
 }
 
 impl PlatformDefinition {
@@ -1071,6 +1073,7 @@ impl PlatformDefinition {
             name: name.into(),
             base: base.into(),
             overrides: Vec::new(),
+            regex_overrides: Vec::new(),
         }
     }
 
@@ -1110,6 +1113,42 @@ impl PlatformDefinition {
     pub fn with_support(self, feature: SyntaxFeature, support: FeatureSupport) -> Self {
         self.with_override(feature, support)
     }
+
+    /// Returns declared regex overrides in insertion order.
+    #[must_use]
+    pub fn regex_overrides(&self) -> &[(RegexContext, RegexContextBehavior)] {
+        &self.regex_overrides
+    }
+
+    /// Returns the regex override for `context`, when one is declared.
+    #[must_use]
+    pub fn get_regex_override(&self, context: RegexContext) -> Option<&RegexContextBehavior> {
+        self.regex_overrides
+            .iter()
+            .rev()
+            .find_map(|(candidate, behavior)| (*candidate == context).then_some(behavior))
+    }
+
+    /// Adds a per-context regex override and returns the definition.
+    #[must_use]
+    pub fn with_regex_override(
+        mut self,
+        context: RegexContext,
+        behavior: RegexContextBehavior,
+    ) -> Self {
+        self.regex_overrides.push((context, behavior));
+        self
+    }
+
+    /// Adds a per-context regex override in place.
+    pub fn add_regex_override(
+        &mut self,
+        context: RegexContext,
+        behavior: RegexContextBehavior,
+    ) -> &mut Self {
+        self.regex_overrides.push((context, behavior));
+        self
+    }
 }
 
 /// A custom group definition.
@@ -1121,6 +1160,7 @@ pub struct PlatformGroupDefinition {
     name: Box<str>,
     members: Vec<PlatformQuery>,
     overrides: Vec<(SyntaxFeature, FeatureSupport)>,
+    regex_overrides: Vec<(RegexContext, RegexContextBehavior)>,
 }
 
 impl PlatformGroupDefinition {
@@ -1135,6 +1175,7 @@ impl PlatformGroupDefinition {
             name: name.into(),
             members: members.into_iter().map(Into::into).collect(),
             overrides: Vec::new(),
+            regex_overrides: Vec::new(),
         }
     }
 
@@ -1185,6 +1226,42 @@ impl PlatformGroupDefinition {
     /// Adds a per-feature override in place.
     pub fn add_override(&mut self, feature: SyntaxFeature, support: FeatureSupport) -> &mut Self {
         self.overrides.push((feature, support));
+        self
+    }
+
+    /// Returns declared regex overrides in insertion order.
+    #[must_use]
+    pub fn regex_overrides(&self) -> &[(RegexContext, RegexContextBehavior)] {
+        &self.regex_overrides
+    }
+
+    /// Returns the regex override for `context`, when one is declared.
+    #[must_use]
+    pub fn get_regex_override(&self, context: RegexContext) -> Option<&RegexContextBehavior> {
+        self.regex_overrides
+            .iter()
+            .rev()
+            .find_map(|(candidate, behavior)| (*candidate == context).then_some(behavior))
+    }
+
+    /// Adds a per-context regex override and returns the definition.
+    #[must_use]
+    pub fn with_regex_override(
+        mut self,
+        context: RegexContext,
+        behavior: RegexContextBehavior,
+    ) -> Self {
+        self.regex_overrides.push((context, behavior));
+        self
+    }
+
+    /// Adds a per-context regex override in place.
+    pub fn add_regex_override(
+        &mut self,
+        context: RegexContext,
+        behavior: RegexContextBehavior,
+    ) -> &mut Self {
+        self.regex_overrides.push((context, behavior));
         self
     }
 }
@@ -1258,6 +1335,20 @@ pub enum PlatformDefinitionError {
         /// Conflicting state.
         current: FeatureSupport,
     },
+    /// Two declarations assign different behavior to the same regex context.
+    ConflictingRegexOverride {
+        /// Platform or group definition containing the conflict.
+        owner: String,
+        /// Concrete member affected by the conflict, when group expansion
+        /// detected it.
+        platform: Option<String>,
+        /// Regex-bearing context with conflicting declarations.
+        context: RegexContext,
+        /// Previously declared behavior.
+        previous: RegexContextBehavior,
+        /// Conflicting behavior.
+        current: RegexContextBehavior,
+    },
     /// A group member is declared more than once without a separate group path.
     DuplicateMember {
         /// Group name.
@@ -1329,6 +1420,21 @@ impl fmt::Display for PlatformDefinitionError {
                     "conflicting {feature} override in {owner:?}{target}: {previous:?} versus {current:?}"
                 )
             }
+            Self::ConflictingRegexOverride {
+                owner,
+                platform,
+                context,
+                previous,
+                current,
+            } => {
+                let target = platform.as_deref().map_or_else(String::new, |platform| {
+                    format!(" for platform {platform:?}")
+                });
+                write!(
+                    formatter,
+                    "conflicting {context:?} regex override in {owner:?}{target}: {previous:?} versus {current:?}"
+                )
+            }
             Self::DuplicateMember { group, member } => {
                 write!(
                     formatter,
@@ -1380,6 +1486,13 @@ pub enum PlatformQueryError {
         /// Feature with undefined support.
         feature: SyntaxFeature,
     },
+    /// Regex behavior is undefined for this platform and context.
+    UndefinedRegexBehavior {
+        /// Concrete platform whose behavior is undefined.
+        platform: Platform,
+        /// Regex-bearing context without an explicit behavior.
+        context: RegexContext,
+    },
 }
 
 impl fmt::Display for PlatformQueryError {
@@ -1401,6 +1514,12 @@ impl fmt::Display for PlatformQueryError {
                 write!(
                     formatter,
                     "support for {feature} is undefined on platform {platform}; refusing the feature"
+                )
+            }
+            Self::UndefinedRegexBehavior { platform, context } => {
+                write!(
+                    formatter,
+                    "regex behavior for {context:?} is undefined on platform {platform}; refusing the expression"
                 )
             }
         }
@@ -1479,12 +1598,14 @@ struct RegisteredPlatform {
     value: Platform,
     specific: SpecificPlatform,
     overrides: HashMap<SyntaxFeature, FeatureSupport>,
+    regex_overrides: HashMap<RegexContext, RegexContextBehavior>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct ExpandedGroupMember {
     platform: Platform,
     overrides: HashMap<SyntaxFeature, FeatureSupport>,
+    regex_overrides: HashMap<RegexContext, RegexContextBehavior>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -1496,12 +1617,14 @@ struct RegisteredGroup {
 struct RawPlatformDefinition {
     base: Platform,
     overrides: HashMap<SyntaxFeature, FeatureSupport>,
+    regex_overrides: HashMap<RegexContext, RegexContextBehavior>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct RawGroupDefinition {
     members: Vec<PlatformQuery>,
     overrides: HashMap<SyntaxFeature, FeatureSupport>,
+    regex_overrides: HashMap<RegexContext, RegexContextBehavior>,
 }
 
 /// Immutable platform and feature-support registry.
@@ -1665,6 +1788,73 @@ impl PlatformRegistry {
             .support)
     }
 
+    /// Resolves per-platform regular-expression behavior.
+    ///
+    /// Group queries produce one result per distinct concrete member. Group
+    /// overrides take precedence over registered custom-platform overrides,
+    /// and custom definitions take precedence over their inherited built-in
+    /// behavior. Availability is never overridable.
+    pub fn regex_behavior(
+        &self,
+        query: impl Into<PlatformQuery>,
+        context: RegexContext,
+    ) -> Result<Vec<PlatformRegexBehavior>, PlatformQueryError> {
+        self.query_regex_behavior(query, context)
+    }
+
+    /// Resolves per-platform regular-expression behavior for a query.
+    pub fn query_regex_behavior(
+        &self,
+        query: impl Into<PlatformQuery>,
+        context: RegexContext,
+    ) -> Result<Vec<PlatformRegexBehavior>, PlatformQueryError> {
+        let members = self.expand_query(&query.into())?;
+        let mut results = Vec::with_capacity(members.len());
+        for member in members {
+            let registered = self
+                .platforms
+                .get(member.platform.as_str())
+                .expect("expanded registry member is registered");
+            let behavior = if registered.specific.availability().is_available() {
+                member
+                    .regex_overrides
+                    .get(&context)
+                    .or_else(|| registered.regex_overrides.get(&context))
+                    .cloned()
+                    .or_else(|| {
+                        built_in_regex_behavior(registered.specific, context)
+                            .map(|result| result.behavior().clone())
+                    })
+                    .ok_or_else(|| PlatformQueryError::UndefinedRegexBehavior {
+                        platform: member.platform.clone(),
+                        context,
+                    })?
+            } else {
+                RegexContextBehavior::Unsupported
+            };
+            results.push(PlatformRegexBehavior::new(
+                member.platform,
+                context,
+                behavior,
+            ));
+        }
+        Ok(results)
+    }
+
+    /// Resolves regex behavior for one concrete platform.
+    pub fn concrete_regex_behavior(
+        &self,
+        platform: impl Into<Platform>,
+        context: RegexContext,
+    ) -> Result<PlatformRegexBehavior, PlatformQueryError> {
+        let mut results =
+            self.query_regex_behavior(PlatformQuery::Platform(platform.into()), context)?;
+        debug_assert_eq!(results.len(), 1);
+        Ok(results
+            .pop()
+            .expect("a concrete platform query has one result"))
+    }
+
     /// Returns whether one concrete platform has a presently usable feature.
     ///
     /// Deprecated support is usable. Removed, unsupported, and undefined
@@ -1758,6 +1948,7 @@ impl PlatformRegistry {
                     value: platform,
                     specific: *specific,
                     overrides: HashMap::new(),
+                    regex_overrides: HashMap::new(),
                 },
             );
         }
@@ -1776,6 +1967,7 @@ impl PlatformRegistry {
                         .map(|specific| ExpandedGroupMember {
                             platform: Platform::from(specific),
                             overrides: HashMap::new(),
+                            regex_overrides: HashMap::new(),
                         })
                         .collect(),
                 },
@@ -1787,12 +1979,15 @@ impl PlatformRegistry {
             validate_platform_name(&definition.name)?;
             claim_name(&mut claimed_names, definition.name.as_ref())?;
             let overrides = compile_overrides(definition.name.as_ref(), definition.overrides)?;
+            let regex_overrides =
+                compile_regex_overrides(definition.name.as_ref(), definition.regex_overrides)?;
             let name = definition.name.into_string();
             raw_platforms.insert(
                 name,
                 RawPlatformDefinition {
                     base: definition.base,
                     overrides,
+                    regex_overrides,
                 },
             );
         }
@@ -1807,6 +2002,8 @@ impl PlatformRegistry {
             }
             claim_name(&mut claimed_names, definition.name.as_ref())?;
             let overrides = compile_overrides(definition.name.as_ref(), definition.overrides)?;
+            let regex_overrides =
+                compile_regex_overrides(definition.name.as_ref(), definition.regex_overrides)?;
             reject_duplicate_direct_members(definition.name.as_ref(), &definition.members)?;
             let name = definition.name.into_string();
             raw_groups.insert(
@@ -1814,6 +2011,7 @@ impl PlatformRegistry {
                 RawGroupDefinition {
                     members: definition.members,
                     overrides,
+                    regex_overrides,
                 },
             );
         }
@@ -1853,6 +2051,7 @@ impl PlatformRegistry {
                         vec![ExpandedGroupMember {
                             platform: registered.value.clone(),
                             overrides: HashMap::new(),
+                            regex_overrides: HashMap::new(),
                         }]
                     })
                     .ok_or(PlatformQueryError::UnknownPlatform { name: key })
@@ -1870,6 +2069,7 @@ impl PlatformRegistry {
                     return Ok(vec![ExpandedGroupMember {
                         platform: platform.value.clone(),
                         overrides: HashMap::new(),
+                        regex_overrides: HashMap::new(),
                     }]);
                 }
                 self.groups
@@ -2091,6 +2291,27 @@ fn compile_overrides(
     Ok(compiled)
 }
 
+fn compile_regex_overrides(
+    owner: &str,
+    overrides: Vec<(RegexContext, RegexContextBehavior)>,
+) -> Result<HashMap<RegexContext, RegexContextBehavior>, PlatformDefinitionError> {
+    let mut compiled = HashMap::new();
+    for (context, behavior) in overrides {
+        if let Some(previous) = compiled.insert(context, behavior.clone())
+            && previous != behavior
+        {
+            return Err(PlatformDefinitionError::ConflictingRegexOverride {
+                owner: owner.to_owned(),
+                platform: None,
+                context,
+                previous,
+                current: behavior,
+            });
+        }
+    }
+    Ok(compiled)
+}
+
 fn reject_duplicate_direct_members(
     group: &str,
     members: &[PlatformQuery],
@@ -2154,10 +2375,15 @@ fn resolve_custom_platform(
     for (feature, support) in &definition.overrides {
         overrides.insert(feature.clone(), *support);
     }
+    let mut regex_overrides = base.regex_overrides;
+    for (context, behavior) in &definition.regex_overrides {
+        regex_overrides.insert(*context, behavior.clone());
+    }
     let registered = RegisteredPlatform {
         value: Platform::custom(name),
         specific: base.specific,
         overrides,
+        regex_overrides,
     };
     path.pop();
     resolved.insert(name.to_owned(), registered.clone());
@@ -2207,6 +2433,12 @@ fn resolve_custom_group(
                     &mut members[position].overrides,
                     &candidate.overrides,
                 )?;
+                merge_group_regex_overrides(
+                    name,
+                    &candidate.platform,
+                    &mut members[position].regex_overrides,
+                    &candidate.regex_overrides,
+                )?;
                 continue;
             }
             members.push(candidate);
@@ -2218,6 +2450,12 @@ fn resolve_custom_group(
             &member.platform,
             &mut member.overrides,
             &definition.overrides,
+        )?;
+        merge_group_regex_overrides(
+            name,
+            &member.platform,
+            &mut member.regex_overrides,
+            &definition.regex_overrides,
         )?;
     }
     path.pop();
@@ -2245,6 +2483,7 @@ fn expand_definition_member(
     let direct_platform = platforms.get(name).map(|platform| ExpandedGroupMember {
         platform: platform.value.clone(),
         overrides: HashMap::new(),
+        regex_overrides: HashMap::new(),
     });
     if forced_kind != Some(true)
         && let Some(platform) = direct_platform
@@ -2291,6 +2530,28 @@ fn merge_group_overrides(
                 feature: feature.clone(),
                 previous,
                 current: *support,
+            });
+        }
+    }
+    Ok(())
+}
+
+fn merge_group_regex_overrides(
+    owner: &str,
+    platform: &Platform,
+    target: &mut HashMap<RegexContext, RegexContextBehavior>,
+    overrides: &HashMap<RegexContext, RegexContextBehavior>,
+) -> Result<(), PlatformDefinitionError> {
+    for (context, behavior) in overrides {
+        if let Some(previous) = target.insert(*context, behavior.clone())
+            && previous != behavior.clone()
+        {
+            return Err(PlatformDefinitionError::ConflictingRegexOverride {
+                owner: owner.to_owned(),
+                platform: Some(platform.to_string()),
+                context: *context,
+                previous,
+                current: behavior.clone(),
             });
         }
     }

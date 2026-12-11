@@ -5,12 +5,33 @@ use adblock_ast::{
     ConversionOptions, FeatureSupport, FilterListGenerator, FilterListParseOptions,
     FilterListPipeline, ModifierValidationScope, ModifierValidator, NodeType, ParseErrorKind,
     ParseMode, ParseOptions, ParserCapacity, Platform, PlatformDefinition, PlatformGroup,
-    PlatformGroupDefinition, PlatformQuery, PlatformRegistry, RawRuleConverter, RuleCategory,
-    RuleConverter, RuleFamily, RuleGenerator, RuleParserPipeline, RuleValidator, SyntaxFeature,
-    SyntaxFlags, ValidationOptions, ValueKind, WalkAction, WalkOptions, find, find_all,
-    parse_app_list, parse_domain_list, parse_method_list, parse_modifier,
-    parse_stealth_option_list,
+    PlatformGroupDefinition, PlatformQuery, PlatformRegexBehavior, PlatformRegistry,
+    RawRuleConverter, RegexContext, RegexContextBehavior, RegexEngine, RegexProfile, RegexStage,
+    RegexStageProfile, RuleCategory, RuleConverter, RuleFamily, RuleGenerator, RuleParserPipeline,
+    RuleValidator, SyntaxFeature, SyntaxFlags, ValidationOptions, ValueKind, WalkAction,
+    WalkOptions, find, find_all, parse_app_list, parse_domain_list, parse_method_list,
+    parse_modifier, parse_stealth_option_list,
 };
+
+#[test]
+fn root_regex_platform_descriptors_are_constructible() {
+    let behavior = RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::RuntimeJavaScript,
+        RegexEngine::JavaScript,
+        RegexProfile::ecmascript_legacy(),
+    )]);
+    assert_eq!(
+        behavior.stages().unwrap()[0].stage(),
+        RegexStage::RuntimeJavaScript
+    );
+    let resolved = PlatformRegexBehavior::new(
+        SpecificPlatform::AdgExtChrome,
+        RegexContext::NetworkPattern,
+        behavior,
+    );
+    assert_eq!(resolved.context(), RegexContext::NetworkPattern);
+    assert_eq!(resolved.platform(), &Platform::AdgExtChrome);
+}
 
 #[test]
 fn v5_style_root_entry_points_round_trip_rules_and_lists() {

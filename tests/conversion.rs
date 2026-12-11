@@ -20,7 +20,8 @@ fn parse(input: &str) -> adblock_ast::nodes::Rule {
 fn convert(input: &str, target: SpecificPlatform) -> (RuleConversionResult, Vec<String>) {
     let rule = parse(input);
     let before = rule.clone();
-    let result = convert_rule(&rule, &ConversionOptions::new(target)).expect("conversion");
+    let result = convert_rule(&rule, &ConversionOptions::new(target))
+        .unwrap_or_else(|error| panic!("{input} -> {target:?}: {error:?}"));
     assert_eq!(rule, before, "conversion mutated its input");
     let generated = result
         .rules
@@ -169,11 +170,9 @@ fn mv3_runtime_targets_reject_regex_domain_values() {
     ] {
         let error = convert_rule(&parse(source), &ConversionOptions::new(target))
             .expect_err("MV3 regex domain");
-        assert!(
-            matches!(
-                error.kind(),
-                ConversionErrorKind::InvalidRule | ConversionErrorKind::UnsupportedSyntax
-            ),
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedRegex,
             "{source} on {target:?}: {error:?}"
         );
     }
@@ -208,6 +207,106 @@ fn same_syntax_comments_empty_and_invalid_are_exact_owned_clones() {
 }
 
 #[test]
+fn raw_conversion_fails_closed_when_regex_capability_is_visible() {
+    let raw_options = ParserOptions {
+        ignore_network: true,
+        ..ParserOptions::default()
+    };
+    let plain = parse_rule("||example.org^", &raw_options).unwrap();
+    assert!(
+        convert_rule(&plain, &ConversionOptions::default())
+            .unwrap()
+            .rules
+            == [plain.clone()]
+    );
+
+    let regex = parse_rule("/(?<=a)b/", &raw_options).unwrap();
+    let error = convert_rule(
+        &regex,
+        &ConversionOptions::new(SpecificPlatform::AdgExtChromeMv3),
+    )
+    .expect_err("raw target regex cannot be inspected");
+    assert_eq!(error.kind(), ConversionErrorKind::UnsupportedRegex);
+    let exception = parse_rule("@@/(?<=a)b/", &raw_options).unwrap();
+    assert_eq!(
+        convert_rule(
+            &exception,
+            &ConversionOptions::new(SpecificPlatform::AdgExtChromeMv3),
+        )
+        .expect_err("raw exception regex cannot bypass target validation")
+        .kind(),
+        ConversionErrorKind::UnsupportedRegex
+    );
+    for input in [r"/(?<=a)b/$script", r"@@/(?<=a)b/$script"] {
+        let rule = parse_rule(input, &raw_options).unwrap();
+        assert_eq!(
+            convert_rule(
+                &rule,
+                &ConversionOptions::new(SpecificPlatform::AdgExtChromeMv3),
+            )
+            .expect_err("raw regex modifier suffix")
+            .kind(),
+            ConversionErrorKind::UnsupportedRegex,
+            "{input}"
+        );
+    }
+
+    let header = parse_rule("ads$header=x:/abc/", &raw_options).unwrap();
+    let error = convert_rule(&header, &ConversionOptions::default())
+        .expect_err("raw header regex cannot be target-validated");
+    assert_eq!(error.kind(), ConversionErrorKind::UnsupportedRegex);
+    let json_replace = parse_rule(r"ads$replace=json:$.items./abc/", &raw_options).unwrap();
+    assert_eq!(
+        convert_rule(
+            &json_replace,
+            &ConversionOptions::new(SpecificPlatform::UboExtFirefox),
+        )
+        .expect_err("raw JSON replacement regex")
+        .kind(),
+        ConversionErrorKind::UnsupportedRegex
+    );
+
+    let cosmetic_options = ParserOptions {
+        ignore_cosmetic: true,
+        ..ParserOptions::default()
+    };
+    let cosmetic = parse_rule(r#"/domain\.example/##.ad"#, &cosmetic_options).unwrap();
+    let error = convert_rule(&cosmetic, &ConversionOptions::default())
+        .expect_err("raw cosmetic regex domain cannot be target-validated");
+    assert_eq!(error.kind(), ConversionErrorKind::UnsupportedRegex);
+    let wrapped = parse_rule(
+        r#"[$domain=/domain\.example/|plain.example]##.ad"#,
+        &cosmetic_options,
+    )
+    .unwrap();
+    assert_eq!(
+        convert_rule(&wrapped, &ConversionOptions::default())
+            .expect_err("raw wrapped regex domain cannot bypass target validation")
+            .kind(),
+        ConversionErrorKind::UnsupportedRegex
+    );
+    let matches_path =
+        parse_rule("example.org##:matches-path(/abc/) .ad", &cosmetic_options).unwrap();
+    assert_eq!(
+        convert_rule(&matches_path, &ConversionOptions::default())
+            .expect_err("raw matches-path regex")
+            .kind(),
+        ConversionErrorKind::UnsupportedRegex
+    );
+    let scriptlet = parse_rule(
+        "example.org#%#//scriptlet('prevent-fetch', '/abc/')",
+        &cosmetic_options,
+    )
+    .unwrap();
+    assert_eq!(
+        convert_rule(&scriptlet, &ConversionOptions::default())
+            .expect_err("raw scriptlet regex")
+            .kind(),
+        ConversionErrorKind::UnsupportedRegex
+    );
+}
+
+#[test]
 fn unchanged_built_in_targets_still_validate_concrete_support() {
     let rule = parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#);
     assert!(validate_rule(&rule, &target_validation(SpecificPlatform::AdgExtChrome),).is_valid());
@@ -222,8 +321,60 @@ fn unchanged_built_in_targets_still_validate_concrete_support() {
 
     let unsupported =
         convert_rule(&rule, &ConversionOptions::new(SpecificPlatform::AdgCbIos)).unwrap_err();
-    assert_eq!(unsupported.kind(), ConversionErrorKind::InvalidRule);
-    assert!(unsupported.message().contains("modifier \"domain\""));
+    assert_eq!(unsupported.kind(), ConversionErrorKind::UnsupportedRegex);
+    assert!(unsupported.message().contains("regular expression"));
+}
+
+#[test]
+fn regex_target_validation_applies_to_unchanged_and_changed_outputs() {
+    let lookbehind = parse(r"/(?<=a)b/");
+    let legacy = convert_rule(
+        &lookbehind,
+        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+    )
+    .unwrap();
+    assert!(!legacy.converted);
+    assert_eq!(legacy.rules.as_slice(), std::slice::from_ref(&lookbehind));
+
+    let mv3 = convert_rule(
+        &lookbehind,
+        &ConversionOptions::new(SpecificPlatform::AdgExtChromeMv3),
+    )
+    .expect_err("declarative RE2 rejects lookbehind");
+    assert_eq!(mv3.kind(), ConversionErrorKind::UnsupportedRegex);
+
+    let wblock = convert_rule(
+        &lookbehind,
+        &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos),
+    )
+    .expect_err("wBlock Rust stage rejects lookbehind");
+    assert_eq!(wblock.kind(), ConversionErrorKind::UnsupportedRegex);
+
+    let opaque = convert_rule(
+        &parse("/abc/"),
+        &ConversionOptions::new(SpecificPlatform::AdgOsWindows),
+    )
+    .expect_err("opaque CoreLibrary regex cannot be proven");
+    assert_eq!(opaque.kind(), ConversionErrorKind::UnsupportedRegex);
+
+    let changed = parse("example.org#%#//scriptlet('prevent-fetch', '/(?<=a)b/', 'text/plain')");
+    let converted = convert_rule(
+        &changed,
+        &ConversionOptions::new(SpecificPlatform::UboExtChromeMv3),
+    )
+    .expect("scriptlet runtime remains JavaScript rather than RE2");
+    assert!(converted.converted);
+    assert_eq!(
+        generate_rule(&converted.rules[0]).unwrap(),
+        "example.org##+js(prevent-fetch.js, /(?<=a)b/, text/plain)"
+    );
+
+    let malformed = convert_rule(
+        &parse("example.org#%#//scriptlet('prevent-fetch', '/(abc/')"),
+        &ConversionOptions::new(SpecificPlatform::UboExtChrome),
+    )
+    .expect_err("converted malformed scriptlet regex");
+    assert_eq!(malformed.kind(), ConversionErrorKind::InvalidRule);
 }
 
 #[test]

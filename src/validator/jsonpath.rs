@@ -188,6 +188,23 @@ pub fn analyze_jsonpath_with_mode(
         };
     }
     if role == ArgumentRole::JsonPathNeedle && is_response_needle(trimmed) {
+        // A leading-slash needle is subsequently classified through the
+        // platform-selected JsonPathNeedle regex profile.
+        if trimmed.strip_prefix("url:").is_some_and(|needle| {
+            needle.trim().is_empty() || needle.bytes().any(|byte| byte < 0x20)
+        }) {
+            return JsonPathAnalysis {
+                expression: expression.to_owned(),
+                span,
+                state: JsonPathAnalysisState::Malformed,
+                syntax: None,
+                operation: JsonPathOperation::None,
+                diagnostic: Some(
+                    "URL response needle is empty or contains control bytes".to_owned(),
+                ),
+                requires_assignment_permission: false,
+            };
+        }
         return JsonPathAnalysis {
             expression: expression.to_owned(),
             span,
@@ -531,6 +548,14 @@ fn analyze_simple_path(selector: &str) -> Option<Issue> {
     let mut filter_count = 0_usize;
     while index < bytes.len() {
         let byte = bytes[index];
+        if byte == b'/' && index > 0 && bytes[index - 1] == b'.' {
+            let end = consume_regex(bytes, index);
+            if end == usize::MAX {
+                return Some(Issue::malformed("unclosed JSONPath regular expression"));
+            }
+            index = end;
+            continue;
+        }
         if let Some(delimiter) = quote {
             if escaped {
                 escaped = false;
@@ -1056,6 +1081,16 @@ mod tests {
             ArgumentRole::JsonPath,
         );
         assert_eq!(malformed.state(), JsonPathAnalysisState::Malformed);
+        assert_eq!(
+            analyze_jsonpath(
+                "url:",
+                None,
+                JsonPathDialect::AdGuard,
+                ArgumentRole::JsonPathNeedle,
+            )
+            .state(),
+            JsonPathAnalysisState::Malformed
+        );
         let ordinary = analyze_jsonpath(
             "ordinary",
             None,

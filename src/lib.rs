@@ -36,7 +36,8 @@ pub use compatibility_tables::{
     FeatureCategory, FeatureSupport, FeatureSupportResult, Platform, PlatformDefinition,
     PlatformDefinitionError, PlatformExpressionError, PlatformExpressionEvaluator,
     PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition, PlatformQuery,
-    PlatformQueryError, PlatformRegistry, PlatformRegistryBuilder, RuleFamily, SelectorDialect,
+    PlatformQueryError, PlatformRegexBehavior, PlatformRegistry, PlatformRegistryBuilder,
+    RegexContextBehavior, RegexEngine, RegexStage, RegexStageProfile, RuleFamily, SelectorDialect,
     SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
 };
 pub use converter::{

@@ -52,6 +52,10 @@ fn parses_and_generates_basic_network_rules() {
             "||example.com$replace=/a$b,c/,script",
             "||example.com$replace=/a$b,c/,script",
         ),
+        (
+            r"ads$replace=json:$.items./needle/i",
+            r"ads$replace=json:$.items./needle/i",
+        ),
         ("/a$b/$script", "/a$b/$script"),
         ("ads$part$script", "ads$part$script"),
     ];

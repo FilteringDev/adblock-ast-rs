@@ -148,6 +148,12 @@ pub enum RegexCapability {
     DuplicateGroupName,
     /// Capture-oriented replacement syntax, analyzed outside the pattern.
     ReplacementCapture,
+    /// A decimal replacement capture with more than one digit.
+    ReplacementMultiDigitCapture,
+    /// A named replacement capture such as `$<name>`.
+    ReplacementNamedCapture,
+    /// A semantic replacement token such as `$&`, ``$` ``, or `$'`.
+    ReplacementSpecialCapture,
     /// An ambiguous brace form such as `{,}`.
     AmbiguousBraceQuantifier,
 }
@@ -176,6 +182,9 @@ impl RegexCapability {
             Self::UnsupportedGroupConstruct => "extension group construct",
             Self::DuplicateGroupName => "duplicate named group",
             Self::ReplacementCapture => "replacement capture syntax",
+            Self::ReplacementMultiDigitCapture => "multi-digit replacement capture",
+            Self::ReplacementNamedCapture => "named replacement capture",
+            Self::ReplacementSpecialCapture => "special replacement capture",
             Self::AmbiguousBraceQuantifier => "ambiguous brace quantifier",
         }
     }
@@ -245,7 +254,7 @@ pub enum RegexEscapePolicy {
     Unknown,
 }
 
-const ALL_CAPABILITIES: [RegexCapability; 22] = [
+const ALL_CAPABILITIES: [RegexCapability; 25] = [
     RegexCapability::Alternation,
     RegexCapability::PositiveLookahead,
     RegexCapability::NegativeLookahead,
@@ -267,6 +276,9 @@ const ALL_CAPABILITIES: [RegexCapability; 22] = [
     RegexCapability::UnsupportedGroupConstruct,
     RegexCapability::DuplicateGroupName,
     RegexCapability::ReplacementCapture,
+    RegexCapability::ReplacementMultiDigitCapture,
+    RegexCapability::ReplacementNamedCapture,
+    RegexCapability::ReplacementSpecialCapture,
     RegexCapability::AmbiguousBraceQuantifier,
 ];
 
@@ -711,6 +723,9 @@ impl RegexProfile {
             RegexCapability::CharacterClassRange,
             RegexCapability::IdentityEscape,
             RegexCapability::ReplacementCapture,
+            RegexCapability::ReplacementMultiDigitCapture,
+            RegexCapability::ReplacementNamedCapture,
+            RegexCapability::ReplacementSpecialCapture,
         ] {
             self.set_capability_support(capability, CapabilitySupport::Supported);
         }
@@ -756,6 +771,18 @@ impl RegexProfile {
         self.set_capability_support(RegexCapability::CharacterClassRange, support);
         self.set_capability_support(
             RegexCapability::ReplacementCapture,
+            CapabilitySupport::Unknown,
+        );
+        self.set_capability_support(
+            RegexCapability::ReplacementMultiDigitCapture,
+            CapabilitySupport::Unknown,
+        );
+        self.set_capability_support(
+            RegexCapability::ReplacementNamedCapture,
+            CapabilitySupport::Unknown,
+        );
+        self.set_capability_support(
+            RegexCapability::ReplacementSpecialCapture,
             CapabilitySupport::Unknown,
         );
         self.set_capability_support(

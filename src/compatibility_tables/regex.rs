@@ -1,0 +1,672 @@
+//! Explicit platform and context mapping for regular-expression pipelines.
+//!
+//! These descriptors record admitted processing stages without compiling or
+//! executing a regular expression. A pipeline is deliberately ordered: a
+//! source syntax may be valid before a later browser or native stage rejects
+//! one of its capabilities. The catalog does not infer engine behavior from a
+//! platform's legacy compatibility mask or output syntax.
+
+use super::{Platform, PlatformAvailability, SpecificPlatform};
+use crate::regex::{CapabilitySupport, RegexCapability, RegexContext, RegexProfile};
+
+/// A regex implementation or syntax family used by one processing stage.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RegexEngine {
+    /// JavaScript's ECMAScript regular-expression syntax.
+    JavaScript,
+    /// RE2-compatible syntax.
+    Re2,
+    /// Go's `regexp` syntax family.
+    Go,
+    /// The Rust `regex` syntax family.
+    Rust,
+    /// WebKit or Safari content-blocker regex handling.
+    WebKit,
+    /// AdGuard's proprietary CoreLibrary runtime.
+    CoreLibrary,
+    /// An unmodeled implementation.
+    Opaque,
+}
+
+/// One ordered place where regex syntax is parsed, lowered, or evaluated.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RegexStage {
+    /// Initial JavaScript-oriented source syntax.
+    SourceJavaScript,
+    /// Browser declarative network request lowering.
+    DeclarativeNetwork,
+    /// WebKit or Safari content-blocker lowering.
+    WebKitContentBlocker,
+    /// JavaScript extension, scriptlet, or procedural runtime.
+    RuntimeJavaScript,
+    /// Rust parser or matcher runtime.
+    RuntimeRust,
+    /// AdGuard CoreLibrary native runtime.
+    CoreLibraryRuntime,
+    /// A deliberately unverified runtime.
+    OpaqueRuntime,
+}
+
+/// The engine profile assigned to one ordered regex processing stage.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RegexStageProfile {
+    stage: RegexStage,
+    engine: RegexEngine,
+    profile: RegexProfile,
+}
+
+impl RegexStageProfile {
+    /// Creates one stage with an independently owned static profile.
+    #[must_use]
+    pub const fn new(stage: RegexStage, engine: RegexEngine, profile: RegexProfile) -> Self {
+        Self {
+            stage,
+            engine,
+            profile,
+        }
+    }
+
+    /// Returns the processing stage represented by this profile.
+    #[must_use]
+    pub const fn stage(&self) -> RegexStage {
+        self.stage
+    }
+
+    /// Returns the implementation family for this stage.
+    #[must_use]
+    pub const fn engine(&self) -> RegexEngine {
+        self.engine
+    }
+
+    /// Returns the static syntax profile used by this stage.
+    #[must_use]
+    pub const fn profile(&self) -> &RegexProfile {
+        &self.profile
+    }
+}
+
+/// The admitted processing contract for one regex-bearing context.
+#[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RegexContextBehavior {
+    /// A present literal must be accepted by every profile in order.
+    Pipeline(Vec<RegexStageProfile>),
+    /// The target does not admit regular expressions in this context.
+    Unsupported,
+}
+
+impl RegexContextBehavior {
+    /// Creates an ordered pipeline.
+    #[must_use]
+    pub fn pipeline(profiles: impl IntoIterator<Item = RegexStageProfile>) -> Self {
+        Self::Pipeline(profiles.into_iter().collect())
+    }
+
+    /// Creates a behavior that rejects a present regex.
+    #[must_use]
+    pub const fn unsupported() -> Self {
+        Self::Unsupported
+    }
+
+    /// Returns the pipeline profiles, or `None` when the context is unsupported.
+    #[must_use]
+    pub fn stages(&self) -> Option<&[RegexStageProfile]> {
+        match self {
+            Self::Pipeline(stages) => Some(stages),
+            Self::Unsupported => None,
+        }
+    }
+
+    /// Returns whether a pipeline was declared for this context.
+    #[must_use]
+    pub const fn is_supported(&self) -> bool {
+        matches!(self, Self::Pipeline(_))
+    }
+}
+
+/// One concrete target's resolved behavior for a regex-bearing context.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlatformRegexBehavior {
+    platform: Platform,
+    context: RegexContext,
+    behavior: RegexContextBehavior,
+}
+
+impl PlatformRegexBehavior {
+    /// Creates a resolved target and context behavior.
+    #[must_use]
+    pub fn new(
+        platform: impl Into<Platform>,
+        context: RegexContext,
+        behavior: RegexContextBehavior,
+    ) -> Self {
+        Self {
+            platform: platform.into(),
+            context,
+            behavior,
+        }
+    }
+
+    /// Returns the concrete target represented by this result.
+    #[must_use]
+    pub const fn platform(&self) -> &Platform {
+        &self.platform
+    }
+
+    /// Returns the concrete built-in identity for a built-in result.
+    ///
+    /// Custom query results retain their registered name and may still expose
+    /// their inherited built-in compatibility identity through the registry.
+    #[must_use]
+    pub const fn specific_platform(&self) -> Option<SpecificPlatform> {
+        self.platform.specific()
+    }
+
+    /// Returns the context represented by this result.
+    #[must_use]
+    pub const fn context(&self) -> RegexContext {
+        self.context
+    }
+
+    /// Returns the admitted or unsupported context behavior.
+    #[must_use]
+    pub const fn behavior(&self) -> &RegexContextBehavior {
+        &self.behavior
+    }
+}
+
+fn javascript_stage(stage: RegexStage) -> RegexStageProfile {
+    RegexStageProfile::new(
+        stage,
+        RegexEngine::JavaScript,
+        RegexProfile::ecmascript_legacy(),
+    )
+}
+
+fn javascript_runtime() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([javascript_stage(RegexStage::RuntimeJavaScript)])
+}
+
+fn declarative_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([
+        javascript_stage(RegexStage::SourceJavaScript),
+        RegexStageProfile::new(
+            RegexStage::DeclarativeNetwork,
+            RegexEngine::Re2,
+            RegexProfile::re2(),
+        ),
+    ])
+}
+
+fn declarative_transform(source: RegexStageProfile) -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([
+        source,
+        RegexStageProfile::new(
+            RegexStage::DeclarativeNetwork,
+            RegexEngine::Re2,
+            RegexProfile::re2()
+                .with_allowed_flags("gimuy")
+                .with_capability_support(
+                    RegexCapability::ReplacementCapture,
+                    CapabilitySupport::Supported,
+                )
+                .with_capability_support(
+                    RegexCapability::ReplacementMultiDigitCapture,
+                    CapabilitySupport::Unsupported,
+                )
+                .with_capability_support(
+                    RegexCapability::ReplacementNamedCapture,
+                    CapabilitySupport::Unsupported,
+                )
+                .with_capability_support(
+                    RegexCapability::ReplacementSpecialCapture,
+                    CapabilitySupport::Unsupported,
+                ),
+        ),
+    ])
+}
+
+fn wblock_declarative_network() -> RegexContextBehavior {
+    declarative_transform(RegexStageProfile::new(
+        RegexStage::RuntimeRust,
+        RegexEngine::Rust,
+        RegexProfile::rust().with_allowed_flags("gimuy"),
+    ))
+}
+
+fn adguard_declarative_transform() -> RegexContextBehavior {
+    declarative_transform(javascript_stage(RegexStage::SourceJavaScript))
+}
+
+fn webkit_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::WebKitContentBlocker,
+        RegexEngine::WebKit,
+        RegexProfile::webkit(),
+    )])
+}
+
+fn wblock_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([
+        RegexStageProfile::new(
+            RegexStage::RuntimeRust,
+            RegexEngine::Rust,
+            RegexProfile::rust(),
+        ),
+        RegexStageProfile::new(
+            RegexStage::WebKitContentBlocker,
+            RegexEngine::WebKit,
+            RegexProfile::webkit(),
+        ),
+    ])
+}
+
+fn wblock_remove_param() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([
+        RegexStageProfile::new(
+            RegexStage::RuntimeRust,
+            RegexEngine::Rust,
+            RegexProfile::rust(),
+        ),
+        RegexStageProfile::new(
+            RegexStage::OpaqueRuntime,
+            RegexEngine::Opaque,
+            RegexProfile::opaque(),
+        ),
+    ])
+}
+
+fn opaque_core() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::CoreLibraryRuntime,
+        RegexEngine::CoreLibrary,
+        RegexProfile::opaque(),
+    )])
+}
+
+#[derive(Copy, Clone)]
+enum PlatformRegexFamily {
+    AdgCore,
+    AdgContentBlocker,
+    AdgLegacyExtension { firefox: bool },
+    AdgMv3Extension,
+    UboLegacyExtension { firefox: bool },
+    UboMv3Extension,
+    AbpLegacyExtension,
+    AbpMv3Extension,
+    WblockContentBlocker,
+    WblockExtension,
+}
+
+impl PlatformRegexFamily {
+    const fn for_platform(platform: SpecificPlatform) -> Option<Self> {
+        use SpecificPlatform as P;
+        Some(match platform {
+            P::AdgOsWindows | P::AdgOsMac | P::AdgOsAndroid => Self::AdgCore,
+            P::AdgCbAndroid | P::AdgCbIos | P::AdgCbSafari => Self::AdgContentBlocker,
+            P::AdgExtChrome | P::AdgExtOpera | P::AdgExtEdge => {
+                Self::AdgLegacyExtension { firefox: false }
+            }
+            P::AdgExtFirefox => Self::AdgLegacyExtension { firefox: true },
+            P::AdgExtChromeMv3 | P::AdgExtOperaMv3 | P::AdgExtEdgeMv3 => Self::AdgMv3Extension,
+            P::UboExtChrome | P::UboExtOpera | P::UboExtEdge => {
+                Self::UboLegacyExtension { firefox: false }
+            }
+            P::UboExtFirefox => Self::UboLegacyExtension { firefox: true },
+            P::UboExtChromeMv3 | P::UboExtOperaMv3 | P::UboExtEdgeMv3 | P::UboExtSafariMv3 => {
+                Self::UboMv3Extension
+            }
+            P::UboExtFirefoxMv3 => Self::UboMv3Extension,
+            P::AbpExtChrome | P::AbpExtOpera | P::AbpExtEdge | P::AbpExtFirefox => {
+                Self::AbpLegacyExtension
+            }
+            P::AbpExtChromeMv3 | P::AbpExtOperaMv3 | P::AbpExtEdgeMv3 => Self::AbpMv3Extension,
+            P::WblockCbMacos | P::WblockCbIos | P::WblockCbIpados | P::WblockCbVisionos => {
+                Self::WblockContentBlocker
+            }
+            P::WblockExtSafariMacos
+            | P::WblockExtSafariIos
+            | P::WblockExtSafariIpados
+            | P::WblockExtSafariVisionos => Self::WblockExtension,
+            P::AdgExtFirefoxMv3 | P::AbpExtFirefoxMv3 => return None,
+        })
+    }
+
+    fn behavior(self, context: RegexContext) -> RegexContextBehavior {
+        use RegexContext as C;
+        match self {
+            Self::AdgCore => match context {
+                C::NetworkPattern
+                | C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => opaque_core(),
+                C::MatchesPath => RegexContextBehavior::Unsupported,
+            },
+            Self::AdgContentBlocker => match context {
+                C::NetworkPattern => webkit_network(),
+                C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::MatchesPath
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => RegexContextBehavior::Unsupported,
+            },
+            Self::AdgLegacyExtension { firefox } => match context {
+                C::NetworkPattern
+                | C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::RemoveParamValue
+                | C::UrlTransformValue
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::ReplaceValue if firefox => javascript_runtime(),
+                C::HlsValue | C::MatchesPath | C::ReplaceValue => RegexContextBehavior::Unsupported,
+            },
+            Self::AdgMv3Extension => match context {
+                C::NetworkPattern => declarative_network(),
+                C::UrlTransformValue => adguard_declarative_transform(),
+                C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::HeaderValue
+                | C::RemoveParamValue
+                | C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HlsValue
+                | C::ReplaceValue
+                | C::MatchesPath => RegexContextBehavior::Unsupported,
+            },
+            Self::UboLegacyExtension { firefox } => match context {
+                C::NetworkPattern
+                | C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::RemoveParamValue
+                | C::MatchesPath
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::ReplaceValue if firefox => javascript_runtime(),
+                C::HlsValue | C::UrlTransformValue | C::ReplaceValue => {
+                    RegexContextBehavior::Unsupported
+                }
+            },
+            Self::UboMv3Extension => match context {
+                C::NetworkPattern => declarative_network(),
+                C::MatchesPath
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::HeaderValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HlsValue
+                | C::UrlTransformValue => RegexContextBehavior::Unsupported,
+            },
+            Self::AbpLegacyExtension => match context {
+                C::NetworkPattern
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::MatchesPath => RegexContextBehavior::Unsupported,
+            },
+            Self::AbpMv3Extension => match context {
+                C::NetworkPattern => declarative_network(),
+                C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::MatchesPath => RegexContextBehavior::Unsupported,
+            },
+            Self::WblockContentBlocker => match context {
+                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => wblock_network(),
+                C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::MatchesPath
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => RegexContextBehavior::Unsupported,
+            },
+            Self::WblockExtension => match context {
+                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => wblock_network(),
+                C::RemoveParamValue => wblock_remove_param(),
+                C::UrlTransformValue => wblock_declarative_network(),
+                C::MatchesPath
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
+                | C::ProceduralSelector => javascript_runtime(),
+                C::HeaderValue | C::HlsValue | C::ReplaceValue => RegexContextBehavior::Unsupported,
+            },
+        }
+    }
+}
+
+/// Resolves the explicit built-in behavior for `platform` and `context`.
+///
+/// `None` is reserved for an impossible catalog gap. Available catalog
+/// entries always resolve. Known unavailable entries are deliberately returned
+/// as [`RegexContextBehavior::Unsupported`] rather than inheriting a base
+/// product's behavior.
+#[must_use]
+pub fn built_in_regex_behavior(
+    platform: SpecificPlatform,
+    context: RegexContext,
+) -> Option<PlatformRegexBehavior> {
+    let behavior = if platform.availability() != PlatformAvailability::Available {
+        RegexContextBehavior::Unsupported
+    } else {
+        PlatformRegexFamily::for_platform(platform)?.behavior(context)
+    };
+    Some(PlatformRegexBehavior::new(
+        Platform::from(platform),
+        context,
+        behavior,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_known_context_resolves() {
+        for platform in SpecificPlatform::KNOWN_ALL {
+            for context in RegexContext::ALL {
+                assert!(
+                    built_in_regex_behavior(*platform, *context).is_some(),
+                    "{platform:?} {context:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn unavailable_targets_are_never_reactivated() {
+        for platform in SpecificPlatform::KNOWN_ALL {
+            if platform.availability().is_available() {
+                continue;
+            }
+            for context in RegexContext::ALL {
+                assert_eq!(
+                    built_in_regex_behavior(*platform, *context)
+                        .expect("catalog entry")
+                        .behavior(),
+                    &RegexContextBehavior::Unsupported
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn descriptors_are_product_specific() {
+        let mv3 = built_in_regex_behavior(
+            SpecificPlatform::AdgExtChromeMv3,
+            RegexContext::NetworkPattern,
+        )
+        .expect("MV3 behavior");
+        let legacy =
+            built_in_regex_behavior(SpecificPlatform::AdgExtChrome, RegexContext::NetworkPattern)
+                .expect("legacy behavior");
+        assert_eq!(
+            mv3.behavior()
+                .stages()
+                .expect("MV3 pipeline")
+                .iter()
+                .map(RegexStageProfile::engine)
+                .collect::<Vec<_>>(),
+            [RegexEngine::JavaScript, RegexEngine::Re2]
+        );
+        assert_eq!(
+            legacy
+                .behavior()
+                .stages()
+                .expect("legacy pipeline")
+                .iter()
+                .map(RegexStageProfile::stage)
+                .collect::<Vec<_>>(),
+            [RegexStage::RuntimeJavaScript]
+        );
+        assert_eq!(
+            SpecificPlatform::WblockExtSafariMacos.product(),
+            crate::nodes::AdblockProduct::WBlock
+        );
+    }
+
+    #[test]
+    fn mv3_modifier_pipelines_match_each_declared_engine_boundary() {
+        for platform in [
+            SpecificPlatform::AdgExtChromeMv3,
+            SpecificPlatform::AdgExtOperaMv3,
+            SpecificPlatform::AdgExtEdgeMv3,
+        ] {
+            assert!(
+                built_in_regex_behavior(platform, RegexContext::HeaderValue)
+                    .expect("header behavior")
+                    .behavior()
+                    .stages()
+                    .is_none()
+            );
+            assert!(
+                built_in_regex_behavior(platform, RegexContext::RemoveParamValue)
+                    .expect("removeparam behavior")
+                    .behavior()
+                    .stages()
+                    .is_none()
+            );
+            let transform =
+                built_in_regex_behavior(platform, RegexContext::UrlTransformValue).expect("DNR");
+            assert_eq!(
+                transform
+                    .behavior()
+                    .stages()
+                    .expect("urltransform pipeline")
+                    .iter()
+                    .map(RegexStageProfile::engine)
+                    .collect::<Vec<_>>(),
+                [RegexEngine::JavaScript, RegexEngine::Re2]
+            );
+        }
+
+        for platform in [
+            SpecificPlatform::UboExtChromeMv3,
+            SpecificPlatform::UboExtOperaMv3,
+            SpecificPlatform::UboExtEdgeMv3,
+            SpecificPlatform::UboExtFirefoxMv3,
+            SpecificPlatform::UboExtSafariMv3,
+        ] {
+            for context in [
+                RegexContext::HeaderValue,
+                RegexContext::RemoveParamValue,
+                RegexContext::ReplaceValue,
+            ] {
+                assert!(
+                    built_in_regex_behavior(platform, context)
+                        .expect("uBOL context")
+                        .behavior()
+                        .stages()
+                        .is_none(),
+                    "{platform:?} {context:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn wblock_modifier_pipelines_keep_runtime_and_dnr_stages_distinct() {
+        let remove_param = built_in_regex_behavior(
+            SpecificPlatform::WblockExtSafariMacos,
+            RegexContext::RemoveParamValue,
+        )
+        .expect("wBlock removeparam");
+        assert_eq!(
+            remove_param
+                .behavior()
+                .stages()
+                .expect("removeparam pipeline")
+                .iter()
+                .map(RegexStageProfile::engine)
+                .collect::<Vec<_>>(),
+            [RegexEngine::Rust, RegexEngine::Opaque]
+        );
+
+        let transform = built_in_regex_behavior(
+            SpecificPlatform::WblockExtSafariMacos,
+            RegexContext::UrlTransformValue,
+        )
+        .expect("wBlock URL transform");
+        assert_eq!(
+            transform
+                .behavior()
+                .stages()
+                .expect("urltransform pipeline")
+                .iter()
+                .map(RegexStageProfile::engine)
+                .collect::<Vec<_>>(),
+            [RegexEngine::Rust, RegexEngine::Re2]
+        );
+    }
+}

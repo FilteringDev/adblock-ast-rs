@@ -470,7 +470,7 @@ fn find_modifier_separator(input: &str, start: usize, end: usize) -> Option<usiz
             }
             (State::Normal, b'$') if bytes.get(position + 1) != Some(&b'/') => {
                 separator = Some(position);
-                State::Normal
+                return separator;
             }
             (State::Normal, _) => State::Normal,
         };
