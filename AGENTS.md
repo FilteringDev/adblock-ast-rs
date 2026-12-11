@@ -26,7 +26,7 @@ behavior. Initial CI covers Linux x86_64 and AArch64.
   primitives with a narrower owner than the crate root.
 - `src/errors.rs` owns public typed errors.
 - `src/walker.rs` owns read-only AST traversal and search.
-- `src/pipeline.rs` owns feature-gated bounded asynchronous stream processing.
+- `src/pipeline/` owns feature-gated bounded asynchronous stream processing.
 - `tests/` contains integration tests against the public API.
 - `docs/architecture.md` records the porting map and dependency order.
 - `.github/workflows/` contains the required CI checks.
