@@ -57,6 +57,9 @@ jobs:
       - name: Test reference tooling
         run: python3 -m unittest discover -s tools/tests -p "test_*.py"
 
+      - name: Check maintained code line count
+        run: python3 tools/check_line_count.py
+
       - name: Check reference isolation
         run: python3 tools/reference_check.py check-repository
 

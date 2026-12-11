@@ -71,6 +71,7 @@ can be preserved.
 Run the locked gate from `CONTRIBUTING.md` after changes:
 
 ```sh
+python3 tools/check_line_count.py
 cargo fmt --all --check
 cargo build --all-targets --all-features --locked
 cargo test --all-features --locked
