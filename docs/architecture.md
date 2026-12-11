@@ -270,6 +270,12 @@ Native request and resource observations are separate from iOS Apple
 content-blocking translation. A newer adblock-rust release or a Firefox fork
 cannot substitute for this Brave consumer pin.
 
+Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
+fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed
+network request path at Rust 1.95.0 and deliberately does not load Brave
+resources. Remote Settings list delivery and full Gecko/browser execution are
+outside the headless oracle boundary.
+
 The final conformance workflow is split into a bounded pull-request smoke job
 and a scheduled/manual full job. Static checks enumerate the exact runtime,
 adapter, fixture, build, and artifact commands, so product additions cannot run

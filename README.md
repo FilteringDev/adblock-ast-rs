@@ -230,7 +230,7 @@ executing a pattern.
 Regex implementation investigations are isolated from the crate in
 `tools/regex-oracle-sources.toml`. That separate manifest pins GPL-3.0 and
 MPL-2.0 behavior references for uBO/uBOL, AdGuard, Brave's paired engine and
-resource bundle, ABP/ABP2DNR, Safari conversion, and wBlock. The admissions are
+resource bundle, Firefox's ETP fork, ABP/ABP2DNR, Safari conversion, and wBlock. The admissions are
 behavior-only: they do not admit CoreLibrary or compatibility-data copying. Set the corresponding explicitly named
 `ADBLOCK_AST_*_ROOT` variables documented in
 [CONTRIBUTING.md](CONTRIBUTING.md#external-behavior-references), then use
@@ -290,6 +290,13 @@ and scriptlets, then records iOS content-blocking conversion separately. It
 does not promote the newer upstream adblock-rust 0.13.7 checkout or a Firefox
 fork into Brave behavior when Brave Core still records 0.13.6.
 
+The Firefox corpus builds the in-tree `etp_engine` fork with Rust 1.95.0 and
+uses the same preparsed request boundary as its Content Classifier wrapper. It
+does not load Brave `adblock-resources`; an absent redirect or scriptlet
+payload is therefore an explicit consumer result, not evidence from the
+upstream crate's retained modules. No Gecko/Firefox browser installation is
+claimed by this headless adapter.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:
@@ -297,7 +304,7 @@ The optional oracle workflow has two modes:
 | Mode | Trigger | Scope |
 | --- | --- | --- |
 | Smoke | Pull request paths under `tools/` or oracle documentation/workflow files | Manifest/workflow/package hygiene, Python tests, and the original protocol fake |
-| Full | Manual or weekly schedule | All pinned source checkouts and uBO, AdGuard, Safari, Brave, ABP, and wBlock suites |
+| Full | Manual or weekly schedule | All pinned source checkouts and uBO, AdGuard, Safari, Brave, Firefox, ABP, and wBlock suites |
 
 Full failure artifacts are normalized JSONL observations only: case ID,
 adapter, stage, expected/actual observation, and status. Source checkouts,

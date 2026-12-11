@@ -217,6 +217,7 @@ license, manifest, and code-entry blobs are recorded for:
 - `ADBLOCK_AST_BRAVE_CORE_ROOT`
 - `ADBLOCK_AST_ADBLOCK_RUST_ROOT`
 - `ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT`
+- `ADBLOCK_AST_FIREFOX_ROOT`
 - `ADBLOCK_AST_WBLOCK_ROOT`
 
 Checkouts must be outside the project, clean, and at the pinned HEAD; required
@@ -368,6 +369,18 @@ python3 tools/regex_oracle.py run \
   --fixtures tools/fixtures/regex-oracles-brave.jsonl \
   --startup-timeout 300 --case-timeout 20 \
   --adapter brave=tools/regex-oracle-adapters/brave.py
+```
+
+Firefox is a separate in-tree fork oracle. The adapter builds the pinned
+`etp_engine` with Rust 1.95.0, exercises its preparsed request boundary, and
+does not load Brave resources:
+
+```sh
+ADBLOCK_AST_FIREFOX_ROOT=/path/to/firefox \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-firefox.jsonl \
+  --startup-timeout 300 --case-timeout 20 \
+  --adapter firefox=tools/regex-oracle-adapters/firefox.py
 ```
 
 ### Oracle matrix boundaries

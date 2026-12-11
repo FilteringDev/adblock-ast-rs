@@ -215,7 +215,7 @@ class OracleWorkflowCheckTests(GitFixture):
         )
     def test_oracle_workflow_matches_manifest(self) -> None:
         sources = self.check()
-        self.assertEqual(len(sources), 11)
+        self.assertEqual(len(sources), 12)
     def test_oracle_workflow_rejects_non_scheduled_or_write_events(self) -> None:
         push = self.mutate_workflow(
             "  workflow_dispatch:\n",
@@ -311,7 +311,7 @@ class OracleWorkflowCheckTests(GitFixture):
         )
         with self.assertRaisesRegex(
             reference_check.WorkflowCheckError,
-            "wBlock build contract",
+            "rust runtime",
         ):
             self.check(rust)
     def test_oracle_workflow_rejects_ref_path_or_recursive_submodule(
