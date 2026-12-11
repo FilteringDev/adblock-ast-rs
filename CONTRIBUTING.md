@@ -300,6 +300,29 @@ python3 tools/regex_oracle.py run \
   --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs
 ```
 
+The wBlock adapter builds the pinned `wbe` CLI with Rust 1.100.1 and uses the
+installed WBE CLI for parser stats, Safari lowering, runtime serialization, and
+lookup. The pinned Node.js 24.24.0 WebKit simulator consumes WBE's emitted JSON;
+it is calibration evidence, not `WKContentRuleListStore` compilation.
+`recognize` therefore records structural acceptance separately from a later
+`dnr:url-filter`, `dnr:domain`, replacement, or removeparam drop. Cosmetic
+domain regexes can instead remain in the Rust runtime and produce an
+independent lookup observation.
+
+The simulator and runtime paths do not establish macOS WebKit rule admission or
+application. A macOS `WKContentRuleListStore` job remains an optional future
+stage and must not be inferred from the Node simulator. Replace/redirect and
+procedural JavaScript outcomes likewise remain distinct from native URL
+lowering.
+
+```sh
+ADBLOCK_AST_WBLOCK_ROOT=/path/to/wBlock \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-wblock.jsonl \
+  --startup-timeout 300 --case-timeout 20 \
+  --adapter wblock=tools/regex-oracle-adapters/wblock.py
+```
+
 ## Crates.io releases
 
 Development commits always retain version `0.0.0-dev` in both `Cargo.toml` and

@@ -44,6 +44,9 @@ protected tag is pushed.
 - Add separate ABP JavaScript, MV2 matching, current MV3 conversion, and pinned
   abp2dnr native Chromium-RE2 observations without inventing an Opera engine or
   Firefox MV3 product.
+- Add wBlock WBE parser/lowering, runtime-engine, and WebKit-simulator
+  observations with exact Rust and Node runtime pins and explicit
+  WebKit-compiler availability limits.
 
 ### Changed
 
