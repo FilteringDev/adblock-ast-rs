@@ -135,7 +135,9 @@ AGTree, AdGuard documentation/scriptlets, and uBlock are behavior references,
 not vendored dependencies. Do not add reference checkouts, git submodules,
 downloaded patches, or third-party implementation copies to this repository.
 The crate's normal build and tests must work with every reference environment
-variable unset and must not perform reference downloads.
+variable unset and must not perform reference downloads. Optional Python
+oracle tooling is outside the Cargo dependency graph and is not a crate
+runtime capability.
 
 Use `tools/reference-sources.toml` for public repository URLs, exact 40-character
 commits, selected blob hashes, licenses, admitted use, and authority. GPL and
@@ -171,6 +173,53 @@ reference workflow also reports pin drift through
 pin. GPL-3.0 reference implementations may inform independently written
 behavior tests, but their code or generated catalogs must not be copied into the
 Apache-2.0 crate.
+
+Regex conformance has a separate, behavior-only source admission in
+`tools/regex-oracle-sources.toml`. Its GPL-3.0 sources admit no implementation,
+CoreLibrary, or compatibility-data copying. Exact selected license, manifest,
+and code-entry blobs are recorded for:
+
+- `ADBLOCK_AST_UBO_ROOT`
+- `ADBLOCK_AST_UBOL_ROOT`
+- `ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT`
+- `ADBLOCK_AST_URLFILTER_ROOT`
+- `ADBLOCK_AST_SAFARI_CONVERTER_ROOT`
+- `ADBLOCK_AST_ABP_EXTENSIONS_ROOT`
+- `ADBLOCK_AST_ABP2DNR_ROOT`
+- `ADBLOCK_AST_WBLOCK_ROOT`
+
+Checkouts must be outside the project, clean, and at the pinned HEAD; required
+submodule checkouts and their exact Gitlink commits are verified without
+downloading. A missing root or adapter is **unavailable** local tooling, not an
+engine outcome. An adapter response with `accepted: false` is a stage-specific
+**unsupported** observation and may carry a bounded `reason`.
+
+Use the strict local commands:
+
+```sh
+python3 tools/reference_check.py check-oracle-sources
+python3 tools/reference_check.py verify-oracle-sources
+python3 tools/reference_check.py check-oracle-workflow
+bash tools/run-with-regex-oracles.sh <optional-debug-command>
+python3 -m unittest discover -s tools/tests -p "test_*.py"
+```
+
+The stdlib-only `tools/regex_oracle.py` protocol consumes bounded UTF-8 JSONL.
+Every fixture has exactly `schema`, `id`, `case`, `adapter`, `stage`, `context`,
+`input`, `subjects`, `options`, and `expected`. Stage is `recognize`, `compile`,
+`translate`, or `match`; only `match` accepts a non-empty subject array and
+expects a Boolean `matches` array. Other stages expect `accepted` and, when
+false, `reason`. Fixture expectations are adapter-specific protocol results,
+not universal engine outcomes. Requests remove `schema`, `case`, and `expected`
+and add `v:1`; responses are one JSON line containing `v`, `id`, and
+`observation`.
+
+Run both source contracts through `check-repository` and `check-package`; they
+do not require oracle roots. The scheduled/manual-only
+`regex-oracle-conformance.yml` isolates exact GitHub and GitLab checkouts in
+runner temporary storage, materializes only manifest-declared submodules, and
+runs the protocol corpus with the focused fake rather than unavailable product
+adapters.
 
 ## Crates.io releases
 

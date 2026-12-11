@@ -1,0 +1,131 @@
+name: Regex oracle conformance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 2"
+
+permissions:
+  contents: read
+
+jobs:
+  regex-oracle-conformance:
+    name: Pinned behavior-only regex references
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Check out uBlock Origin oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gorhill/uBlock
+          ref: d68bab052e417af44d656f99a4aff862efcf91b2
+          path: reference-stage/ubo
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out uBlock Origin Lite oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: uBlockOrigin/uBOL-home
+          ref: 73d8368655c77de68384ab5752d415a367aff560
+          path: reference-stage/ubol
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out tsurlfilter oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/tsurlfilter
+          ref: 71917841e1477d4209b9cd6e4241287afd4b40b8
+          path: reference-stage/tsurlfilter
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out urlfilter oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/urlfilter
+          ref: 358b7cfe46894b5d3a9ed6bd9273f8029bc159ac
+          path: reference-stage/urlfilter
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out SafariConverterLib oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/SafariConverterLib
+          ref: 44a3ba4a78f8fa6876e307b8aef3e2ae481f71b8
+          path: reference-stage/safari-converter
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out wBlock oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 0xCUB3/wBlock
+          ref: 7fc549bf2bc6349b73f0ab643f4d5ab77a23540e
+          path: reference-stage/wblock
+          persist-credentials: false
+          submodules: false
+
+      - name: Materialize GitLab oracles
+        shell: bash
+        run: |
+          git clone --no-checkout --filter=blob:none "https://gitlab.com/eyeo/browser-extensions-and-premium/extensions/extensions" "reference-stage/abp-extensions"
+          git -C "reference-stage/abp-extensions" checkout --detach f3e345c07fb3d6a4b75c85e926158865a15fbde1
+          git clone --no-checkout --filter=blob:none "https://gitlab.com/eyeo/adblockplus/abc/abp2dnr" "reference-stage/abp2dnr"
+          git -C "reference-stage/abp2dnr" checkout --detach fc7f9306c505f9147e355d3d997642e74967c8c1
+
+      - name: Isolate oracle checkouts
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/adblock-ast-regex-oracles"
+          mkdir -p "$destination"
+          for source in ubo ubol tsurlfilter urlfilter safari-converter abp-extensions abp2dnr wblock; do
+            mv "reference-stage/$source" "$destination/$source"
+          done
+          rmdir reference-stage
+          {
+            echo "ADBLOCK_AST_UBO_ROOT=$destination/ubo"
+            echo "ADBLOCK_AST_UBOL_ROOT=$destination/ubol"
+            echo "ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT=$destination/tsurlfilter"
+            echo "ADBLOCK_AST_URLFILTER_ROOT=$destination/urlfilter"
+            echo "ADBLOCK_AST_SAFARI_CONVERTER_ROOT=$destination/safari-converter"
+            echo "ADBLOCK_AST_ABP_EXTENSIONS_ROOT=$destination/abp-extensions"
+            echo "ADBLOCK_AST_ABP2DNR_ROOT=$destination/abp2dnr"
+            echo "ADBLOCK_AST_WBLOCK_ROOT=$destination/wblock"
+          } >> "$GITHUB_ENV"
+
+      - name: Materialize exact submodules
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/adblock-ast-regex-oracles"
+          git -C "$destination/ubol" submodule update --init -- "uBlock"
+          git -C "$destination/abp2dnr" submodule update --init -- "re2"
+          git -C "$destination/abp2dnr" submodule update --init -- "abseil-cpp"
+
+      - name: Check oracle source contract
+        working-directory: project
+        run: python3 tools/reference_check.py check-oracle-sources
+
+      - name: Verify oracle pins and submodules
+        working-directory: project
+        run: python3 tools/reference_check.py verify-oracle-sources
+
+      - name: Check oracle workflow pins
+        working-directory: project
+        run: python3 tools/reference_check.py check-oracle-workflow
+
+      - name: Test Python tooling
+        working-directory: project
+        run: python3 -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Run protocol corpus with focused fake
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles.jsonl --adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py

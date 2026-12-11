@@ -18,11 +18,40 @@ from typing import Iterable, Mapping, Sequence
 
 DEFAULT_MANIFEST = Path("tools/reference-sources.toml")
 DEFAULT_WORKFLOW = Path(".github/workflows/reference-conformance.yml")
+DEFAULT_ORACLE_MANIFEST = Path("tools/regex-oracle-sources.toml")
+DEFAULT_ORACLE_WORKFLOW = Path(".github/workflows/regex-oracle-conformance.yml")
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
 KEY_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*\Z")
 ENVIRONMENT_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 REFERENCE_ENVIRONMENT_PATTERN = re.compile(r"ADBLOCK_AST_[A-Z0-9_]+_ROOT\Z")
+REPOSITORY_PATTERN = re.compile(
+    r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\Z"
+)
+ORACLE_BLOB_KINDS = frozenset({"license", "manifest", "code-entry"})
+ORACLE_LICENSES = frozenset({"GPL-3.0", "GPL-3.0-or-later"})
+ORACLE_ADAPTER_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
+ORACLE_SOURCE_FIELDS = frozenset(
+    {
+        "key",
+        "provider",
+        "repository",
+        "checkout",
+        "environment",
+        "adapter",
+        "commit",
+        "snapshot",
+        "license",
+        "admitted_use",
+        "authority",
+        "blobs",
+        "submodules",
+    }
+)
+ORACLE_SUBMODULE_FIELDS = frozenset(
+    {"path", "provider", "repository", "checkout", "commit"}
+)
+ORACLE_BLOB_FIELDS = frozenset({"kind", "path", "sha"})
 KNOWN_REFERENCE_NAMES = frozenset(
     {
         "agtree",
@@ -47,6 +76,7 @@ FORBIDDEN_PACKAGE_PARTS = KNOWN_REFERENCE_NAMES | {
     "tools",
     ".github",
     ".gitmodules",
+    "regex-oracle-sources.toml",
 }
 VIRTUAL_GENERATED_PACKAGE_FILES = frozenset({"Cargo.toml.orig"})
 
@@ -61,6 +91,10 @@ class ManifestError(ReferenceCheckError):
 
 class ReferenceVerificationError(ReferenceCheckError):
     """A configured reference checkout could not be verified."""
+
+
+class OracleVerificationError(ReferenceCheckError):
+    """A configured regex oracle checkout could not be verified."""
 
 
 class RepositoryHygieneError(ReferenceCheckError):
@@ -103,6 +137,51 @@ class SourceSpec:
     authority: str
     history: bool
     blobs: tuple[BlobSpec, ...]
+
+
+@dataclass(frozen=True)
+class OracleBlobSpec:
+    """A selected behavior-only blob from a regex oracle source."""
+
+    kind: str
+    path: str
+    sha: str
+
+
+@dataclass(frozen=True)
+class OracleSubmoduleSpec:
+    """A required Git submodule at an exact regex oracle revision."""
+
+    path: str
+    provider: str
+    repository: str
+    checkout: str
+    commit: str
+
+    @property
+    def key(self) -> str:
+        """Return the sanitized submodule path for diagnostic messages."""
+
+        return self.path
+
+
+@dataclass(frozen=True)
+class OracleSourceSpec:
+    """A validated behavior-only regex oracle source."""
+
+    key: str
+    provider: str
+    repository: str
+    checkout: str
+    environment: str
+    adapter: str
+    commit: str
+    snapshot: str
+    license: str
+    admitted_use: str
+    authority: str
+    blobs: tuple[OracleBlobSpec, ...]
+    submodules: tuple[OracleSubmoduleSpec, ...]
 
 
 @dataclass(frozen=True)
@@ -262,6 +341,275 @@ def load_manifest(path: Path) -> list[SourceSpec]:
     return sources
 
 
+def _require_exact_fields(
+    table: Mapping[str, object],
+    required: frozenset[str],
+    context: str,
+    *,
+    optional: frozenset[str] = frozenset(),
+) -> None:
+    fields = set(table)
+    missing = sorted(required - fields)
+    if missing:
+        raise ManifestError(f"{context}: missing required field {missing[0]!r}")
+    unknown = sorted(fields - required - optional)
+    if unknown:
+        raise ManifestError(f"{context}: unknown field {unknown[0]!r}")
+
+
+def _oracle_checkout(
+    value: Mapping[str, object],
+    context: str,
+) -> tuple[str, str, str]:
+    provider = _require_string(value, "provider", context)
+    if provider not in {"github", "gitlab"}:
+        raise ManifestError(f"{context}: provider must be 'github' or 'gitlab'")
+    repository = _require_string(value, "repository", context)
+    if not REPOSITORY_PATTERN.fullmatch(repository):
+        raise ManifestError(f"{context}: invalid repository")
+    separator_count = repository.count("/")
+    if provider == "github" and separator_count != 1:
+        raise ManifestError(
+            f"{context}: GitHub repository must contain exactly owner and name"
+        )
+    if provider == "gitlab" and separator_count < 1:
+        raise ManifestError(f"{context}: invalid GitLab repository")
+    checkout = _require_string(value, "checkout", context)
+    expected = f"https://{provider}.com/{repository}"
+    if checkout not in {expected, f"{expected}.git"}:
+        raise ManifestError(
+            f"{context}: checkout must be the exact public URL for the provider "
+            "and repository"
+        )
+    _reject_oracle_terms(repository, f"{context}, repository")
+    _reject_oracle_terms(checkout, f"{context}, checkout")
+    return provider, repository, checkout
+
+
+def _reject_oracle_terms(value: str, context: str) -> None:
+    lowered = value.casefold()
+    if any(
+        term in lowered
+        for term in ("corelib", "compatibility-data", "compatibility_data")
+    ):
+        raise ManifestError(
+            f"{context}: CoreLib and compatibility-data admissions are forbidden"
+        )
+
+
+def _oracle_commit(value: Mapping[str, object], context: str) -> str:
+    commit = _require_string(value, "commit", context)
+    if not SHA_PATTERN.fullmatch(commit):
+        raise ManifestError(f"{context}: commit must be a 40-character lowercase SHA")
+    return commit
+
+
+def _oracle_safe_path(value: str, context: str) -> str:
+    if (
+        "\\" in value
+        or any(ord(character) < 0x20 or ord(character) == 0x7F for character in value)
+        or PurePosixPath(value).as_posix() != value
+    ):
+        raise ManifestError(
+            f"{context}: path must be a safe repository-relative path"
+        )
+    try:
+        parts = _safe_relative_parts(value)
+    except ValueError as error:
+        raise ManifestError(
+            f"{context}: path must be a safe repository-relative path"
+        ) from error
+    if any(part in {"", ".", ".."} for part in parts):
+        raise ManifestError(
+            f"{context}: path must be a safe repository-relative path"
+        )
+    _reject_oracle_terms(value, context)
+    return value
+
+
+def _parse_oracle_blob(value: object, context: str) -> OracleBlobSpec:
+    if not isinstance(value, dict):
+        raise ManifestError(f"{context}: entry must be an inline table")
+    _require_exact_fields(value, ORACLE_BLOB_FIELDS, context)
+    kind = _require_string(value, "kind", context)
+    if kind not in ORACLE_BLOB_KINDS:
+        raise ManifestError(
+            f"{context}: kind must be 'license', 'manifest', or 'code-entry'"
+        )
+    path = _oracle_safe_path(_require_string(value, "path", context), context)
+    sha = _require_string(value, "sha", context)
+    if not SHA_PATTERN.fullmatch(sha):
+        raise ManifestError(f"{context}: sha must be a 40-character lowercase SHA")
+    return OracleBlobSpec(kind=kind, path=path, sha=sha)
+
+
+def _parse_oracle_submodule(
+    value: object,
+    source_key: str,
+    index: int,
+) -> OracleSubmoduleSpec:
+    context = f"source {source_key!r}, submodule {index}"
+    if not isinstance(value, dict):
+        raise ManifestError(f"{context}: entry must be an inline table")
+    _require_exact_fields(value, ORACLE_SUBMODULE_FIELDS, context)
+    path = _oracle_safe_path(_require_string(value, "path", context), context)
+    provider, repository, checkout = _oracle_checkout(value, context)
+    commit = _oracle_commit(value, context)
+    return OracleSubmoduleSpec(
+        path=path,
+        provider=provider,
+        repository=repository,
+        checkout=checkout,
+        commit=commit,
+    )
+
+
+def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
+    context = _source_context(index, value.get("key") if isinstance(value, dict) else None)
+    if not isinstance(value, dict):
+        raise ManifestError(f"source {index}: entry must be a table")
+    _require_exact_fields(
+        value,
+        ORACLE_SOURCE_FIELDS - {"submodules"},
+        context,
+        optional=frozenset({"submodules"}),
+    )
+
+    key = _require_string(value, "key", context)
+    if not KEY_PATTERN.fullmatch(key):
+        raise ManifestError(f"{context}: invalid key")
+    environment = _require_string(value, "environment", context)
+    if (
+        not ENVIRONMENT_PATTERN.fullmatch(environment)
+        or not REFERENCE_ENVIRONMENT_PATTERN.fullmatch(environment)
+    ):
+        raise ManifestError(
+            f"{context}: environment must match ADBLOCK_AST_[A-Z0-9_]+_ROOT"
+        )
+    adapter = _require_string(value, "adapter", context)
+    if not ORACLE_ADAPTER_PATTERN.fullmatch(adapter):
+        raise ManifestError(f"{context}: invalid adapter")
+    provider, repository, checkout = _oracle_checkout(value, context)
+    for field, field_value in (
+        ("key", key),
+        ("environment", environment),
+        ("adapter", adapter),
+        ("provider URL", f"{provider}:{repository}:{checkout}"),
+    ):
+        _reject_oracle_terms(field_value, f"{context}, {field}")
+    commit = _oracle_commit(value, context)
+    snapshot = _require_string(value, "snapshot", context)
+    if not ISO_DATE_PATTERN.fullmatch(snapshot):
+        raise ManifestError(f"{context}: snapshot must be an ISO date (YYYY-MM-DD)")
+    try:
+        date.fromisoformat(snapshot)
+    except ValueError as error:
+        raise ManifestError(
+            f"{context}: snapshot must be an ISO date (YYYY-MM-DD)"
+        ) from error
+    license_name = _require_string(value, "license", context)
+    if license_name not in ORACLE_LICENSES:
+        raise ManifestError(
+            f"{context}: regex oracle sources must declare a supported GPL-3.0 license"
+        )
+    admitted_use = _require_string(value, "admitted_use", context)
+    if admitted_use != "behavior-only":
+        raise ManifestError(
+            f"{context}: GPL-3.0 oracle admission must be behavior-only"
+        )
+    authority = _require_string(value, "authority", context)
+    _reject_oracle_terms(authority, f"{context}, authority")
+
+    blobs_value = value.get("blobs")
+    if not isinstance(blobs_value, list) or not blobs_value:
+        raise ManifestError(f"{context}: required field 'blobs' is a non-empty array")
+    blobs = tuple(
+        _parse_oracle_blob(blob, f"{context}, blob {blob_index}")
+        for blob_index, blob in enumerate(blobs_value, start=1)
+    )
+    blob_paths = [blob.path for blob in blobs]
+    if len(set(blob_paths)) != len(blob_paths):
+        raise ManifestError(f"{context}: duplicate blob path")
+    kinds = {blob.kind for blob in blobs}
+    if kinds != ORACLE_BLOB_KINDS:
+        raise ManifestError(
+            f"{context}: blobs must include license, manifest, and code-entry kinds"
+        )
+
+    submodules_value = value.get("submodules", [])
+    if not isinstance(submodules_value, list):
+        raise ManifestError(f"{context}: submodules must be an array")
+    submodules = tuple(
+        _parse_oracle_submodule(submodule, key, submodule_index)
+        for submodule_index, submodule in enumerate(submodules_value, start=1)
+    )
+    submodule_paths = [submodule.path for submodule in submodules]
+    if len(set(submodule_paths)) != len(submodule_paths):
+        raise ManifestError(f"{context}: duplicate submodule path")
+
+    return OracleSourceSpec(
+        key=key,
+        provider=provider,
+        repository=repository,
+        checkout=checkout,
+        environment=environment,
+        adapter=adapter,
+        commit=commit,
+        snapshot=snapshot,
+        license=license_name,
+        admitted_use=admitted_use,
+        authority=authority,
+        blobs=blobs,
+        submodules=submodules,
+    )
+
+
+def load_oracle_manifest(path: Path) -> list[OracleSourceSpec]:
+    """Read and strictly validate the behavior-only regex oracle manifest."""
+
+    try:
+        with path.open("rb") as manifest_file:
+            manifest = tomllib.load(manifest_file)
+    except FileNotFoundError as error:
+        raise ManifestError("regex oracle manifest does not exist") from error
+    except (OSError, ValueError, tomllib.TOMLDecodeError) as error:
+        raise ManifestError("regex oracle manifest could not be read") from error
+
+    _require_exact_fields(
+        manifest,
+        frozenset({"schema_version", "source"}),
+        "oracle manifest",
+    )
+    if type(manifest["schema_version"]) is not int or manifest["schema_version"] != 1:
+        raise ManifestError("oracle manifest schema_version must be 1")
+    sources_value = manifest["source"]
+    if not isinstance(sources_value, list) or not sources_value:
+        raise ManifestError("oracle manifest must contain at least one [[source]] table")
+
+    sources = [
+        _parse_oracle_source(value, index)
+        for index, value in enumerate(sources_value, start=1)
+    ]
+    for field, label in (
+        ("key", "keys"),
+        ("environment", "environments"),
+        ("repository", "repositories"),
+        ("adapter", "adapters"),
+    ):
+        values = [getattr(source, field) for source in sources]
+        if len(set(values)) != len(values):
+            raise ManifestError(f"oracle manifest source {label} must be unique")
+
+    submodule_paths = [
+        (source.key, submodule.path)
+        for source in sources
+        for submodule in source.submodules
+    ]
+    if len(set(submodule_paths)) != len(submodule_paths):
+        raise ManifestError("oracle manifest submodule paths must be unique per source")
+    return sources
+
+
 def _run(
     command: Sequence[str],
     *,
@@ -415,6 +763,277 @@ def verify_references(
     return sources
 
 
+def _oracle_git(
+    root: Path,
+    arguments: Sequence[str],
+    source: OracleSourceSpec | OracleSubmoduleSpec,
+) -> str:
+    result = _run(
+        ["git", "-C", os.fspath(root), *arguments],
+        error_type=OracleVerificationError,
+        failure=f"source {source.key} at {source.commit}: git could not be run",
+    )
+    if result.returncode != 0:
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: git rejected the checkout"
+        )
+    return result.stdout.strip()
+
+
+def _oracle_resolved_directory(
+    value: str,
+    source: OracleSourceSpec,
+    project_root: Path,
+) -> Path:
+    try:
+        oracle_root = Path(value).resolve()
+        resolved_project_root = project_root.resolve()
+    except (OSError, RuntimeError, ValueError) as error:
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: "
+            "checkout path could not be resolved"
+        ) from error
+    if (
+        oracle_root == resolved_project_root
+        or resolved_project_root in oracle_root.parents
+        or oracle_root in resolved_project_root.parents
+    ):
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: checkout is inside the project"
+        )
+    if not oracle_root.exists():
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: checkout does not exist"
+        )
+    if not oracle_root.is_dir():
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: checkout is not a directory"
+        )
+    return oracle_root
+
+
+def _verify_oracle_blobs(
+    root: Path,
+    source: OracleSourceSpec,
+) -> None:
+    for blob_index, blob in enumerate(source.blobs, start=1):
+        actual_sha = _oracle_git(
+            root,
+            ["rev-parse", "--verify", f"{source.commit}:{blob.path}"],
+            source,
+        )
+        object_type = _oracle_git(
+            root,
+            ["cat-file", "-t", actual_sha],
+            source,
+        )
+        if object_type != "blob":
+            raise OracleVerificationError(
+                f"source {source.key} at {source.commit}: "
+                f"blob {blob_index} is not a blob"
+            )
+        if actual_sha != blob.sha:
+            raise OracleVerificationError(
+                f"source {source.key} at {source.commit}: "
+                f"blob {blob_index} SHA does not match"
+            )
+
+
+def _verify_oracle_submodule(
+    root: Path,
+    source: OracleSourceSpec,
+    submodule: OracleSubmoduleSpec,
+) -> None:
+    tree_entry = _oracle_git(
+        root,
+        ["ls-tree", source.commit, "--", submodule.path],
+        source,
+    )
+    tree_fields = tree_entry.split(maxsplit=3)
+    if len(tree_fields) != 4 or tree_fields[1] != "commit":
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: gitlink is not a commit"
+        )
+    gitlink = tree_fields[2]
+    if gitlink != submodule.commit:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: gitlink does not match"
+        )
+    configured_paths = _oracle_git(
+        root,
+        [
+            "config",
+            "-f",
+            ".gitmodules",
+            "--get-regexp",
+            r"^submodule\..*\.path$",
+        ],
+        source,
+    ).splitlines()
+    configured_sections = [
+        line.split(maxsplit=1)[0].removesuffix(".path")
+        for line in configured_paths
+        if len(line.split(maxsplit=1)) == 2
+        and line.split(maxsplit=1)[1] == submodule.path
+    ]
+    if len(configured_sections) != 1:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule path is not declared exactly once"
+        )
+    checkout = _oracle_git(
+        root,
+        [
+            "config",
+            "-f",
+            ".gitmodules",
+            "--get",
+            f"{configured_sections[0]}.url",
+        ],
+        source,
+    )
+    if checkout != submodule.checkout:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule checkout URL does not match"
+        )
+
+    try:
+        parts = _safe_relative_parts(submodule.path)
+        submodule_root = root.joinpath(*parts).resolve()
+    except (OSError, RuntimeError, ValueError) as error:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule path could not be resolved"
+        ) from error
+    if submodule_root == root or root not in submodule_root.parents:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule escapes the oracle checkout"
+        )
+    if not submodule_root.exists() or not submodule_root.is_dir():
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule checkout is unavailable"
+        )
+    if (
+        _oracle_git(
+            submodule_root,
+            ["rev-parse", "--is-inside-work-tree"],
+            submodule,
+        )
+        != "true"
+    ):
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule is not a Git worktree"
+        )
+    head = _oracle_git(submodule_root, ["rev-parse", "HEAD"], submodule)
+    if head != submodule.commit:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule HEAD does not match"
+        )
+    status = _oracle_git(
+        submodule_root,
+        ["status", "--porcelain=v1", "--untracked-files=all"],
+        submodule,
+    )
+    if status:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule has a dirty worktree"
+        )
+    try:
+        superproject = Path(
+            _oracle_git(
+                submodule_root,
+                ["rev-parse", "--show-superproject-working-tree"],
+                submodule,
+            )
+        ).resolve()
+    except (OSError, RuntimeError, ValueError) as error:
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "submodule relationship could not be resolved"
+        ) from error
+    if superproject != root.resolve():
+        raise OracleVerificationError(
+            f"source {submodule.key} at {submodule.commit}: "
+            "checkout is not attached to the oracle source"
+        )
+
+
+def verify_oracle_source(
+    source: OracleSourceSpec,
+    *,
+    project_root: Path,
+    environment: Mapping[str, str] | None = None,
+) -> None:
+    """Verify one clean oracle checkout, its blobs, and required submodules."""
+
+    env = os.environ if environment is None else environment
+    root_value = env.get(source.environment)
+    if not root_value:
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: "
+            f"required environment variable {source.environment} is not set"
+        )
+    root = _oracle_resolved_directory(root_value, source, project_root)
+    if (
+        _oracle_git(
+            root,
+            ["rev-parse", "--is-inside-work-tree"],
+            source,
+        )
+        != "true"
+    ):
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: "
+            "checkout is not a Git worktree"
+        )
+    status = _oracle_git(
+        root,
+        [
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ],
+        source,
+    )
+    if status:
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: checkout has a dirty worktree"
+        )
+    head = _oracle_git(root, ["rev-parse", "HEAD"], source)
+    if head != source.commit:
+        raise OracleVerificationError(
+            f"source {source.key} at {source.commit}: checkout HEAD does not match"
+        )
+    _verify_oracle_blobs(root, source)
+    for submodule in source.submodules:
+        _verify_oracle_submodule(root, source, submodule)
+
+
+def verify_oracle_references(
+    manifest_path: Path,
+    *,
+    project_root: Path,
+    environment: Mapping[str, str] | None = None,
+) -> list[OracleSourceSpec]:
+    """Verify all behavior-only regex oracle checkouts from a manifest."""
+
+    sources = load_oracle_manifest(manifest_path)
+    for source in sources:
+        verify_oracle_source(
+            source,
+            project_root=project_root,
+            environment=environment,
+        )
+    return sources
+
+
 def _tracked_paths(project_root: Path) -> list[str]:
     result = _run(
         ["git", "-C", os.fspath(project_root), "ls-files", "-z"],
@@ -470,8 +1089,19 @@ def _path_blob_sha(path: Path) -> str:
     return git_blob_sha(path.read_bytes())
 
 
-def _manifest_blob_shas(sources: Iterable[SourceSpec]) -> frozenset[str]:
+def _manifest_blob_shas(
+    sources: Iterable[SourceSpec | OracleSourceSpec],
+) -> frozenset[str]:
     return frozenset(blob.sha for source in sources for blob in source.blobs)
+
+
+def _hygiene_sources(
+    project_root: Path,
+) -> list[SourceSpec | OracleSourceSpec]:
+    return [
+        *load_manifest(project_root / DEFAULT_MANIFEST),
+        *load_oracle_manifest(project_root / DEFAULT_ORACLE_MANIFEST),
+    ]
 
 
 def _reject_symlink_escape(path: Path, project_root: Path, relative: str) -> None:
@@ -499,7 +1129,7 @@ def check_repository(project_root: Path) -> None:
     if not resolved_project_root.is_dir():
         raise RepositoryHygieneError("project root is not a directory")
 
-    sources = load_manifest(resolved_project_root / DEFAULT_MANIFEST)
+    sources = _hygiene_sources(resolved_project_root)
     reference_blob_shas = _manifest_blob_shas(sources)
     for tracked_path in _tracked_paths(resolved_project_root):
         try:
@@ -808,6 +1438,287 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
     return sources
 
 
+def _read_workflow(path: Path, failure: str) -> str:
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        raise WorkflowCheckError(failure) from error
+    except (OSError, UnicodeError) as error:
+        raise WorkflowCheckError(failure) from error
+
+
+def _yaml_section_fields(workflow: str, section: str) -> set[str]:
+    lines = workflow.splitlines()
+    fields: set[str] = set()
+    for index, line in enumerate(lines):
+        if line.rstrip() != f"{section}:":
+            continue
+        section_end = len(lines)
+        for later_index in range(index + 1, len(lines)):
+            candidate = lines[later_index]
+            stripped = candidate.lstrip()
+            if stripped and not stripped.startswith("#") and candidate == stripped:
+                section_end = later_index
+                break
+        for candidate in lines[index + 1 : section_end]:
+            match = re.fullmatch(r"  (?P<name>[A-Za-z0-9_-]+)\s*:\s*(?P<value>.*)", candidate)
+            if match is not None:
+                fields.add(match.group("name"))
+        return fields
+    return fields
+
+
+def _check_oracle_workflow_events(workflow: str) -> None:
+    events = _yaml_section_fields(workflow, "on")
+    if events != {"workflow_dispatch", "schedule"}:
+        raise WorkflowCheckError(
+            "oracle workflow must be scheduled/manual only"
+        )
+    if not re.search(r"^\s{4}-\s+cron:\s+\S+", workflow, re.MULTILINE):
+        raise WorkflowCheckError("oracle workflow schedule is missing a cron trigger")
+
+
+def _check_oracle_workflow_permissions(workflow: str) -> None:
+    lines = workflow.splitlines()
+    if "permissions:" not in lines:
+        raise WorkflowCheckError("oracle workflow permissions are missing")
+    if _yaml_section_fields(workflow, "permissions") != {"contents"}:
+        raise WorkflowCheckError(
+            "oracle workflow must declare only read-only contents permission"
+        )
+    if not any(line == "  contents: read" for line in lines):
+        raise WorkflowCheckError("oracle workflow must use read-only contents permission")
+    for line in lines:
+        permission = re.fullmatch(
+            r"\s{2}(?:contents|actions|checks|issues|id-token|packages|"
+            r"pull-requests|statuses):\s*(?P<value>.+)",
+            line,
+        )
+        if permission is not None and permission.group("value") != "read":
+            raise WorkflowCheckError("oracle workflow grants a non-read permission")
+
+
+def _check_oracle_staging(
+    workflow: str,
+    sources: Sequence[OracleSourceSpec],
+) -> None:
+    lines = workflow.splitlines()
+    destination = '$RUNNER_TEMP/adblock-ast-regex-oracles'
+    if not any(
+        line.strip() == f'destination="{destination}"'
+        for line in lines
+    ):
+        raise WorkflowCheckError(
+            "oracle workflow is missing the RUNNER_TEMP staging destination"
+        )
+
+    loops = list(
+        match.group("keys").split()
+        for match in (
+            _SOURCE_LOOP_PATTERN.fullmatch(line)
+            for line in lines
+        )
+        if match is not None
+    )
+    if len(loops) != 1:
+        raise WorkflowCheckError(
+            "oracle workflow must contain exactly one source staging loop"
+        )
+    expected_keys = {source.key for source in sources}
+    if set(loops[0]) != expected_keys or len(loops[0]) != len(expected_keys):
+        raise WorkflowCheckError(
+            "oracle workflow staging loop does not contain exactly the top-level sources"
+        )
+    move_line = 'mv "reference-stage/$source" "$destination/$source"'
+    if not any(line.strip() == move_line for line in lines):
+        raise WorkflowCheckError(
+            "oracle workflow does not move reference-stage entries into RUNNER_TEMP"
+        )
+    if not any(line.strip() == 'rmdir reference-stage' for line in lines):
+        raise WorkflowCheckError(
+            "oracle workflow does not remove the staging directory"
+        )
+    if "$GITHUB_ENV" not in workflow:
+        raise WorkflowCheckError(
+            "oracle workflow does not export source environments"
+        )
+    for source in sources:
+        expected = (
+            f'echo "{source.environment}=$destination/{source.key}"'
+        )
+        if not any(line.strip() == expected for line in lines):
+            raise WorkflowCheckError(
+                f"oracle workflow does not export environment {source.environment}"
+            )
+
+    for source in sources:
+        for submodule in source.submodules:
+            expected = (
+                f'git -C "$destination/{source.key}" '
+                f'submodule update --init -- "{submodule.path}"'
+            )
+            if not any(line.strip() == expected for line in lines):
+                raise WorkflowCheckError(
+                    f"oracle workflow does not materialize submodule "
+                    f"{source.key}/{submodule.path}"
+                )
+
+
+def check_oracle_workflow(
+    manifest_path: Path,
+    workflow_path: Path,
+) -> list[OracleSourceSpec]:
+    """Statically verify the scheduled regex oracle source workflow."""
+
+    sources = load_oracle_manifest(manifest_path)
+    workflow = _read_workflow(
+        workflow_path,
+        "regex oracle workflow does not exist",
+    )
+    _check_oracle_workflow_events(workflow)
+    _check_oracle_workflow_permissions(workflow)
+
+    checkout_steps = _checkout_steps(workflow)
+    if not checkout_steps:
+        raise WorkflowCheckError(
+            "oracle workflow contains no actions/checkout steps"
+        )
+    use_lines = [
+        _yaml_scalar(match.group("value"))
+        for line in workflow.splitlines()
+        if (match := re.fullmatch(r"\s+uses:\s*(?P<value>.+)", line)) is not None
+    ]
+    if len(use_lines) != len(checkout_steps):
+        raise WorkflowCheckError(
+            "oracle workflow uses an action other than actions/checkout"
+        )
+
+    github_sources = {
+        source.repository: source
+        for source in sources
+        if source.provider == "github"
+    }
+    gitlab_sources = [
+        source for source in sources if source.provider == "gitlab"
+    ]
+    project_steps: list[dict[str, str]] = []
+    source_steps: dict[str, dict[str, str]] = {}
+    for step_number, fields in enumerate(checkout_steps, start=1):
+        checkout_match = _CHECKOUT_PATTERN.fullmatch(fields.get("uses", ""))
+        if checkout_match is None:
+            raise WorkflowCheckError(
+                f"oracle workflow checkout {step_number}: action is not pinned "
+                "to a 40-character lowercase SHA"
+            )
+        if fields.get("persist-credentials") != "false":
+            raise WorkflowCheckError(
+                f"oracle workflow checkout {step_number}: "
+                "persist-credentials must be false"
+            )
+        repository = fields.get("repository")
+        if repository is None:
+            project_steps.append(fields)
+            continue
+        source = github_sources.get(repository)
+        if source is None:
+            if any(item.repository == repository for item in gitlab_sources):
+                raise WorkflowCheckError(
+                    f"GitLab source {repository!r} must be materialized "
+                    "without actions/checkout"
+                )
+            raise WorkflowCheckError(
+                f"oracle workflow checkout repository {repository!r} "
+                "is not a GitHub source in the manifest"
+            )
+        if repository in source_steps:
+            raise WorkflowCheckError(
+                f"oracle workflow checkout for {repository!r} is duplicated"
+            )
+        if fields.get("ref") != source.commit:
+            raise WorkflowCheckError(
+                f"oracle workflow checkout for {repository!r}: "
+                "ref does not match the manifest"
+            )
+        if fields.get("path") != f"reference-stage/{source.key}":
+            raise WorkflowCheckError(
+                f"oracle workflow checkout for {repository!r}: "
+                "path does not match the manifest key"
+            )
+        if fields.get("submodules") != "false":
+            raise WorkflowCheckError(
+                f"oracle workflow checkout for {repository!r}: "
+                "submodules must be materialized separately"
+            )
+        source_steps[repository] = fields
+
+    if len(project_steps) != 1 or project_steps[0].get("path") != "project":
+        raise WorkflowCheckError(
+            "oracle workflow must contain one project checkout at path 'project'"
+        )
+    missing_checkout = github_sources.keys() - source_steps.keys()
+    if missing_checkout:
+        raise WorkflowCheckError(
+            f"oracle workflow checkout for {min(missing_checkout)!r} is missing"
+        )
+
+    stripped_lines = {line.strip() for line in workflow.splitlines()}
+    for source in gitlab_sources:
+        clone = (
+            f'git clone --no-checkout --filter=blob:none '
+            f'"{source.checkout}" "reference-stage/{source.key}"'
+        )
+        checkout = (
+            f'git -C "reference-stage/{source.key}" '
+            f'checkout --detach {source.commit}'
+        )
+        if clone not in stripped_lines:
+            raise WorkflowCheckError(
+                f"oracle workflow is missing exact GitLab materialization "
+                f"for {source.repository!r}"
+            )
+        if checkout not in stripped_lines:
+            raise WorkflowCheckError(
+                f"oracle workflow GitLab ref for {source.repository!r} "
+                "does not match the manifest"
+            )
+
+    _check_oracle_staging(workflow, sources)
+
+    required_commands = {
+        "python3 tools/reference_check.py check-oracle-sources",
+        "python3 tools/reference_check.py verify-oracle-sources",
+        "python3 tools/reference_check.py check-oracle-workflow",
+        'python3 -m unittest discover -s tools/tests -p "test_*.py"',
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles.jsonl "
+            "--adapter "
+            "fixture-self=tools/tests/fakes/regex_oracle_adapter.py"
+        ),
+    }
+    command_lines = {
+        line.removeprefix("run: ").strip()
+        for line in stripped_lines
+    }
+    if any(command not in command_lines for command in required_commands):
+        raise WorkflowCheckError(
+            "oracle workflow is missing required source, protocol, or fake checks"
+        )
+    adapter_lines = [
+        line
+        for line in workflow.splitlines()
+        if "tools/regex_oracle.py" in line and "--adapter" in line
+    ]
+    if len(adapter_lines) != 1 or any(
+        any(f"--adapter {source.adapter}=" in line for source in sources)
+        for line in adapter_lines
+    ):
+        raise WorkflowCheckError(
+            "oracle workflow may run only the fixture-self fake adapter"
+        )
+    return sources
+
+
 def pin_freshness(manifest_path: Path) -> list[PinFreshnessResult]:
     """Read each public source's default HEAD and compare it with the pin."""
 
@@ -879,7 +1790,7 @@ def check_package_list(output: str) -> None:
 def check_package_provenance(
     output: str,
     project_root: Path,
-    sources: Sequence[SourceSpec],
+    sources: Sequence[SourceSpec | OracleSourceSpec],
 ) -> None:
     """Reject package-listed files whose exact Git blobs came from references."""
 
@@ -924,9 +1835,11 @@ def check_package(project_root: Path) -> None:
         raise PackageContentError("cargo package listing failed")
     check_package_list(result.stdout)
     try:
-        sources = load_manifest(project_root.resolve() / DEFAULT_MANIFEST)
-    except OSError as error:
-        raise PackageContentError("reference manifest could not be read") from error
+        sources = _hygiene_sources(project_root.resolve())
+    except (ManifestError, OSError) as error:
+        raise PackageContentError(
+            "reference manifests could not be read"
+        ) from error
     check_package_provenance(result.stdout, project_root.resolve(), sources)
 
 
@@ -979,6 +1892,42 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help=f"manifest path (default: {DEFAULT_MANIFEST.as_posix()})",
     )
+    oracle_manifest_parser = subparsers.add_parser(
+        "check-oracle-sources",
+        help="validate the regex oracle source manifest",
+    )
+    oracle_manifest_parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help=f"manifest path (default: {DEFAULT_ORACLE_MANIFEST.as_posix()})",
+    )
+    oracle_verify_parser = subparsers.add_parser(
+        "verify-oracle-sources",
+        help="verify all configured regex oracle checkouts",
+    )
+    oracle_verify_parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help=f"manifest path (default: {DEFAULT_ORACLE_MANIFEST.as_posix()})",
+    )
+    oracle_workflow_parser = subparsers.add_parser(
+        "check-oracle-workflow",
+        help="verify the scheduled regex oracle workflow",
+    )
+    oracle_workflow_parser.add_argument(
+        "--manifest",
+        type=Path,
+        default=None,
+        help=f"manifest path (default: {DEFAULT_ORACLE_MANIFEST.as_posix()})",
+    )
+    oracle_workflow_parser.add_argument(
+        "--workflow",
+        type=Path,
+        default=None,
+        help=f"workflow path (default: {DEFAULT_ORACLE_WORKFLOW.as_posix()})",
+    )
     return parser
 
 
@@ -1022,6 +1971,31 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"{result.key} {result.pinned} {result.current}")
             if any(result.pinned != result.current for result in results):
                 return 1
+        elif arguments.command == "check-oracle-sources":
+            manifest_path = arguments.manifest
+            if manifest_path is None:
+                manifest_path = project_root / DEFAULT_ORACLE_MANIFEST
+            sources = load_oracle_manifest(manifest_path)
+            print(f"regex oracle sources: verified ({len(sources)} sources)")
+        elif arguments.command == "verify-oracle-sources":
+            manifest_path = arguments.manifest
+            if manifest_path is None:
+                manifest_path = project_root / DEFAULT_ORACLE_MANIFEST
+            sources = verify_oracle_references(
+                manifest_path,
+                project_root=project_root,
+            )
+            for source in sources:
+                print(f"oracle source {source.key} at {source.commit}: verified")
+        elif arguments.command == "check-oracle-workflow":
+            manifest_path = arguments.manifest
+            if manifest_path is None:
+                manifest_path = project_root / DEFAULT_ORACLE_MANIFEST
+            workflow_path = arguments.workflow
+            if workflow_path is None:
+                workflow_path = project_root / DEFAULT_ORACLE_WORKFLOW
+            sources = check_oracle_workflow(manifest_path, workflow_path)
+            print(f"oracle workflow references: verified ({len(sources)} sources)")
         else:
             raise AssertionError("argparse accepted an unknown command")
     except ReferenceCheckError as error:

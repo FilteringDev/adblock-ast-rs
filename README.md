@@ -225,6 +225,42 @@ separate source JavaScript, browser RE2, WebKit, Rust, JavaScript runtime, or
 CoreLibrary stages. The static descriptors are not engines or substitutes for
 executing a pattern.
 
+## Optional regex oracle protocol
+
+Regex implementation investigations are isolated from the crate in
+`tools/regex-oracle-sources.toml`. That separate manifest pins GPL-3.0
+behavior references for uBO/uBOL, AdGuard, ABP/ABP2DNR, Safari conversion, and
+wBlock. The admissions are behavior-only: they do not admit CoreLibrary or
+compatibility-data copying. Set the corresponding explicitly named
+`ADBLOCK_AST_*_ROOT` variables documented in
+[CONTRIBUTING.md](CONTRIBUTING.md#external-behavior-references), then use
+`bash tools/run-with-regex-oracles.sh` to verify exact clean checkouts before a local
+debug command. Verification never downloads; normal Cargo builds and tests need
+neither roots nor a network connection.
+
+`tools/regex_oracle.py` is a stdlib-only JSONL driver. Each fixture contains:
+
+- `schema`, a unique `[a-z0-9._-]+` `id`, a human `case`, and `adapter`;
+- `stage` (`recognize`, `compile`, `translate`, or `match`), `context`, and
+  regex-bearing `input`;
+- `subjects` and `options`, plus the adapter-specific expected `observation`.
+
+Only `match` permits a non-empty `subjects` array and expects Boolean
+`matches`. Other stages expect `{"accepted":true}` or
+`{"accepted":false,"reason":"..."}`. A missing root or adapter executable is an
+**unavailable** test, while an accepted/rejected protocol response is an
+engine observation; `accepted: false` means that stage is **unsupported** for
+that adapter and case. These observations are never presented as universal
+engine results. The checked-in fixture corpus exercises protocol behavior with
+`fixture-self`, not a product implementation.
+
+```sh
+python3 tools/reference_check.py check-oracle-sources
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles.jsonl \
+  --adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py
+```
+
 ## Conversion
 
 ```rust
@@ -484,6 +520,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
 | `src/walker.rs` | Implemented read-only AST walk and search API. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |
 | `tests/` | Public API and behavior regression tests. |
+| `tools/` | Stdlib-only reference isolation and regex oracle protocol tooling; excluded from Cargo packages. |
 | `docs/architecture.md` | The TypeScript-to-Rust responsibility map and implementation order. |
 | `.github/workflows/` | Required repository and moving-toolchain checks. |
 

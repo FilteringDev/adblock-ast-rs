@@ -63,6 +63,12 @@ jobs:
       - name: Check reference workflow pins
         run: python3 tools/reference_check.py check-workflow
 
+      - name: Check regex oracle source contract
+        run: python3 tools/reference_check.py check-oracle-sources
+
+      - name: Check regex oracle workflow
+        run: python3 tools/reference_check.py check-oracle-workflow
+
       - name: Check package contents
         run: python3 tools/reference_check.py check-package
 
