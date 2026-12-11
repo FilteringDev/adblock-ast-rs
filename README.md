@@ -24,7 +24,7 @@ mutating the AST. Crate-level regex descriptors define explicit static
 profiles, while the validator-owned analyzer classifies context-specific
 slash literals without compiling or executing them. Synchronous conversion
 now transforms owned AST values for concrete AdGuard, uBlock Origin, Adblock
-Plus, or wBlock targets. The default
+Plus, Brave, or wBlock targets. The default
 `tokio-pipeline` feature adds bounded asynchronous filter-list streaming.
 General structured selector conversion is still intentionally limited. The
 project is not currently published to crates.io. Development checkouts retain
@@ -96,8 +96,8 @@ table base. The public 18-bit `PlatformMask` remains an exact bridge for the
 original AGTree platform data and is not expanded for runtime-only targets.
 
 The first-class catalog includes available AdGuard, uBlock Origin Lite/Origin,
-and Adblock Plus Manifest V3 targets plus wBlock content-blocker and Safari
-extension targets. `SpecificPlatform::KNOWN_ALL` additionally contains the
+Adblock Plus Manifest V3, wBlock content-blocker/Safari, and Brave
+desktop/mobile targets. `SpecificPlatform::KNOWN_ALL` additionally contains the
 known but unavailable `adg_ext_firefox_mv3` and `abp_ext_firefox_mv3` identities.
 `AllAvailableBuiltins` and `AllKnownBuiltins` expose the two catalog scopes.
 Available concrete names are `adg_ext_chrome_mv3`, `adg_ext_opera_mv3`,
@@ -107,12 +107,14 @@ Available concrete names are `adg_ext_chrome_mv3`, `adg_ext_opera_mv3`,
 `wblock_cb_macos`, `wblock_cb_ios`, `wblock_cb_ipados`,
 `wblock_cb_visionos`, `wblock_ext_safari_macos`,
 `wblock_ext_safari_ios`, `wblock_ext_safari_ipados`, and
-`wblock_ext_safari_visionos`.
+`wblock_ext_safari_visionos`, `brave_os_linux`, `brave_os_windows`,
+`brave_os_macos`, `brave_os_android`, and `brave_os_ios`.
 
 Public catalog groups are `adg_ext_chromium_mv3`, `adg_ext_mv3`,
 `ubo_ext_chromium_mv3`, `ubo_ext_mv3`, `abp_ext_chromium_mv3`,
 `abp_ext_mv3`, `abp_ext_current`, `wblock_cb_any`,
-`wblock_ext_safari_any`, `wblock_any`, `mv3_any`,
+`wblock_ext_safari_any`, `wblock_any`, `brave_desktop_any`,
+`brave_mobile_any`, `brave_any`, `mv3_any`,
 `all_available_builtins`, and `all_known_builtins`. They never include an
 unavailable member unless the group is specifically the all-known catalog.
 
@@ -120,6 +122,13 @@ wBlock has the distinct `AdblockProduct::WBlock` identity while accepting
 Common, AdGuard, uBlock Origin, and Adblock Plus source syntax and producing
 uBlock Origin output syntax. A legacy base is only a generated compatibility
 lookup bridge; it does not make two platform identities the same engine.
+Brave has the distinct `AdblockProduct::Brave` identity, accepts Common,
+uBlock Origin, and Adblock Plus syntax, and produces uBlock Origin output.
+Its Linux/Windows/macOS/Android targets use the pinned paired engine/resource
+runtime; iOS additionally has an independently observed content-blocking
+translation boundary. Brave-only resource names that are not admitted static
+compatibility data remain fail-closed/unknown instead of being silently
+inherited from uBO.
 
 ```rust
 use std::sync::Arc;

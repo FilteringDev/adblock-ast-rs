@@ -248,6 +248,14 @@ fn webkit_network() -> RegexContextBehavior {
     )])
 }
 
+fn brave_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::RuntimeRust,
+        RegexEngine::Rust,
+        RegexProfile::rust(),
+    )])
+}
+
 fn wblock_network() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([
         RegexStageProfile::new(
@@ -298,6 +306,8 @@ enum PlatformRegexFamily {
     AbpMv3Extension,
     WblockContentBlocker,
     WblockExtension,
+    BraveNative,
+    BraveIos,
 }
 
 impl PlatformRegexFamily {
@@ -330,6 +340,10 @@ impl PlatformRegexFamily {
             | P::WblockExtSafariIos
             | P::WblockExtSafariIpados
             | P::WblockExtSafariVisionos => Self::WblockExtension,
+            P::BraveOsLinux | P::BraveOsWindows | P::BraveOsMacos | P::BraveOsAndroid => {
+                Self::BraveNative
+            }
+            P::BraveOsIos => Self::BraveIos,
             P::AdgExtFirefoxMv3 | P::AbpExtFirefoxMv3 => return None,
         })
     }
@@ -481,6 +495,21 @@ impl PlatformRegexFamily {
                 | C::ProceduralSelector => javascript_runtime(),
                 C::HeaderValue | C::HlsValue | C::ReplaceValue => RegexContextBehavior::Unsupported,
             },
+            Self::BraveNative | Self::BraveIos => match context {
+                C::NetworkPattern => brave_network(),
+                C::MatchesPath => brave_network(),
+                C::ScriptletArgument => javascript_runtime(),
+                C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ProceduralSelector => RegexContextBehavior::Unsupported,
+            },
         }
     }
 }
@@ -574,6 +603,57 @@ mod tests {
             SpecificPlatform::WblockExtSafariMacos.product(),
             crate::nodes::AdblockProduct::WBlock
         );
+    }
+
+    #[test]
+    fn brave_uses_paired_runtime_boundaries() {
+        for platform in [
+            SpecificPlatform::BraveOsLinux,
+            SpecificPlatform::BraveOsWindows,
+            SpecificPlatform::BraveOsMacos,
+            SpecificPlatform::BraveOsAndroid,
+            SpecificPlatform::BraveOsIos,
+        ] {
+            for context in [RegexContext::NetworkPattern, RegexContext::MatchesPath] {
+                let behavior =
+                    built_in_regex_behavior(platform, context).expect("Brave regex behavior");
+                assert_eq!(
+                    behavior
+                        .behavior()
+                        .stages()
+                        .expect("Brave runtime pipeline")
+                        .iter()
+                        .map(RegexStageProfile::engine)
+                        .collect::<Vec<_>>(),
+                    [RegexEngine::Rust]
+                );
+            }
+            let scriptlet = built_in_regex_behavior(platform, RegexContext::ScriptletArgument)
+                .expect("Brave scriptlet behavior");
+            assert_eq!(
+                scriptlet
+                    .behavior()
+                    .stages()
+                    .expect("Brave scriptlet pipeline")
+                    .iter()
+                    .map(RegexStageProfile::engine)
+                    .collect::<Vec<_>>(),
+                [RegexEngine::JavaScript]
+            );
+            for context in [
+                RegexContext::DomainItem,
+                RegexContext::RemoveParamValue,
+                RegexContext::ReplaceValue,
+            ] {
+                assert!(
+                    built_in_regex_behavior(platform, context)
+                        .expect("Brave unsupported context")
+                        .behavior()
+                        .stages()
+                        .is_none()
+                );
+            }
+        }
     }
 
     #[test]

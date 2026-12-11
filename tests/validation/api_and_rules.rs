@@ -73,6 +73,37 @@ fn validates_runtime_catalog_syntax_availability_and_domain_capabilities() {
 }
 
 #[test]
+fn brave_targets_validate_native_syntax_and_rust_regex_boundaries() {
+    for platform in [
+        SpecificPlatform::BraveOsLinux,
+        SpecificPlatform::BraveOsWindows,
+        SpecificPlatform::BraveOsMacos,
+        SpecificPlatform::BraveOsAndroid,
+        SpecificPlatform::BraveOsIos,
+    ] {
+        for input in [
+            "||example.org^$domain=example.org",
+            "example.org##+js(set-constant.js, ads, true)",
+            "example.org#$#override-property-read ads true",
+        ] {
+            let result = validate_rule(&parse(input), &options(platform));
+            assert!(
+                result.is_valid(),
+                "{platform:?} {input}: {:?}",
+                result.errors
+            );
+        }
+
+        let regex_domain =
+            parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#);
+        assert!(!validate_rule(&regex_domain, &options(platform)).is_valid());
+
+        let lookahead = parse("/a(?=b)/");
+        assert!(!validate_rule(&lookahead, &options(platform)).is_valid());
+    }
+}
+
+#[test]
 fn dispatches_all_rule_categories_and_preserves_inputs() {
     let parser_options = ParserOptions {
         parse_host_rules: true,

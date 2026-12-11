@@ -76,6 +76,16 @@ fn runtime_targets_convert_by_descriptor_output_syntax() {
             "example.org#$#override-property-read ads true",
             "example.org##+js(set-constant.js, ads, true)",
         ),
+        (
+            SpecificPlatform::BraveOsWindows,
+            "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
+            "example.org##+js(set-constant.js, ads, [])",
+        ),
+        (
+            SpecificPlatform::BraveOsIos,
+            "example.org#$#override-property-read ads true",
+            "example.org##+js(set-constant.js, ads, true)",
+        ),
     ] {
         let (result, generated) = convert(source, target);
         assert_eq!(generated, [expected], "{source} -> {target:?}");
