@@ -14,7 +14,7 @@ installFailureBoundary('abp-extensions');
 
 const extensionsRoot = requireRoot('ADBLOCK_AST_ABP_EXTENSIONS_ROOT');
 const nativeRoot = requireRoot('ADBLOCK_AST_ABP2DNR_ROOT');
-requireHead(extensionsRoot, 'f3e345c07fb3d6a4b75c85e926158865a15fbde1');
+requireHead(extensionsRoot, 'afe25905e6d38622e86eb649f464b54593ccc9de');
 requireHead(nativeRoot, 'fc7f9306c505f9147e355d3d997642e74967c8c1');
 
 const packageRequire = createRequire(

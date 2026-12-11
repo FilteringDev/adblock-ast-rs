@@ -13,7 +13,7 @@ import {
 installFailureBoundary('ubo');
 
 const root = requireRoot('ADBLOCK_AST_UBO_ROOT');
-requireHead(root, 'd68bab052e417af44d656f99a4aff862efcf91b2');
+requireHead(root, '81f8231aa46a9147121b190c364fb644831f1c19');
 
 const load = path => import(pathToFileURL(resolve(root, path)).href);
 const sfp = await load('src/js/static-filtering-parser.js');

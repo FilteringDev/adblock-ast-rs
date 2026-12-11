@@ -48,7 +48,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: gorhill/uBlock
-          ref: d68bab052e417af44d656f99a4aff862efcf91b2
+          ref: 81f8231aa46a9147121b190c364fb644831f1c19
           path: reference-stage/ublock
           persist-credentials: false
           fetch-depth: 0

@@ -49,6 +49,8 @@ protected tag is pushed.
   WebKit-compiler availability limits.
 - Integrate pull-request oracle smoke checks, full source-backed suites,
   normalized failure artifacts, and an explicit cross-engine behavior matrix.
+- Refresh the pinned uBlock/uBOL, tsurlfilter, Eyeo, and wBlock behavior
+  references and keep shared uBlock source-contract workflows synchronized.
 
 ### Changed
 

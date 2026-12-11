@@ -73,7 +73,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: gorhill/uBlock
-          ref: d68bab052e417af44d656f99a4aff862efcf91b2
+          ref: 81f8231aa46a9147121b190c364fb644831f1c19
           path: reference-stage/ubo
           persist-credentials: false
           submodules: false
@@ -82,7 +82,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: uBlockOrigin/uBOL-home
-          ref: 73d8368655c77de68384ab5752d415a367aff560
+          ref: 7c0382c42a09636051e67ddabfd5bee616a29296
           path: reference-stage/ubol
           persist-credentials: false
           submodules: false
@@ -91,7 +91,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: AdguardTeam/tsurlfilter
-          ref: 71917841e1477d4209b9cd6e4241287afd4b40b8
+          ref: 134eedbb862557f34bdf1055ad8fd1d2a5262a41
           path: reference-stage/tsurlfilter
           persist-credentials: false
           submodules: false
@@ -118,7 +118,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 0xCUB3/wBlock
-          ref: 7fc549bf2bc6349b73f0ab643f4d5ab77a23540e
+          ref: 04aa9ceac013a6a7e1b9c481c4f19b59e3f48520
           path: reference-stage/wblock
           persist-credentials: false
           submodules: false
@@ -127,7 +127,7 @@ jobs:
         shell: bash
         run: |
           git clone --no-checkout --filter=blob:none "https://gitlab.com/eyeo/browser-extensions-and-premium/extensions/extensions" "reference-stage/abp-extensions"
-          git -C "reference-stage/abp-extensions" checkout --detach f3e345c07fb3d6a4b75c85e926158865a15fbde1
+          git -C "reference-stage/abp-extensions" checkout --detach afe25905e6d38622e86eb649f464b54593ccc9de
           git clone --no-checkout --filter=blob:none "https://gitlab.com/eyeo/adblockplus/abc/abp2dnr" "reference-stage/abp2dnr"
           git -C "reference-stage/abp2dnr" checkout --detach fc7f9306c505f9147e355d3d997642e74967c8c1
 
