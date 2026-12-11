@@ -1254,6 +1254,7 @@ class OracleWorkflowCheckTests(GitFixture):
     def test_oracle_workflow_rejects_runtime_or_action_drift(self) -> None:
         for before, after, runtime in (
             ("node-version: 26.14.0", "node-version: 26.0.0", "node"),
+            ("node-version: 24.24.0", "node-version: 24.0.0", "node"),
             ("go-version: 1.26.5", "go-version: 1.25.0", "go"),
             ("swift-version: 6.4.3", "swift-version: 6.3.0", "swift"),
         ):

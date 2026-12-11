@@ -28,6 +28,7 @@ CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles.jsonl"
 UBO_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-ubo.jsonl"
 ADGUARD_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-adguard.jsonl"
 SAFARI_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-safari.jsonl"
+ABP_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-abp.jsonl"
 UBO_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubo.mjs"
 )
@@ -42,6 +43,12 @@ URLFILTER_ADAPTER = (
 )
 SAFARI_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "safari_converter.py"
+)
+ABP_EXTENSIONS_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "abp_extensions.mjs"
+)
+ABP2DNR_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "abp2dnr.mjs"
 )
 
 
@@ -236,6 +243,43 @@ class RegexOracleTest(unittest.TestCase):
             set(adapters),
             {"tsurlfilter", "urlfilter", "safari-converter"},
         )
+
+    def test_abp_corpus_separates_javascript_from_native_re2(self) -> None:
+        fixtures = regex_oracle.load_fixtures(ABP_CORPUS)
+
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {"abp-extensions", "abp2dnr"},
+        )
+        self.assertEqual(
+            {
+                fixture.stage
+                for fixture in fixtures
+                if fixture.adapter == "abp-extensions"
+            },
+            {"recognize", "compile", "translate", "match"},
+        )
+        self.assertEqual(
+            {
+                fixture.stage
+                for fixture in fixtures
+                if fixture.adapter == "abp2dnr"
+            },
+            {"compile"},
+        )
+
+        with mock.patch.object(
+            regex_oracle.shutil,
+            "which",
+            return_value="/toolchain/node",
+        ):
+            adapters = regex_oracle.parse_adapters(
+                [
+                    f"abp-extensions={ABP_EXTENSIONS_ADAPTER}",
+                    f"abp2dnr={ABP2DNR_ADAPTER}",
+                ]
+            )
+        self.assertEqual(set(adapters), {"abp-extensions", "abp2dnr"})
 
     def test_request_removes_fixture_only_fields_and_adds_protocol_version(
         self,

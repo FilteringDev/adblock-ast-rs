@@ -244,6 +244,13 @@ macOS-only `FilterEngine` or WebKit behavior as headless evidence. Runtime
 versions are part of the source manifest and static workflow contract. These
 entries do not make CoreLib behavior observable.
 
+ABP adds another two-stage boundary. The current monorepo owns JavaScript
+parsing and MV2 matching, while the MV3 converter receives the exact
+`abp2dnr` native RE2 result before producing DNR JSON. The native binding is a
+headless Chromium-RE2 mirror, not an installed browser rule; Chrome and Edge
+share it, and Opera is recorded as the same Chromium distribution rather than a
+third engine. The nonexistent Firefox MV3 product remains unavailable.
+
 The stdlib-only oracle boundary is a bounded JSONL line protocol. A fixture
 supplies `schema`, `id`, `case`, `adapter`, `stage`, `context`, `input`,
 `subjects`, `options`, and `expected`; requests add `v` and remove only fixture

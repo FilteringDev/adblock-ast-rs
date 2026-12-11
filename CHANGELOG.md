@@ -41,6 +41,9 @@ protected tag is pushed.
 - Add distinct AdGuard tsurlfilter JavaScript, re2-wasm DNR, Go urlfilter, and
   Safari 26 conversion observations with exact Node, Go, and Swift runtime
   pins and no CoreLib equivalence claims.
+- Add separate ABP JavaScript, MV2 matching, current MV3 conversion, and pinned
+  abp2dnr native Chromium-RE2 observations without inventing an Opera engine or
+  Firefox MV3 product.
 
 ### Changed
 
