@@ -30,6 +30,7 @@ ADGUARD_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-adguard.jsonl"
 SAFARI_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-safari.jsonl"
 ABP_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-abp.jsonl"
 WBLOCK_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-wblock.jsonl"
+BRAVE_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-brave.jsonl"
 UBO_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubo.mjs"
 )
@@ -53,6 +54,9 @@ ABP2DNR_ADAPTER = (
 )
 WBLOCK_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "wblock.py"
+)
+BRAVE_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "brave.py"
 )
 
 
@@ -307,6 +311,35 @@ class RegexOracleTest(unittest.TestCase):
         )
         self.assertEqual(set(adapters), {"wblock"})
 
+    def test_brave_corpus_separates_runtime_resources_and_ios_translation(
+        self,
+    ) -> None:
+        fixtures = regex_oracle.load_fixtures(BRAVE_CORPUS)
+
+        self.assertEqual({fixture.adapter for fixture in fixtures}, {"brave"})
+        self.assertEqual(
+            {fixture.stage for fixture in fixtures},
+            {"recognize", "compile", "translate", "match"},
+        )
+        self.assertEqual(
+            {
+                fixture.context
+                for fixture in fixtures
+                if fixture.context.endswith("-resource")
+            },
+            {"redirect-resource", "scriptlet-resource"},
+        )
+        self.assertTrue(
+            any(
+                fixture.stage == "translate"
+                and fixture.context == "network-pattern"
+                for fixture in fixtures
+            )
+        )
+
+        adapters = regex_oracle.parse_adapters([f"brave={BRAVE_ADAPTER}"])
+        self.assertEqual(set(adapters), {"brave"})
+
     def test_complete_fixture_matrix_has_unique_ids_and_all_adapters(self) -> None:
         fixtures = [
             fixture
@@ -317,12 +350,13 @@ class RegexOracleTest(unittest.TestCase):
                 SAFARI_CORPUS,
                 ABP_CORPUS,
                 WBLOCK_CORPUS,
+                BRAVE_CORPUS,
             )
             for fixture in regex_oracle.load_fixtures(corpus)
         ]
 
-        self.assertEqual(len(fixtures), 127)
-        self.assertEqual(len({fixture.id for fixture in fixtures}), 127)
+        self.assertEqual(len(fixtures), 139)
+        self.assertEqual(len({fixture.id for fixture in fixtures}), 139)
         self.assertEqual(
             {fixture.adapter for fixture in fixtures},
             {
@@ -335,6 +369,7 @@ class RegexOracleTest(unittest.TestCase):
                 "abp-extensions",
                 "abp2dnr",
                 "wblock",
+                "brave",
             },
         )
 
