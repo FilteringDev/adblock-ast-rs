@@ -234,6 +234,16 @@ with both manifest pins. Browser RE2 validation/application remains unavailable
 here: the adapter intentionally rejects a `match` request rather than
 translating headless custom conversion into browser evidence.
 
+AdGuard evidence is similarly stage-partitioned. The TypeScript package is
+built from its locked workspace and exposes JavaScript matching separately from
+the DNR converter; the converter uses `@adguard/re2-wasm` rather than a
+simulated browser callback. A temporary Go module imports the pinned urlfilter
+package without changing the external checkout, while a temporary Swift worker
+links only the pinned `ContentBlockerConverter` target to avoid treating
+macOS-only `FilterEngine` or WebKit behavior as headless evidence. Runtime
+versions are part of the source manifest and static workflow contract. These
+entries do not make CoreLib behavior observable.
+
 The stdlib-only oracle boundary is a bounded JSONL line protocol. A fixture
 supplies `schema`, `id`, `case`, `adapter`, `stage`, `context`, `input`,
 `subjects`, `options`, and `expected`; requests add `v` and remove only fixture

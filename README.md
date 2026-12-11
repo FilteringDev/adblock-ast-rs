@@ -262,6 +262,14 @@ a browser result: authoritative DNR `isRegexSupported()` and installed-rule
 matching stay explicitly unavailable until their browser harness is run. The
 workflow pins Node.js 26.14.0 alongside the exact source and submodule commits.
 
+AdGuard observations are intentionally split across four facts: tsurlfilter's
+JavaScript engine, the DNR converter plus its pinned re2-wasm validator, Go
+`urlfilter`, and SafariConverterLib's Safari 26 output. The checked-in drivers
+use the exact source APIs from external roots and pin Node.js 26.14.0, Go
+1.26.5, and Swift 6.4.3. RE2-wasm is not browser evidence, Go and Safari are not
+CoreLib equivalence, and Safari conversion does not assert WebKit compilation
+or request matching.
+
 ```sh
 python3 tools/reference_check.py check-oracle-sources
 python3 tools/regex_oracle.py run \

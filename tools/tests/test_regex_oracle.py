@@ -26,11 +26,22 @@ FAKE_ADAPTER = (
 )
 CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles.jsonl"
 UBO_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-ubo.jsonl"
+ADGUARD_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-adguard.jsonl"
+SAFARI_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-safari.jsonl"
 UBO_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubo.mjs"
 )
 UBOL_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubol.mjs"
+)
+TSURLFILTER_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "tsurlfilter.mjs"
+)
+URLFILTER_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "urlfilter.py"
+)
+SAFARI_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "safari_converter.py"
 )
 
 
@@ -178,6 +189,52 @@ class RegexOracleTest(unittest.TestCase):
         self.assertEqual(
             set(adapters),
             {"ubo", "ubol"},
+        )
+
+    def test_adguard_corpora_cover_distinct_engine_boundaries(self) -> None:
+        headless = regex_oracle.load_fixtures(ADGUARD_CORPUS)
+        safari = regex_oracle.load_fixtures(SAFARI_CORPUS)
+
+        self.assertEqual(
+            {fixture.adapter for fixture in headless},
+            {"tsurlfilter", "urlfilter"},
+        )
+        self.assertEqual(
+            {fixture.adapter for fixture in safari},
+            {"safari-converter"},
+        )
+        self.assertEqual(
+            {fixture.stage for fixture in headless},
+            {"recognize", "compile", "translate", "match"},
+        )
+        self.assertEqual(
+            {fixture.stage for fixture in safari},
+            {"translate"},
+        )
+        self.assertIn(
+            "hls-regex",
+            {fixture.context for fixture in headless},
+        )
+        self.assertIn(
+            "domain-regex",
+            {fixture.context for fixture in safari},
+        )
+
+        with mock.patch.object(
+            regex_oracle.shutil,
+            "which",
+            return_value="/toolchain/node",
+        ):
+            adapters = regex_oracle.parse_adapters(
+                [
+                    f"tsurlfilter={TSURLFILTER_ADAPTER}",
+                    f"urlfilter={URLFILTER_ADAPTER}",
+                    f"safari-converter={SAFARI_ADAPTER}",
+                ]
+            )
+        self.assertEqual(
+            set(adapters),
+            {"tsurlfilter", "urlfilter", "safari-converter"},
         )
 
     def test_request_removes_fixture_only_fields_and_adds_protocol_version(

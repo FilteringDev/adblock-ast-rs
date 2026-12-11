@@ -12,7 +12,7 @@ jobs:
   regex-oracle-conformance:
     name: Pinned behavior-only regex references
     runs-on: ubuntu-26.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - name: Check out project
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,6 +24,16 @@ jobs:
         uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
         with:
           node-version: 26.14.0
+
+      - name: Set up pinned Go runtime
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.26.5
+
+      - name: Set up pinned Swift runtime
+        uses: swift-actions/setup-swift@682457186b71c25a884c45c06f859febbe259240 # v2.3.0
+        with:
+          swift-version: 6.4.3
 
       - name: Check out uBlock Origin oracle
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -138,3 +148,18 @@ jobs:
       - name: Run pinned uBO parser, compiler, DNR, and MV2 match observations
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-ubo.jsonl --adapter ubo=tools/regex-oracle-adapters/ubo.mjs --adapter ubol=tools/regex-oracle-adapters/ubol.mjs
+
+      - name: Build pinned tsurlfilter packages
+        shell: bash
+        run: |
+          npm exec --yes --package=pnpm@10.33.4 -- pnpm --dir "$ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT" install --frozen-lockfile
+          node "$ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT/scripts/inject-package-versions.mjs"
+          npm exec --yes --package=pnpm@10.33.4 -- pnpm --dir "$ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT" exec lerna run build --scope=@adguard/tsurlfilter --scope=@adguard/dnr-converter --include-dependencies
+
+      - name: Run pinned AdGuard JavaScript, RE2, and Go observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-adguard.jsonl --startup-timeout 180 --case-timeout 10 --adapter tsurlfilter=tools/regex-oracle-adapters/tsurlfilter.mjs --adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py
+
+      - name: Run pinned Safari conversion observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-safari.jsonl --startup-timeout 600 --case-timeout 30 --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py

@@ -3,11 +3,14 @@ import { resolve } from 'node:path';
 
 import {
     accepted,
+    installFailureBoundary,
     rejected,
     requireHead,
     requireRoot,
     runAdapter,
 } from './protocol.mjs';
+
+installFailureBoundary('ubol');
 
 const root = requireRoot('ADBLOCK_AST_UBOL_ROOT');
 requireHead(root, '73d8368655c77de68384ab5752d415a367aff560');

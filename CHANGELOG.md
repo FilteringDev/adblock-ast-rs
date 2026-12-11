@@ -38,6 +38,9 @@ protected tag is pushed.
 - Add pinned uBlock Origin MV2 and uBOL MV3 parser, compiler, DNR translation,
   and request/domain/header/replacement observations while preserving
   browser-only DNR application as an explicit unavailable stage.
+- Add distinct AdGuard tsurlfilter JavaScript, re2-wasm DNR, Go urlfilter, and
+  Safari 26 conversion observations with exact Node, Go, and Swift runtime
+  pins and no CoreLib equivalence claims.
 
 ### Changed
 
