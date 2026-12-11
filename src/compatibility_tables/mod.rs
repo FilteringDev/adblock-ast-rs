@@ -16,6 +16,7 @@
 //! support rather than fabricating a fallback.
 
 mod catalog;
+mod catalog_consumers;
 mod extended_css;
 #[rustfmt::skip]
 mod generated;

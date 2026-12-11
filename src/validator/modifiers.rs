@@ -27,7 +27,7 @@ pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
 ) -> SpecificPlatform {
     if !matches!(
         target.product(),
-        AdblockProduct::WBlock | AdblockProduct::Brave
+        AdblockProduct::WBlock | AdblockProduct::Brave | AdblockProduct::Firefox
     ) {
         return target;
     }
@@ -37,9 +37,12 @@ pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
             AdblockProduct::AdGuard => Some(SpecificPlatform::AdgExtChrome),
             AdblockProduct::UBlockOrigin => Some(SpecificPlatform::UboExtChrome),
             AdblockProduct::AdblockPlus => Some(SpecificPlatform::AbpExtChrome),
-            AdblockProduct::WBlock | AdblockProduct::Brave => None,
+            AdblockProduct::WBlock | AdblockProduct::Brave | AdblockProduct::Firefox => None,
         });
-    let fallback = if target.product() == AdblockProduct::Brave {
+    let fallback = if matches!(
+        target.product(),
+        AdblockProduct::Brave | AdblockProduct::Firefox
+    ) {
         [
             SpecificPlatform::UboExtChrome,
             SpecificPlatform::AbpExtChrome,

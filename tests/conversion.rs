@@ -9,7 +9,7 @@ use adblock_ast::converter::{
 };
 use adblock_ast::errors::ConversionErrorKind;
 use adblock_ast::generator::{generate_filter_list, generate_rule};
-use adblock_ast::nodes::NewLine;
+use adblock_ast::nodes::{AdblockProduct, NewLine};
 use adblock_ast::parser::{ParseMode, ParserOptions, parse_filter_list, parse_rule};
 use adblock_ast::validator::{ValidationOptions, validate_rule};
 
@@ -106,6 +106,23 @@ fn runtime_targets_convert_by_descriptor_output_syntax() {
     )
     .expect("wBlock accepts its uBlock Origin output dialect");
     assert!(!unchanged.converted);
+}
+
+#[test]
+fn firefox_network_converts_without_inheriting_brave_resources() {
+    let (network, generated) = convert("||example.org^$script", SpecificPlatform::FirefoxOsWindows);
+    assert_eq!(generated, ["||example.org^$script"]);
+    assert_eq!(
+        network.target_platform.product(),
+        Some(AdblockProduct::Firefox)
+    );
+
+    let error = convert_rule(
+        &parse("example.org##+js(set-constant.js, ads, true)"),
+        &ConversionOptions::new(SpecificPlatform::FirefoxOsWindows),
+    )
+    .expect_err("Firefox consumer has no admitted scriptlet resources");
+    assert_eq!(error.kind(), ConversionErrorKind::UnsupportedSyntax);
 }
 
 #[test]

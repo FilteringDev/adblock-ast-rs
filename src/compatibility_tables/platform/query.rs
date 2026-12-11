@@ -103,6 +103,14 @@ pub enum Platform {
     BraveOsAndroid,
     /// Brave Browser for iOS.
     BraveOsIos,
+    /// Firefox for Linux.
+    FirefoxOsLinux,
+    /// Firefox for Windows.
+    FirefoxOsWindows,
+    /// Firefox for macOS.
+    FirefoxOsMacos,
+    /// Firefox for Android.
+    FirefoxOsAndroid,
     /// A concrete custom platform registered by canonical name.
     Custom(Box<str>),
 }
@@ -196,6 +204,10 @@ impl Platform {
             Self::BraveOsMacos => SpecificPlatform::BraveOsMacos,
             Self::BraveOsAndroid => SpecificPlatform::BraveOsAndroid,
             Self::BraveOsIos => SpecificPlatform::BraveOsIos,
+            Self::FirefoxOsLinux => SpecificPlatform::FirefoxOsLinux,
+            Self::FirefoxOsWindows => SpecificPlatform::FirefoxOsWindows,
+            Self::FirefoxOsMacos => SpecificPlatform::FirefoxOsMacos,
+            Self::FirefoxOsAndroid => SpecificPlatform::FirefoxOsAndroid,
             Self::Custom(_) => return None,
         })
     }
@@ -278,6 +290,10 @@ impl From<SpecificPlatform> for Platform {
             SpecificPlatform::BraveOsMacos => Self::BraveOsMacos,
             SpecificPlatform::BraveOsAndroid => Self::BraveOsAndroid,
             SpecificPlatform::BraveOsIos => Self::BraveOsIos,
+            SpecificPlatform::FirefoxOsLinux => Self::FirefoxOsLinux,
+            SpecificPlatform::FirefoxOsWindows => Self::FirefoxOsWindows,
+            SpecificPlatform::FirefoxOsMacos => Self::FirefoxOsMacos,
+            SpecificPlatform::FirefoxOsAndroid => Self::FirefoxOsAndroid,
         }
     }
 }
@@ -364,6 +380,10 @@ pub enum PlatformGroup {
     BraveMobileAny,
     /// All Brave Browser targets.
     BraveAny,
+    /// Firefox desktop operating-system targets.
+    FirefoxDesktopAny,
+    /// All Firefox targets.
+    FirefoxAny,
     /// All available Manifest V3 targets.
     Mv3Any,
     /// Every available built-in concrete target.
@@ -402,6 +422,8 @@ impl PlatformGroup {
         Self::BraveDesktopAny,
         Self::BraveMobileAny,
         Self::BraveAny,
+        Self::FirefoxDesktopAny,
+        Self::FirefoxAny,
         Self::Mv3Any,
         Self::AllAvailableBuiltins,
         Self::AllKnownBuiltins,
@@ -479,6 +501,8 @@ impl PlatformGroup {
             Self::BraveDesktopAny => "brave_desktop_any",
             Self::BraveMobileAny => "brave_mobile_any",
             Self::BraveAny => "brave_any",
+            Self::FirefoxDesktopAny => "firefox_desktop_any",
+            Self::FirefoxAny => "firefox_any",
             Self::Mv3Any => "mv3_any",
             Self::AllAvailableBuiltins => "all_available_builtins",
             Self::AllKnownBuiltins => "all_known_builtins",
@@ -514,6 +538,8 @@ impl PlatformGroup {
             | Self::BraveDesktopAny
             | Self::BraveMobileAny
             | Self::BraveAny
+            | Self::FirefoxDesktopAny
+            | Self::FirefoxAny
             | Self::Mv3Any
             | Self::AllAvailableBuiltins
             | Self::AllKnownBuiltins
@@ -538,6 +564,7 @@ impl PlatformGroup {
                 Self::BraveDesktopAny | Self::BraveMobileAny | Self::BraveAny => {
                     Some(AdblockProduct::Brave)
                 }
+                Self::FirefoxDesktopAny | Self::FirefoxAny => Some(AdblockProduct::Firefox),
                 _ => None,
             },
         }
@@ -618,6 +645,17 @@ impl PlatformGroup {
                 SpecificPlatform::BraveOsMacos,
                 SpecificPlatform::BraveOsAndroid,
                 SpecificPlatform::BraveOsIos,
+            ],
+            Self::FirefoxDesktopAny => vec![
+                SpecificPlatform::FirefoxOsLinux,
+                SpecificPlatform::FirefoxOsWindows,
+                SpecificPlatform::FirefoxOsMacos,
+            ],
+            Self::FirefoxAny => vec![
+                SpecificPlatform::FirefoxOsLinux,
+                SpecificPlatform::FirefoxOsWindows,
+                SpecificPlatform::FirefoxOsMacos,
+                SpecificPlatform::FirefoxOsAndroid,
             ],
             Self::Mv3Any => [
                 SpecificPlatform::AdgExtChromeMv3,

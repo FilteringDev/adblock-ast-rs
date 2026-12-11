@@ -248,7 +248,7 @@ fn webkit_network() -> RegexContextBehavior {
     )])
 }
 
-fn brave_network() -> RegexContextBehavior {
+fn rust_network() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([RegexStageProfile::new(
         RegexStage::RuntimeRust,
         RegexEngine::Rust,
@@ -308,6 +308,7 @@ enum PlatformRegexFamily {
     WblockExtension,
     BraveNative,
     BraveIos,
+    FirefoxEtp,
 }
 
 impl PlatformRegexFamily {
@@ -344,6 +345,9 @@ impl PlatformRegexFamily {
                 Self::BraveNative
             }
             P::BraveOsIos => Self::BraveIos,
+            P::FirefoxOsLinux | P::FirefoxOsWindows | P::FirefoxOsMacos | P::FirefoxOsAndroid => {
+                Self::FirefoxEtp
+            }
             P::AdgExtFirefoxMv3 | P::AbpExtFirefoxMv3 => return None,
         })
     }
@@ -496,8 +500,8 @@ impl PlatformRegexFamily {
                 C::HeaderValue | C::HlsValue | C::ReplaceValue => RegexContextBehavior::Unsupported,
             },
             Self::BraveNative | Self::BraveIos => match context {
-                C::NetworkPattern => brave_network(),
-                C::MatchesPath => brave_network(),
+                C::NetworkPattern => rust_network(),
+                C::MatchesPath => rust_network(),
                 C::ScriptletArgument => javascript_runtime(),
                 C::DomainItem
                 | C::CosmeticDomainItem
@@ -508,6 +512,21 @@ impl PlatformRegexFamily {
                 | C::UrlTransformValue
                 | C::JsonPathInline
                 | C::JsonPathNeedle
+                | C::ProceduralSelector => RegexContextBehavior::Unsupported,
+            },
+            Self::FirefoxEtp => match context {
+                C::NetworkPattern => rust_network(),
+                C::DomainItem
+                | C::CosmeticDomainItem
+                | C::HeaderValue
+                | C::HlsValue
+                | C::RemoveParamValue
+                | C::ReplaceValue
+                | C::UrlTransformValue
+                | C::MatchesPath
+                | C::JsonPathInline
+                | C::JsonPathNeedle
+                | C::ScriptletArgument
                 | C::ProceduralSelector => RegexContextBehavior::Unsupported,
             },
         }
@@ -648,6 +667,43 @@ mod tests {
                 assert!(
                     built_in_regex_behavior(platform, context)
                         .expect("Brave unsupported context")
+                        .behavior()
+                        .stages()
+                        .is_none()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn firefox_uses_only_the_etp_rust_network_boundary() {
+        for platform in [
+            SpecificPlatform::FirefoxOsLinux,
+            SpecificPlatform::FirefoxOsWindows,
+            SpecificPlatform::FirefoxOsMacos,
+            SpecificPlatform::FirefoxOsAndroid,
+        ] {
+            let network = built_in_regex_behavior(platform, RegexContext::NetworkPattern)
+                .expect("Firefox network behavior");
+            assert_eq!(
+                network
+                    .behavior()
+                    .stages()
+                    .expect("Firefox ETP pipeline")
+                    .iter()
+                    .map(RegexStageProfile::engine)
+                    .collect::<Vec<_>>(),
+                [RegexEngine::Rust]
+            );
+            for context in [
+                RegexContext::DomainItem,
+                RegexContext::RemoveParamValue,
+                RegexContext::MatchesPath,
+                RegexContext::ScriptletArgument,
+            ] {
+                assert!(
+                    built_in_regex_behavior(platform, context)
+                        .expect("Firefox unsupported context")
                         .behavior()
                         .stages()
                         .is_none()
