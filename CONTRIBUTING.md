@@ -49,6 +49,7 @@ from intentional non-goals. Do not expose placeholder APIs.
 Use the toolchain pinned in `rust-toolchain.toml`:
 
 ```sh
+python3 tools/check_line_count.py
 cargo fmt --all --check
 cargo build --all-targets --all-features --locked
 cargo test --all-features --locked
@@ -80,14 +81,13 @@ final line is counted. Exactly 1,000 lines pass. The checked-in generated
 compatibility table has one explicit policy exclusion because its generator,
 rather than the generated output, is the maintained source of truth.
 
-Check changed or newly added files while a split is in progress:
+Check changed or newly added files while iterating:
 
 ```sh
 python3 tools/check_line_count.py --files path/to/file.rs path/to/test.py
 ```
 
-Check the complete tracked scope after all existing oversized files have been
-split:
+Check the complete tracked scope before finishing a change:
 
 ```sh
 python3 tools/check_line_count.py
@@ -95,7 +95,8 @@ python3 tools/check_line_count.py
 
 The checker fails on invalid policy, unreadable scoped files, and files above
 the configured maximum. It emits GitHub Actions annotations automatically in
-CI.
+CI. `check.yml` runs the complete tracked-scope check as a required pull-request
+gate.
 
 The current MSRV and pinned toolchain are both `1.100.1`. Change
 `rust-toolchain.toml`, `Cargo.toml`, and the documented compatibility policy
@@ -448,6 +449,7 @@ rm -rf "$release_tmp"
 
 `check.yml` is the required pull-request gate:
 
+- enforce the maintained-code physical line limit from the checked-in policy;
 - verify whitespace, formatting, Clippy, and rustdoc;
 - reject release metadata outside a detached release worktree;
 - reject vendored reference repositories and package-content leakage;
