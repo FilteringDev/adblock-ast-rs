@@ -394,6 +394,18 @@ pub(super) fn built_in_support(
     platform: SpecificPlatform,
     feature: &SyntaxFeature,
 ) -> FeatureSupport {
+    if platform.product() == AdblockProduct::Firefox {
+        return match feature {
+            SyntaxFeature::RuleFamily(family) => rule_family_support(platform, *family),
+            SyntaxFeature::NetworkModifier(name) => table_support(modifiers(), name, platform),
+            SyntaxFeature::Redirect(_)
+            | SyntaxFeature::ScriptletInjection(_)
+            | SyntaxFeature::CosmeticModifier(_)
+            | SyntaxFeature::SelectorDialect(_)
+            | SyntaxFeature::JsonPathDialect(_)
+            | SyntaxFeature::TrustGatedSyntax(_) => FeatureSupport::Unsupported,
+        };
+    }
     match feature {
         SyntaxFeature::RuleFamily(family) => rule_family_support(platform, *family),
         SyntaxFeature::NetworkModifier(name) => table_support(modifiers(), name, platform),
@@ -415,17 +427,21 @@ pub(super) fn rule_family_support(
         ScriptletInjection,
     };
 
-    let known = match family {
-        Network | Host | Cosmetic | Comment | ElementHiding | CssInjection => true,
-        HtmlFiltering => {
-            platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
-                || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
-        }
-        JsInjection => platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard),
-        ScriptletInjection => {
-            platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
-                || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
-                || platform.accepts_syntax(crate::nodes::AdblockSyntax::AdblockPlus)
+    let known = if platform.product() == AdblockProduct::Firefox {
+        matches!(family, Network | Host | Comment)
+    } else {
+        match family {
+            Network | Host | Cosmetic | Comment | ElementHiding | CssInjection => true,
+            HtmlFiltering => {
+                platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+            }
+            JsInjection => platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard),
+            ScriptletInjection => {
+                platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::AdblockPlus)
+            }
         }
     };
     if known {
@@ -442,10 +458,10 @@ pub(super) fn table_support<T: CompatibilityRecord + 'static>(
 ) -> FeatureSupport {
     if matches!(
         platform.product(),
-        AdblockProduct::WBlock | AdblockProduct::Brave
+        AdblockProduct::WBlock | AdblockProduct::Brave | AdblockProduct::Firefox
     ) {
         let mut lifecycle = FeatureSupport::Unsupported;
-        let sources = if platform.product() == AdblockProduct::Brave {
+        let sources = if platform.product() != AdblockProduct::WBlock {
             [
                 Some(SpecificPlatform::UboExtChrome),
                 Some(SpecificPlatform::AbpExtChrome),
@@ -528,7 +544,8 @@ pub(super) fn cosmetic_modifier_support(platform: SpecificPlatform, name: &str) 
             AdblockProduct::AdGuard
             | AdblockProduct::UBlockOrigin
             | AdblockProduct::WBlock
-            | AdblockProduct::Brave => FeatureSupport::Unknown,
+            | AdblockProduct::Brave
+            | AdblockProduct::Firefox => FeatureSupport::Unknown,
         }
     }
 }

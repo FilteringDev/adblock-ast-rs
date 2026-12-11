@@ -444,13 +444,16 @@ impl SyntaxFlags {
     pub const WBLOCK: Self = Self(1 << 3);
     /// Syntax accepted by Brave.
     pub const BRAVE: Self = Self(1 << 4);
+    /// Syntax accepted by Firefox's in-tree ETP engine.
+    pub const FIREFOX: Self = Self(1 << 5);
     /// Syntax shared by every supported product.
     pub const ALL: Self = Self(
         Self::ADGUARD.0
             | Self::UBLOCK_ORIGIN.0
             | Self::ADBLOCK_PLUS.0
             | Self::WBLOCK.0
-            | Self::BRAVE.0,
+            | Self::BRAVE.0
+            | Self::FIREFOX.0,
     );
 
     /// Returns whether this set contains all flags from `other`.
@@ -490,6 +493,7 @@ impl SyntaxFlags {
             AdblockProduct::AdblockPlus => Self::ADBLOCK_PLUS,
             AdblockProduct::WBlock => Self::WBLOCK,
             AdblockProduct::Brave => Self::BRAVE,
+            AdblockProduct::Firefox => Self::FIREFOX,
         }
     }
 }
@@ -507,8 +511,12 @@ impl From<AdblockSyntax> for SyntaxFlags {
         match value {
             AdblockSyntax::Common => Self::ALL,
             AdblockSyntax::AdGuard => Self::ADGUARD | Self::WBLOCK,
-            AdblockSyntax::UBlockOrigin => Self::UBLOCK_ORIGIN | Self::WBLOCK | Self::BRAVE,
-            AdblockSyntax::AdblockPlus => Self::ADBLOCK_PLUS | Self::WBLOCK | Self::BRAVE,
+            AdblockSyntax::UBlockOrigin => {
+                Self::UBLOCK_ORIGIN | Self::WBLOCK | Self::BRAVE | Self::FIREFOX
+            }
+            AdblockSyntax::AdblockPlus => {
+                Self::ADBLOCK_PLUS | Self::WBLOCK | Self::BRAVE | Self::FIREFOX
+            }
         }
     }
 }
@@ -533,6 +541,8 @@ pub enum AdblockProduct {
     WBlock,
     /// Brave Browser.
     Brave,
+    /// Mozilla Firefox.
+    Firefox,
 }
 
 impl AdblockProduct {
@@ -545,6 +555,7 @@ impl AdblockProduct {
             Self::AdblockPlus => "AdblockPlus",
             Self::WBlock => "wBlock",
             Self::Brave => "Brave",
+            Self::Firefox => "Firefox",
         }
     }
 }

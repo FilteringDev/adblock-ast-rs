@@ -106,7 +106,7 @@ half-open UTF-8 byte ranges and separates malformed structure from static
 profile support.
 
 `compatibility_tables::regex` owns the platform/context catalog. It supplies
-ordered `RegexStageProfile` values for all 44 known targets and all 13
+ordered `RegexStageProfile` values for all 48 known targets and all 13
 contexts, representing pipelines rather than one "effective engine." JavaScript
 source may be followed by declarative-network RE2; wBlock retains distinct
 Rust and WebKit stages; JavaScript procedural/scriptlet paths remain separate;
@@ -135,7 +135,7 @@ availability, native accepted syntaxes, output syntax, and a legacy base with
 the corresponding AGTree compatibility bit. `PlatformMask` remains the
 generated-data bridge for the original 18 targets, and
 `SpecificPlatform::LEGACY_ALL` contains exactly that unchanged set.
-`SpecificPlatform::ALL` contains all 42 available built-ins, while
+`SpecificPlatform::ALL` contains all 46 available built-ins, while
 `KNOWN_ALL` adds the two known unavailable Firefox MV3 identities. New groups
 expand descriptor identities directly instead of combining legacy mask bits;
 `PlatformGroup::Any` intentionally retains its original 18-target expansion.
@@ -155,6 +155,9 @@ Brave-only resource names outside admitted generated compatibility data remain
 unknown and fail closed. iOS's native runtime remains the required regex path;
 its Apple content-blocking conversion is a separately observed, non-covering
 translation path.
+Firefox has `AdblockProduct::Firefox` and four Gecko desktop/Android targets.
+Its in-tree ETP fork uses only the admitted Rust network-regex/runtime path;
+Brave resources and cosmetic/redirect/scriptlet support are not inherited.
 
 Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
 `rt-multi-thread`, and `sync` backs the implemented default-enabled pipeline;
