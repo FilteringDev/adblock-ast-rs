@@ -50,6 +50,9 @@ protected tag is pushed.
 - Add a composite Brave oracle requiring Brave Core, the exact vendored
   adblock-rust release, and Brave's resource bundle while separating native
   request/resource evidence from iOS content-blocking translation.
+- Add Brave desktop/mobile preregistered targets, product identity, groups,
+  paired uBO/ABP compatibility bridges, Rust regex behavior, and explicit
+  fail-closed handling for dynamic Brave-only resources.
 - Add a separate Firefox ETP oracle for its in-tree adblock-rust fork and
   Content Classifier network path without inheriting Brave resources.
 - Integrate pull-request oracle smoke checks, full source-backed suites,

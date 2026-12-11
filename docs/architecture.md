@@ -106,7 +106,7 @@ half-open UTF-8 byte ranges and separates malformed structure from static
 profile support.
 
 `compatibility_tables::regex` owns the platform/context catalog. It supplies
-ordered `RegexStageProfile` values for all 39 known targets and all 13
+ordered `RegexStageProfile` values for all 44 known targets and all 13
 contexts, representing pipelines rather than one "effective engine." JavaScript
 source may be followed by declarative-network RE2; wBlock retains distinct
 Rust and WebKit stages; JavaScript procedural/scriptlet paths remain separate;
@@ -135,19 +135,26 @@ availability, native accepted syntaxes, output syntax, and a legacy base with
 the corresponding AGTree compatibility bit. `PlatformMask` remains the
 generated-data bridge for the original 18 targets, and
 `SpecificPlatform::LEGACY_ALL` contains exactly that unchanged set.
-`SpecificPlatform::ALL` contains all 37 available built-ins, while
+`SpecificPlatform::ALL` contains all 42 available built-ins, while
 `KNOWN_ALL` adds the two known unavailable Firefox MV3 identities. New groups
 expand descriptor identities directly instead of combining legacy mask bits;
 `PlatformGroup::Any` intentionally retains its original 18-target expansion.
 
 Available AdGuard/uBlock/ABP MV3 and wBlock content-blocker/Safari targets have
-first-class descriptors. A legacy base only supplies generated modifier,
+first-class descriptors, as do five Brave Linux/Windows/macOS/Android/iOS
+targets. A legacy base only supplies generated modifier,
 redirect, and scriptlet rows; product identity, accepted source syntaxes,
 output syntax, availability, and exact regex-domain capability remain
 descriptor-owned. wBlock is `AdblockProduct::WBlock`, accepts all three
 product syntaxes plus Common for source compatibility, and emits uBlock Origin
 syntax. The two known unavailable identities stay queryable and registrable
 as custom bases but always report feature support as `Unsupported`.
+Brave is `AdblockProduct::Brave`, accepts uBlock Origin/Adblock Plus/Common,
+uses Rust regex and paired resource evidence, and emits uBlock Origin syntax.
+Brave-only resource names outside admitted generated compatibility data remain
+unknown and fail closed. iOS's native runtime remains the required regex path;
+its Apple content-blocking conversion is a separately observed, non-covering
+translation path.
 
 Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
 `rt-multi-thread`, and `sync` backs the implemented default-enabled pipeline;

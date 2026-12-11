@@ -25,7 +25,10 @@ pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
     target: SpecificPlatform,
     preferred_syntax: Option<AdblockSyntax>,
 ) -> SpecificPlatform {
-    if target.product() != AdblockProduct::WBlock {
+    if !matches!(
+        target.product(),
+        AdblockProduct::WBlock | AdblockProduct::Brave
+    ) {
         return target;
     }
     let preferred = preferred_syntax
@@ -34,15 +37,24 @@ pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
             AdblockProduct::AdGuard => Some(SpecificPlatform::AdgExtChrome),
             AdblockProduct::UBlockOrigin => Some(SpecificPlatform::UboExtChrome),
             AdblockProduct::AdblockPlus => Some(SpecificPlatform::AbpExtChrome),
-            AdblockProduct::WBlock => None,
+            AdblockProduct::WBlock | AdblockProduct::Brave => None,
         });
-    preferred
-        .into_iter()
-        .chain([
+    let fallback = if target.product() == AdblockProduct::Brave {
+        [
+            SpecificPlatform::UboExtChrome,
+            SpecificPlatform::AbpExtChrome,
+            target,
+        ]
+    } else {
+        [
             SpecificPlatform::UboExtChrome,
             SpecificPlatform::AdgExtChrome,
             SpecificPlatform::AbpExtChrome,
-        ])
+        ]
+    };
+    preferred
+        .into_iter()
+        .chain(fallback)
         .find(|platform| table.exists(name, platform.mask()))
         .unwrap_or(target)
 }

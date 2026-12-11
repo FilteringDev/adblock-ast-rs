@@ -263,7 +263,7 @@ fn convert_cosmetic_modifiers(
                 clone_domains(domains),
             ))
         }
-        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => {
+        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock | AdblockProduct::Brave => {
             let mut output_modifiers = Vec::new();
             let mut output_domains = clone_domains(domains);
             for modifier in &source.children {
