@@ -14,7 +14,7 @@ import {
 installFailureBoundary('tsurlfilter');
 
 const root = requireRoot('ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT');
-requireHead(root, '71917841e1477d4209b9cd6e4241287afd4b40b8');
+requireHead(root, '134eedbb862557f34bdf1055ad8fd1d2a5262a41');
 
 const load = path => import(pathToFileURL(resolve(root, path)).href);
 const tsurlfilter = await load('packages/tsurlfilter/dist/es/index.js');
