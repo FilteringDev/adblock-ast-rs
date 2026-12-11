@@ -323,6 +323,25 @@ python3 tools/regex_oracle.py run \
   --adapter wblock=tools/regex-oracle-adapters/wblock.py
 ```
 
+### Oracle matrix boundaries
+
+The conformance files intentionally expose differences instead of selecting a
+single regex truth:
+
+| Syntax/constraint | JavaScript/MV2-style paths | RE2/DNR or WebKit paths |
+| --- | --- | --- |
+| `a{,}` | uBO, tsurlfilter, ABP, and Go can observe literal matching | uBO/ABP DNR vary by stage; WBE and Safari native lowering reject/drop as applicable |
+| `\q` | current JavaScript paths can treat it as an identity escape | Go, re2-wasm, abp2dnr, Safari, and WBE do not inherit that result |
+| lookaround | JavaScript engines execute supported cases | uBO/AdGuard/ABP RE2 and WebKit-oriented paths reject; WBE only rewrites its supported top-level negative-lookahead form |
+| named groups | JavaScript angle-bracket spelling and Node duplicate-group rules apply | ABP2DNR/RE2 can instead accept its native `(?P<name>...)` spelling; neither spelling is generalized across products |
+| regex domain/header | each adapter records the actual context separately | DNR and WebKit conversion may reject, drop, widen, or lower to a different condition field |
+
+Every runner may write a bounded JSONL report with `--report`. Reports contain
+fixture ID, adapter, stage, normalized expected/observed value, and match status;
+they omit raw fixtures, options, source paths, and stderr. Pull requests run
+root-free tooling smoke checks. Scheduled/manual full jobs retain report
+artifacts only on failure.
+
 ## Crates.io releases
 
 Development commits always retain version `0.0.0-dev` in both `Cargo.toml` and

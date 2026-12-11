@@ -2,6 +2,14 @@ name: Regex oracle conformance
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/**"
+      - ".github/workflows/regex-oracle-conformance.yml"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "CHANGELOG.md"
+      - "docs/architecture.md"
   schedule:
     - cron: "41 5 * * 2"
 
@@ -9,8 +17,34 @@ permissions:
   contents: read
 
 jobs:
+  regex-oracle-smoke:
+    name: Regex oracle tooling smoke
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Check oracle contracts
+        working-directory: project
+        run: |
+          python3 tools/reference_check.py check-repository
+          python3 tools/reference_check.py check-oracle-sources
+          python3 tools/reference_check.py check-oracle-workflow
+          python3 tools/reference_check.py check-package
+          python3 -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Run protocol smoke corpus
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles.jsonl --adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py --report "$RUNNER_TEMP/regex-oracle-smoke.jsonl"
+
   regex-oracle-conformance:
     name: Pinned behavior-only regex references
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -143,11 +177,11 @@ jobs:
 
       - name: Run protocol corpus with focused fake
         working-directory: project
-        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles.jsonl --adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles.jsonl --adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py --report "$RUNNER_TEMP/regex-oracle-fake.jsonl"
 
       - name: Run pinned uBO parser, compiler, DNR, and MV2 match observations
         working-directory: project
-        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-ubo.jsonl --adapter ubo=tools/regex-oracle-adapters/ubo.mjs --adapter ubol=tools/regex-oracle-adapters/ubol.mjs
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-ubo.jsonl --adapter ubo=tools/regex-oracle-adapters/ubo.mjs --adapter ubol=tools/regex-oracle-adapters/ubol.mjs --report "$RUNNER_TEMP/regex-oracle-ubo.jsonl"
 
       - name: Build pinned tsurlfilter packages
         shell: bash
@@ -158,11 +192,11 @@ jobs:
 
       - name: Run pinned AdGuard JavaScript, RE2, and Go observations
         working-directory: project
-        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-adguard.jsonl --startup-timeout 180 --case-timeout 10 --adapter tsurlfilter=tools/regex-oracle-adapters/tsurlfilter.mjs --adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-adguard.jsonl --startup-timeout 180 --case-timeout 10 --adapter tsurlfilter=tools/regex-oracle-adapters/tsurlfilter.mjs --adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py --report "$RUNNER_TEMP/regex-oracle-adguard.jsonl"
 
       - name: Run pinned Safari conversion observations
         working-directory: project
-        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-safari.jsonl --startup-timeout 600 --case-timeout 30 --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-safari.jsonl --startup-timeout 600 --case-timeout 30 --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py --report "$RUNNER_TEMP/regex-oracle-safari.jsonl"
 
       - name: Switch to pinned ABP Node.js runtime
         uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
@@ -178,7 +212,7 @@ jobs:
 
       - name: Run pinned ABP JavaScript and native RE2 observations
         working-directory: project
-        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-abp.jsonl --adapter abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-abp.jsonl --adapter abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs --report "$RUNNER_TEMP/regex-oracle-abp.jsonl"
 
       - name: Install pinned wBlock Rust runtime
         shell: bash
@@ -190,4 +224,12 @@ jobs:
 
       - name: Run pinned wBlock parser, compiler, runtime, and simulator observations
         working-directory: project
-        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-wblock.jsonl --startup-timeout 300 --case-timeout 20 --adapter wblock=tools/regex-oracle-adapters/wblock.py
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-wblock.jsonl --startup-timeout 300 --case-timeout 20 --adapter wblock=tools/regex-oracle-adapters/wblock.py --report "$RUNNER_TEMP/regex-oracle-wblock.jsonl"
+
+      - if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: regex-oracle-observations
+          path: "$RUNNER_TEMP/regex-oracle-*.jsonl"
+          if-no-files-found: ignore
+          retention-days: 7

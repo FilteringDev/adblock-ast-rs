@@ -31,6 +31,7 @@ MAX_OPTIONS_KEYS = 128
 MAX_JSON_DEPTH = 12
 MAX_STDERR_BYTES = 4096
 STDERR_PREVIEW_CHARS = 1024
+MAX_REPORT_BYTES = 8 * 1024 * 1024
 IDENTIFIER_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
 STAGES = frozenset({"recognize", "compile", "translate", "match"})
 FIXTURE_FIELDS = frozenset(
@@ -807,6 +808,7 @@ def run_fixtures(
     startup_timeout: float = 30.0,
     case_timeout: float = 5.0,
     environment: Mapping[str, str] | None = None,
+    reports: list[dict[str, Any]] | None = None,
 ) -> None:
     """Run fixtures against named persistent adapters in source order."""
 
@@ -839,9 +841,33 @@ def run_fixtures(
                 processes[fixture.adapter] = process
             observation = process.exchange(fixture)
             if observation != fixture.expected:
+                if reports is not None:
+                    reports.append(
+                        {
+                            "schema": PROTOCOL_VERSION,
+                            "id": fixture.id,
+                            "adapter": fixture.adapter,
+                            "stage": fixture.stage,
+                            "expected": fixture.expected,
+                            "observation": observation,
+                            "status": "mismatch",
+                        }
+                    )
                 raise RegexOracleError(
                     f"fixture {fixture.id!r}: observation mismatch for "
                     f"adapter {fixture.adapter!r}"
+                )
+            if reports is not None:
+                reports.append(
+                    {
+                        "schema": PROTOCOL_VERSION,
+                        "id": fixture.id,
+                        "adapter": fixture.adapter,
+                        "stage": fixture.stage,
+                        "expected": fixture.expected,
+                        "observation": observation,
+                        "status": "matched",
+                    }
                 )
         for process in processes.values():
             process.finish()
@@ -879,13 +905,49 @@ def _parser() -> argparse.ArgumentParser:
         default=5.0,
         help="seconds allowed for each later response",
     )
+    run_parser.add_argument(
+        "--report",
+        type=Path,
+        default=None,
+        help="write normalized per-case observations as bounded JSONL",
+    )
     return parser
+
+
+def _write_report(
+    path: Path,
+    reports: Sequence[dict[str, Any]],
+    *,
+    failed: bool,
+) -> None:
+    records = list(reports)
+    if not records or failed:
+        records.append(
+            {
+                "schema": PROTOCOL_VERSION,
+                "status": "failed",
+                "observations": len(reports),
+            }
+        )
+    encoded = "".join(
+        json.dumps(record, ensure_ascii=False, separators=(",", ":")) + "\n"
+        for record in records
+    ).encode("utf-8")
+    if len(encoded) > MAX_REPORT_BYTES:
+        raise RegexOracleError("observation report exceeds the size bound")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(encoded)
+    except OSError as error:
+        raise RegexOracleError("observation report could not be written") from error
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command-line interface."""
 
     arguments = _parser().parse_args(argv)
+    reports: list[dict[str, Any]] = []
+    failed = False
     try:
         if arguments.command != "run":
             raise AssertionError("argparse accepted an unknown command")
@@ -896,10 +958,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             adapters,
             startup_timeout=arguments.startup_timeout,
             case_timeout=arguments.case_timeout,
+            reports=reports,
         )
     except RegexOracleError as error:
+        failed = True
         print(f"regex-oracle: {error}", file=sys.stderr)
+        if arguments.report is not None:
+            try:
+                _write_report(arguments.report, reports, failed=True)
+            except RegexOracleError as report_error:
+                print(f"regex-oracle: {report_error}", file=sys.stderr)
         return 1
+    if arguments.report is not None:
+        try:
+            _write_report(arguments.report, reports, failed=failed)
+        except RegexOracleError as error:
+            print(f"regex-oracle: {error}", file=sys.stderr)
+            return 1
     print(
         f"regex oracle fixtures: verified "
         f"({len(fixtures)} cases, {len(adapters)} adapters)"

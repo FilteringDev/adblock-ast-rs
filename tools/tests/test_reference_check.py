@@ -1224,15 +1224,15 @@ class OracleWorkflowCheckTests(GitFixture):
         self.assertEqual(len(sources), 8)
 
     def test_oracle_workflow_rejects_non_scheduled_or_write_events(self) -> None:
-        pull_request = self.mutate_workflow(
+        push = self.mutate_workflow(
             "  workflow_dispatch:\n",
-            "  workflow_dispatch:\n  pull_request:\n",
+            "  workflow_dispatch:\n  push:\n",
         )
         with self.assertRaisesRegex(
             reference_check.WorkflowCheckError,
-            "scheduled/manual",
+            "pull-request smoke",
         ):
-            self.check(pull_request)
+            self.check(push)
 
         writable = self.mutate_workflow(
             "  contents: read\n",
@@ -1243,6 +1243,27 @@ class OracleWorkflowCheckTests(GitFixture):
             "read-only",
         ):
             self.check(writable)
+
+    def test_oracle_workflow_rejects_path_and_artifact_drift(self) -> None:
+        paths = self.mutate_workflow(
+            '      - "README.md"\n',
+            "",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "pull-request paths",
+        ):
+            self.check(paths)
+
+        artifact = self.mutate_workflow(
+            '        if-no-files-found: ignore\n',
+            '        if-no-files-found: warn\n',
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "artifact contract",
+        ):
+            self.check(artifact)
 
     def test_oracle_workflow_rejects_unpinned_or_credentialed_checkout(
         self,
@@ -1382,7 +1403,8 @@ class OracleWorkflowCheckTests(GitFixture):
         fake_command = (
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles.jsonl "
-            "--adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py"
+            "--adapter fixture-self=tools/tests/fakes/regex_oracle_adapter.py "
+            '--report "$RUNNER_TEMP/regex-oracle-smoke.jsonl"'
         )
         workflow = self.mutate_workflow(
             f"        run: {fake_command}",
