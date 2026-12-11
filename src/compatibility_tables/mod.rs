@@ -31,7 +31,7 @@ use std::borrow::Cow;
 use std::fmt;
 use std::ops::BitOr;
 
-use crate::nodes::AdblockProduct;
+use crate::nodes::{AdblockProduct, AdblockSyntax};
 
 pub use generated::{
     GENERATED_AGGREGATE_SHA256, GENERATED_AT_SOURCE_COMMIT, GENERATED_SCHEMA_VERSION,
@@ -39,7 +39,151 @@ pub use generated::{
     REDIRECT_ROW_COUNT, SCRIPTLET_ENTRY_COUNT, SCRIPTLET_ROW_COUNT, SOURCE_ROW_MANIFEST,
 };
 
-/// A single concrete adblock platform.
+/// Availability of a concrete or reserved platform identity.
+///
+/// Active built-in targets are always [`Self::Available`]. Planned target
+/// spellings may be reserved without adding a public [`SpecificPlatform`]
+/// variant.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum PlatformAvailability {
+    /// The target is available for public platform selection.
+    Available,
+    /// The target name is reserved and cannot be registered as a custom target.
+    Reserved,
+}
+
+impl PlatformAvailability {
+    /// Returns whether a target with this availability may be selected.
+    #[must_use]
+    pub const fn is_available(self) -> bool {
+        matches!(self, Self::Available)
+    }
+
+    /// Returns whether this availability reserves a future built-in name.
+    #[must_use]
+    pub const fn is_reserved(self) -> bool {
+        matches!(self, Self::Reserved)
+    }
+}
+
+/// Stable identity metadata for one concrete built-in target.
+///
+/// The target's semantic identity is independent from its legacy AGTree
+/// compatibility mask. `legacy_base` is the concrete old target whose
+/// generated 18-bit row is used as the compatibility bridge.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct PlatformDescriptor {
+    platform: SpecificPlatform,
+    name: &'static str,
+    product: AdblockProduct,
+    legacy_base: SpecificPlatform,
+    legacy_mask: u32,
+    availability: PlatformAvailability,
+    accepted_syntaxes: &'static [AdblockSyntax],
+    output_syntax: AdblockSyntax,
+    supports_domain_regex: bool,
+}
+
+impl PlatformDescriptor {
+    const fn new(
+        platform: SpecificPlatform,
+        name: &'static str,
+        product: AdblockProduct,
+        legacy_base: SpecificPlatform,
+        legacy_mask: u32,
+        supports_domain_regex: bool,
+    ) -> Self {
+        let (accepted_syntaxes, output_syntax) = match product {
+            AdblockProduct::AdGuard => (ADGUARD_ACCEPTED_SYNTAXES, AdblockSyntax::AdGuard),
+            AdblockProduct::UBlockOrigin => (UBLOCK_ACCEPTED_SYNTAXES, AdblockSyntax::UBlockOrigin),
+            AdblockProduct::AdblockPlus => (ABP_ACCEPTED_SYNTAXES, AdblockSyntax::AdblockPlus),
+        };
+        Self {
+            platform,
+            name,
+            product,
+            legacy_base,
+            legacy_mask,
+            availability: PlatformAvailability::Available,
+            accepted_syntaxes,
+            output_syntax,
+            supports_domain_regex,
+        }
+    }
+
+    /// Returns the public target identity described by this value.
+    #[must_use]
+    pub const fn platform(self) -> SpecificPlatform {
+        self.platform
+    }
+
+    /// Returns the canonical target name.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        self.name
+    }
+
+    /// Returns the target's product.
+    #[must_use]
+    pub const fn product(self) -> AdblockProduct {
+        self.product
+    }
+
+    /// Returns the old concrete target used for generated-table lookups.
+    #[must_use]
+    pub const fn legacy_base(self) -> SpecificPlatform {
+        self.legacy_base
+    }
+
+    /// Returns the target's one-bit legacy AGTree compatibility mask.
+    #[must_use]
+    pub const fn legacy_mask(self) -> PlatformMask {
+        PlatformMask::from_bits_unchecked(self.legacy_mask)
+    }
+
+    /// Returns whether the target is currently available or only reserved.
+    #[must_use]
+    pub const fn availability(self) -> PlatformAvailability {
+        self.availability
+    }
+
+    /// Returns the syntax families accepted natively by this target.
+    ///
+    /// Common syntax is included because it is accepted by every product.
+    #[must_use]
+    pub const fn accepted_syntaxes(self) -> &'static [AdblockSyntax] {
+        self.accepted_syntaxes
+    }
+
+    /// Returns whether this target natively accepts `syntax`.
+    #[must_use]
+    pub fn accepts_syntax(self, syntax: AdblockSyntax) -> bool {
+        self.accepted_syntaxes.contains(&syntax)
+    }
+
+    /// Returns the syntax used for generated output.
+    #[must_use]
+    pub const fn output_syntax(self) -> AdblockSyntax {
+        self.output_syntax
+    }
+
+    /// Returns whether regex domain restrictions are supported by this exact
+    /// target.
+    #[must_use]
+    pub const fn supports_domain_regex(self) -> bool {
+        self.supports_domain_regex
+    }
+}
+
+const ADGUARD_ACCEPTED_SYNTAXES: &[AdblockSyntax] =
+    &[AdblockSyntax::Common, AdblockSyntax::AdGuard];
+const UBLOCK_ACCEPTED_SYNTAXES: &[AdblockSyntax] =
+    &[AdblockSyntax::Common, AdblockSyntax::UBlockOrigin];
+const ABP_ACCEPTED_SYNTAXES: &[AdblockSyntax] =
+    &[AdblockSyntax::Common, AdblockSyntax::AdblockPlus];
+
+/// A single concrete adblock target.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u32)]
 #[non_exhaustive]
@@ -82,9 +226,200 @@ pub enum SpecificPlatform {
     AbpExtFirefox = 1 << 17,
 }
 
+const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 18] = [
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgOsWindows,
+        "adg_os_windows",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgOsWindows,
+        1 << 0,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgOsMac,
+        "adg_os_mac",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgOsMac,
+        1 << 1,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgOsAndroid,
+        "adg_os_android",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgOsAndroid,
+        1 << 2,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgExtChrome,
+        "adg_ext_chrome",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgExtChrome,
+        1 << 3,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgExtOpera,
+        "adg_ext_opera",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgExtOpera,
+        1 << 4,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgExtEdge,
+        "adg_ext_edge",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgExtEdge,
+        1 << 5,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgExtFirefox,
+        "adg_ext_firefox",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgExtFirefox,
+        1 << 6,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgCbAndroid,
+        "adg_cb_android",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgCbAndroid,
+        1 << 7,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgCbIos,
+        "adg_cb_ios",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgCbIos,
+        1 << 8,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AdgCbSafari,
+        "adg_cb_safari",
+        AdblockProduct::AdGuard,
+        SpecificPlatform::AdgCbSafari,
+        1 << 9,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::UboExtChrome,
+        "ubo_ext_chrome",
+        AdblockProduct::UBlockOrigin,
+        SpecificPlatform::UboExtChrome,
+        1 << 10,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::UboExtOpera,
+        "ubo_ext_opera",
+        AdblockProduct::UBlockOrigin,
+        SpecificPlatform::UboExtOpera,
+        1 << 11,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::UboExtEdge,
+        "ubo_ext_edge",
+        AdblockProduct::UBlockOrigin,
+        SpecificPlatform::UboExtEdge,
+        1 << 12,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::UboExtFirefox,
+        "ubo_ext_firefox",
+        AdblockProduct::UBlockOrigin,
+        SpecificPlatform::UboExtFirefox,
+        1 << 13,
+        true,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AbpExtChrome,
+        "abp_ext_chrome",
+        AdblockProduct::AdblockPlus,
+        SpecificPlatform::AbpExtChrome,
+        1 << 14,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AbpExtOpera,
+        "abp_ext_opera",
+        AdblockProduct::AdblockPlus,
+        SpecificPlatform::AbpExtOpera,
+        1 << 15,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AbpExtEdge,
+        "abp_ext_edge",
+        AdblockProduct::AdblockPlus,
+        SpecificPlatform::AbpExtEdge,
+        1 << 16,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::AbpExtFirefox,
+        "abp_ext_firefox",
+        AdblockProduct::AdblockPlus,
+        SpecificPlatform::AbpExtFirefox,
+        1 << 17,
+        false,
+    ),
+];
+
+const RESERVED_TARGET_NAMES: &[(&str, PlatformAvailability)] = &[
+    ("adg_ext_chrome_mv3", PlatformAvailability::Reserved),
+    ("adg_ext_opera_mv3", PlatformAvailability::Reserved),
+    ("adg_ext_edge_mv3", PlatformAvailability::Reserved),
+    ("adg_ext_firefox_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_chrome_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_opera_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_edge_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_firefox_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_safari_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_chrome_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_opera_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_edge_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_firefox_mv3", PlatformAvailability::Reserved),
+    ("wblock_cb_macos", PlatformAvailability::Reserved),
+    ("wblock_cb_ios", PlatformAvailability::Reserved),
+    ("wblock_cb_ipados", PlatformAvailability::Reserved),
+    ("wblock_cb_visionos", PlatformAvailability::Reserved),
+    ("wblock_ext_safari_macos", PlatformAvailability::Reserved),
+    ("wblock_ext_safari_ios", PlatformAvailability::Reserved),
+    ("wblock_ext_safari_ipados", PlatformAvailability::Reserved),
+    ("wblock_ext_safari_visionos", PlatformAvailability::Reserved),
+    ("adg_ext_chromium_mv3", PlatformAvailability::Reserved),
+    ("adg_ext_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_chromium_mv3", PlatformAvailability::Reserved),
+    ("ubo_ext_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_chromium_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_mv3", PlatformAvailability::Reserved),
+    ("abp_ext_current", PlatformAvailability::Reserved),
+    ("wblock_cb_any", PlatformAvailability::Reserved),
+    ("wblock_ext_safari_any", PlatformAvailability::Reserved),
+    ("wblock_any", PlatformAvailability::Reserved),
+    ("mv3_any", PlatformAvailability::Reserved),
+    ("all_available_builtins", PlatformAvailability::Reserved),
+    ("all_known_builtins", PlatformAvailability::Reserved),
+];
+
+pub(super) fn reserved_platform_availability(name: &str) -> Option<PlatformAvailability> {
+    RESERVED_TARGET_NAMES
+        .iter()
+        .find(|(reserved, _)| *reserved == name)
+        .map(|(_, availability)| *availability)
+}
+
 impl SpecificPlatform {
-    /// All specific platforms in deterministic bit order.
-    pub const ALL: &'static [Self] = &[
+    /// The original 18 AGTree compatibility targets in deterministic bit order.
+    pub const LEGACY_ALL: &'static [Self] = &[
         Self::AdgOsWindows,
         Self::AdgOsMac,
         Self::AdgOsAndroid,
@@ -105,29 +440,47 @@ impl SpecificPlatform {
         Self::AbpExtFirefox,
     ];
 
+    /// All currently available specific targets in deterministic declaration
+    /// order.
+    ///
+    /// This is intentionally identical to [`Self::LEGACY_ALL`] until a
+    /// separately supported target is added.
+    pub const ALL: &'static [Self] = Self::LEGACY_ALL;
+
+    const fn descriptor_index(self) -> usize {
+        match self {
+            Self::AdgOsWindows => 0,
+            Self::AdgOsMac => 1,
+            Self::AdgOsAndroid => 2,
+            Self::AdgExtChrome => 3,
+            Self::AdgExtOpera => 4,
+            Self::AdgExtEdge => 5,
+            Self::AdgExtFirefox => 6,
+            Self::AdgCbAndroid => 7,
+            Self::AdgCbIos => 8,
+            Self::AdgCbSafari => 9,
+            Self::UboExtChrome => 10,
+            Self::UboExtOpera => 11,
+            Self::UboExtEdge => 12,
+            Self::UboExtFirefox => 13,
+            Self::AbpExtChrome => 14,
+            Self::AbpExtOpera => 15,
+            Self::AbpExtEdge => 16,
+            Self::AbpExtFirefox => 17,
+        }
+    }
+
+    /// Returns the target identity, syntax, availability, and legacy bridge
+    /// metadata for this platform.
+    #[must_use]
+    pub const fn descriptor(self) -> PlatformDescriptor {
+        SPECIFIC_PLATFORM_DESCRIPTORS[self.descriptor_index()]
+    }
+
     /// Returns the canonical AGTree platform spelling.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::AdgOsWindows => "adg_os_windows",
-            Self::AdgOsMac => "adg_os_mac",
-            Self::AdgOsAndroid => "adg_os_android",
-            Self::AdgExtChrome => "adg_ext_chrome",
-            Self::AdgExtOpera => "adg_ext_opera",
-            Self::AdgExtEdge => "adg_ext_edge",
-            Self::AdgExtFirefox => "adg_ext_firefox",
-            Self::AdgCbAndroid => "adg_cb_android",
-            Self::AdgCbIos => "adg_cb_ios",
-            Self::AdgCbSafari => "adg_cb_safari",
-            Self::UboExtChrome => "ubo_ext_chrome",
-            Self::UboExtOpera => "ubo_ext_opera",
-            Self::UboExtEdge => "ubo_ext_edge",
-            Self::UboExtFirefox => "ubo_ext_firefox",
-            Self::AbpExtChrome => "abp_ext_chrome",
-            Self::AbpExtOpera => "abp_ext_opera",
-            Self::AbpExtEdge => "abp_ext_edge",
-            Self::AbpExtFirefox => "abp_ext_firefox",
-        }
+        self.descriptor().name()
     }
 
     /// Parses a canonical or case-variant specific platform name.
@@ -139,52 +492,51 @@ impl SpecificPlatform {
             .find(|platform| platform.as_str().eq_ignore_ascii_case(name.trim()))
     }
 
-    /// Converts this specific platform to a one-bit mask.
+    /// Converts this target to its legacy generated-table mask.
     #[must_use]
     pub const fn mask(self) -> PlatformMask {
-        PlatformMask::from_bits_unchecked(self as u32)
+        self.descriptor().legacy_mask()
+    }
+
+    /// Returns the original concrete target used by generated compatibility
+    /// rows.
+    #[must_use]
+    pub const fn legacy_base(self) -> Self {
+        self.descriptor().legacy_base()
     }
 
     /// Returns the product that owns this concrete platform.
     #[must_use]
     pub const fn product(self) -> AdblockProduct {
-        use SpecificPlatform as S;
-        match self {
-            S::AdgOsWindows
-            | S::AdgOsMac
-            | S::AdgOsAndroid
-            | S::AdgExtChrome
-            | S::AdgExtOpera
-            | S::AdgExtEdge
-            | S::AdgExtFirefox
-            | S::AdgCbAndroid
-            | S::AdgCbIos
-            | S::AdgCbSafari => AdblockProduct::AdGuard,
-            S::UboExtChrome | S::UboExtOpera | S::UboExtEdge | S::UboExtFirefox => {
-                AdblockProduct::UBlockOrigin
-            }
-            S::AbpExtChrome | S::AbpExtOpera | S::AbpExtEdge | S::AbpExtFirefox => {
-                AdblockProduct::AdblockPlus
-            }
-        }
+        self.descriptor().product()
+    }
+
+    /// Returns whether this target is available or only name-reserved.
+    #[must_use]
+    pub const fn availability(self) -> PlatformAvailability {
+        self.descriptor().availability()
+    }
+
+    /// Returns the syntax families accepted natively by this target.
+    #[must_use]
+    pub const fn accepted_syntaxes(self) -> &'static [AdblockSyntax] {
+        self.descriptor().accepted_syntaxes()
+    }
+
+    /// Returns whether this target natively accepts `syntax`.
+    #[must_use]
+    pub fn accepts_syntax(self, syntax: AdblockSyntax) -> bool {
+        self.descriptor().accepts_syntax(syntax)
+    }
+
+    /// Returns the syntax emitted when this target is selected for output.
+    #[must_use]
+    pub const fn output_syntax(self) -> AdblockSyntax {
+        self.descriptor().output_syntax()
     }
 
     pub(crate) const fn supports_domain_regex(self) -> bool {
-        use SpecificPlatform as S;
-        matches!(
-            self,
-            S::AdgOsWindows
-                | S::AdgOsMac
-                | S::AdgOsAndroid
-                | S::AdgExtChrome
-                | S::AdgExtOpera
-                | S::AdgExtEdge
-                | S::AdgExtFirefox
-                | S::UboExtChrome
-                | S::UboExtOpera
-                | S::UboExtEdge
-                | S::UboExtFirefox
-        )
+        self.descriptor().supports_domain_regex()
     }
 }
 
@@ -270,39 +622,70 @@ impl GenericPlatform {
         use SpecificPlatform as S;
 
         let bits = match self {
-            G::AdgOsAny => S::AdgOsWindows as u32 | S::AdgOsMac as u32 | S::AdgOsAndroid as u32,
-            G::AdgSafariAny => S::AdgCbSafari as u32 | S::AdgCbIos as u32,
+            G::AdgOsAny => {
+                S::AdgOsWindows.mask().bits()
+                    | S::AdgOsMac.mask().bits()
+                    | S::AdgOsAndroid.mask().bits()
+            }
+            G::AdgSafariAny => S::AdgCbIos.mask().bits() | S::AdgCbSafari.mask().bits(),
             G::AdgExtChromium => {
-                S::AdgExtChrome as u32 | S::AdgExtOpera as u32 | S::AdgExtEdge as u32
+                S::AdgExtChrome.mask().bits()
+                    | S::AdgExtOpera.mask().bits()
+                    | S::AdgExtEdge.mask().bits()
             }
             G::AdgExtAny => {
-                S::AdgExtChrome as u32
-                    | S::AdgExtOpera as u32
-                    | S::AdgExtEdge as u32
-                    | S::AdgExtFirefox as u32
+                S::AdgExtChrome.mask().bits()
+                    | S::AdgExtOpera.mask().bits()
+                    | S::AdgExtEdge.mask().bits()
+                    | S::AdgExtFirefox.mask().bits()
             }
-            G::AdgAny => 0b00_0011_1111_1111,
+            G::AdgAny => {
+                S::AdgOsWindows.mask().bits()
+                    | S::AdgOsMac.mask().bits()
+                    | S::AdgOsAndroid.mask().bits()
+                    | S::AdgExtChrome.mask().bits()
+                    | S::AdgExtOpera.mask().bits()
+                    | S::AdgExtEdge.mask().bits()
+                    | S::AdgExtFirefox.mask().bits()
+                    | S::AdgCbAndroid.mask().bits()
+                    | S::AdgCbIos.mask().bits()
+                    | S::AdgCbSafari.mask().bits()
+            }
             G::UboExtChromium => {
-                S::UboExtChrome as u32 | S::UboExtOpera as u32 | S::UboExtEdge as u32
+                S::UboExtChrome.mask().bits()
+                    | S::UboExtOpera.mask().bits()
+                    | S::UboExtEdge.mask().bits()
             }
             G::UboExtAny => {
-                S::UboExtChrome as u32
-                    | S::UboExtOpera as u32
-                    | S::UboExtEdge as u32
-                    | S::UboExtFirefox as u32
+                S::UboExtChrome.mask().bits()
+                    | S::UboExtOpera.mask().bits()
+                    | S::UboExtEdge.mask().bits()
+                    | S::UboExtFirefox.mask().bits()
             }
-            G::UboAny => 0b_0011_1100_0000_0000,
+            G::UboAny => {
+                S::UboExtChrome.mask().bits()
+                    | S::UboExtOpera.mask().bits()
+                    | S::UboExtEdge.mask().bits()
+                    | S::UboExtFirefox.mask().bits()
+            }
             G::AbpExtChromium => {
-                S::AbpExtChrome as u32 | S::AbpExtOpera as u32 | S::AbpExtEdge as u32
+                S::AbpExtChrome.mask().bits()
+                    | S::AbpExtOpera.mask().bits()
+                    | S::AbpExtEdge.mask().bits()
             }
             G::AbpExtAny => {
-                S::AbpExtChrome as u32
-                    | S::AbpExtOpera as u32
-                    | S::AbpExtEdge as u32
-                    | S::AbpExtFirefox as u32
+                S::AbpExtChrome.mask().bits()
+                    | S::AbpExtOpera.mask().bits()
+                    | S::AbpExtEdge.mask().bits()
+                    | S::AbpExtFirefox.mask().bits()
             }
-            G::AbpAny => 0b_0011_1100_0000_0000_0000,
-            G::Any => (1 << 18) - 1,
+            G::AbpAny => {
+                S::AbpExtChrome.mask().bits()
+                    | S::AbpExtOpera.mask().bits()
+                    | S::AbpExtEdge.mask().bits()
+                    | S::AbpExtFirefox.mask().bits()
+            }
+            G::Any => PlatformMask::ALL_BITS,
         };
         PlatformMask::from_bits_unchecked(bits)
     }
@@ -383,7 +766,7 @@ impl PlatformMask {
 
     /// Returns the specific platforms in deterministic bit order.
     pub fn specific_platforms(self) -> impl Iterator<Item = SpecificPlatform> {
-        SpecificPlatform::ALL
+        SpecificPlatform::LEGACY_ALL
             .iter()
             .copied()
             .filter(move |platform| self.contains(platform.mask()))
@@ -415,7 +798,7 @@ impl BitOr<SpecificPlatform> for SpecificPlatform {
     type Output = PlatformMask;
 
     fn bitor(self, rhs: SpecificPlatform) -> Self::Output {
-        PlatformMask::from_bits_unchecked(self as u32 | rhs as u32)
+        PlatformMask::from_bits_unchecked(self.mask().bits() | rhs.mask().bits())
     }
 }
 
@@ -423,7 +806,7 @@ impl BitOr<SpecificPlatform> for GenericPlatform {
     type Output = PlatformMask;
 
     fn bitor(self, rhs: SpecificPlatform) -> Self::Output {
-        PlatformMask::from_bits_unchecked(self.mask().bits() | rhs as u32)
+        PlatformMask::from_bits_unchecked(self.mask().bits() | rhs.mask().bits())
     }
 }
 
@@ -431,7 +814,7 @@ impl BitOr<GenericPlatform> for SpecificPlatform {
     type Output = PlatformMask;
 
     fn bitor(self, rhs: GenericPlatform) -> Self::Output {
-        PlatformMask::from_bits_unchecked(self as u32 | rhs.mask().bits())
+        PlatformMask::from_bits_unchecked(self.mask().bits() | rhs.mask().bits())
     }
 }
 
@@ -447,7 +830,7 @@ impl BitOr<SpecificPlatform> for PlatformMask {
     type Output = Self;
 
     fn bitor(self, rhs: SpecificPlatform) -> Self::Output {
-        Self::from_bits_unchecked(self.bits() | rhs as u32)
+        Self::from_bits_unchecked(self.bits() | rhs.mask().bits())
     }
 }
 
@@ -956,9 +1339,10 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
     /// Exact lookup by a concrete platform and canonical name or alias.
     #[must_use]
     pub fn single(&self, name: &str, platform: SpecificPlatform) -> Option<&T> {
+        let legacy_base = platform.legacy_base();
         self.multiple(name, platform.mask())
             .into_iter()
-            .find(|matched| matched.platform == platform)
+            .find(|matched| matched.platform == legacy_base)
             .map(|matched| matched.data)
     }
 

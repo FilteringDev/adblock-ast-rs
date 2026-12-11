@@ -87,7 +87,10 @@ diagnostics.
 redirect, and scriptlet tables through `has`, `get`, `supports`, `query`, and
 `query_all`. `Platform` replaces direct bit-mask use in the public model, while
 an explicitly injected `PlatformRegistry` resolves built-in and custom
-platforms/groups.
+platforms/groups. Each `SpecificPlatform` also exposes a `PlatformDescriptor`
+for product, availability, accepted/output syntax, and its legacy generated
+table base; the public 18-bit `PlatformMask` remains an exact bridge for the
+original AGTree platform data.
 
 ```rust
 use std::sync::Arc;

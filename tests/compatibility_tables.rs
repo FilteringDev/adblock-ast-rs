@@ -1,17 +1,19 @@
 use std::collections::HashSet;
 
 use adblock_ast::compatibility_tables::{
-    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, FeatureSupport,
-    GENERATED_AGGREGATE_SHA256, GENERATED_AT_SOURCE_COMMIT, GENERATED_SCHEMA_VERSION,
-    GENERATOR_VERSION, GenericPlatform, JsonPathDialect, MODIFIER_ENTRY_COUNT, MODIFIER_ROW_COUNT,
-    Platform, PlatformDefinition, PlatformDefinitionError, PlatformGroupDefinition, PlatformMask,
-    PlatformQuery, PlatformQueryError, PlatformRegistry, ProvenanceKind, REDIRECT_ENTRY_COUNT,
-    REDIRECT_ROW_COUNT, RedirectData, ResourceType, RuleFamily, SCRIPTLET_ENTRY_COUNT,
-    SCRIPTLET_ROW_COUNT, SOURCE_ROW_MANIFEST, ScriptletData, SelectorDialect, SpecificPlatform,
-    SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax, modifiers, normalize_modifier_name,
-    normalize_redirect_name, parse_platform_mask, parse_redirect_name, redirects, scriptlets,
+    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRecord,
+    CompatibilityRow, CompatibilityTable, FeatureSupport, GENERATED_AGGREGATE_SHA256,
+    GENERATED_AT_SOURCE_COMMIT, GENERATED_SCHEMA_VERSION, GENERATOR_VERSION, GenericPlatform,
+    JsonPathDialect, MODIFIER_ENTRY_COUNT, MODIFIER_ROW_COUNT, Platform, PlatformAvailability,
+    PlatformDefinition, PlatformDefinitionError, PlatformDescriptor, PlatformGroupDefinition,
+    PlatformMask, PlatformQuery, PlatformQueryError, PlatformRegistry, ProvenanceKind,
+    REDIRECT_ENTRY_COUNT, REDIRECT_ROW_COUNT, RedirectData, ResourceType, RuleFamily,
+    SCRIPTLET_ENTRY_COUNT, SCRIPTLET_ROW_COUNT, SOURCE_ROW_MANIFEST, ScriptletData,
+    SelectorDialect, SpecificPlatform, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
+    modifiers, normalize_modifier_name, normalize_redirect_name, parse_platform_mask,
+    parse_redirect_name, redirects, scriptlets,
 };
-use adblock_ast::nodes::AdblockProduct;
+use adblock_ast::nodes::{AdblockProduct, AdblockSyntax};
 
 fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) {
     for row in rows {
@@ -21,6 +23,77 @@ fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) 
             .expect("every generated row has a complete manifest entry");
         assert_eq!(source.provenance, row.provenance);
         assert_eq!(source.entry_count, row.entries.len());
+    }
+}
+
+fn assert_generated_legacy_bridge<T: CompatibilityRecord + 'static>(
+    table: &CompatibilityTable<T>,
+    expected_rows: usize,
+    expected_entries: usize,
+) {
+    assert_eq!(table.rows().len(), expected_rows);
+    assert_eq!(
+        table
+            .rows()
+            .iter()
+            .map(|row| row.entries.len())
+            .sum::<usize>(),
+        expected_entries
+    );
+
+    for row in table.rows() {
+        for entry in row.entries {
+            let expanded: Vec<_> = entry.platforms.specific_platforms().collect();
+            assert!(!expanded.is_empty(), "row {}", row.identity);
+            assert_eq!(
+                expanded,
+                SpecificPlatform::LEGACY_ALL
+                    .iter()
+                    .copied()
+                    .filter(|platform| entry.platforms.contains(platform.mask()))
+                    .collect::<Vec<_>>(),
+                "row {} has non-deterministic legacy expansion",
+                row.identity
+            );
+        }
+
+        for name in row.names {
+            let selected = table.get_row(name);
+            assert_eq!(selected.len(), row.entries.len());
+            assert!(std::ptr::eq(selected.as_ptr(), row.entries.as_ptr()));
+            for platform in SpecificPlatform::LEGACY_ALL {
+                let expected = row
+                    .entries
+                    .iter()
+                    .find(|entry| entry.platforms.contains(platform.mask()))
+                    .map(|entry| &entry.data);
+                let actual = table.single(name, *platform);
+                match (expected, actual) {
+                    (Some(expected), Some(actual)) => {
+                        assert!(
+                            std::ptr::eq(expected, actual),
+                            "row {} name {name} platform {platform:?} selected another variant",
+                            row.identity
+                        );
+                    }
+                    (None, None) => {}
+                    (expected, actual) => {
+                        panic!(
+                            "row {} name {name} platform {platform:?}: expected={} got={}",
+                            row.identity,
+                            expected.is_some(),
+                            actual.is_some()
+                        );
+                    }
+                }
+                assert_eq!(
+                    table
+                        .get(name, &Platform::from(*platform))
+                        .map(std::ptr::from_ref),
+                    actual.map(std::ptr::from_ref)
+                );
+            }
+        }
     }
 }
 
@@ -111,6 +184,408 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             .count(),
         8
     );
+}
+
+#[test]
+fn legacy_platform_identity_preserves_every_name_mask_product_and_syntax() {
+    use SpecificPlatform as S;
+
+    let expected = [
+        (
+            S::AdgOsWindows,
+            "adg_os_windows",
+            1_u32 << 0,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgOsMac,
+            "adg_os_mac",
+            1_u32 << 1,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgOsAndroid,
+            "adg_os_android",
+            1_u32 << 2,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgExtChrome,
+            "adg_ext_chrome",
+            1_u32 << 3,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgExtOpera,
+            "adg_ext_opera",
+            1_u32 << 4,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgExtEdge,
+            "adg_ext_edge",
+            1_u32 << 5,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgExtFirefox,
+            "adg_ext_firefox",
+            1_u32 << 6,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgCbAndroid,
+            "adg_cb_android",
+            1_u32 << 7,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgCbIos,
+            "adg_cb_ios",
+            1_u32 << 8,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::AdgCbSafari,
+            "adg_cb_safari",
+            1_u32 << 9,
+            AdblockProduct::AdGuard,
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            S::UboExtChrome,
+            "ubo_ext_chrome",
+            1_u32 << 10,
+            AdblockProduct::UBlockOrigin,
+            AdblockSyntax::UBlockOrigin,
+        ),
+        (
+            S::UboExtOpera,
+            "ubo_ext_opera",
+            1_u32 << 11,
+            AdblockProduct::UBlockOrigin,
+            AdblockSyntax::UBlockOrigin,
+        ),
+        (
+            S::UboExtEdge,
+            "ubo_ext_edge",
+            1_u32 << 12,
+            AdblockProduct::UBlockOrigin,
+            AdblockSyntax::UBlockOrigin,
+        ),
+        (
+            S::UboExtFirefox,
+            "ubo_ext_firefox",
+            1_u32 << 13,
+            AdblockProduct::UBlockOrigin,
+            AdblockSyntax::UBlockOrigin,
+        ),
+        (
+            S::AbpExtChrome,
+            "abp_ext_chrome",
+            1_u32 << 14,
+            AdblockProduct::AdblockPlus,
+            AdblockSyntax::AdblockPlus,
+        ),
+        (
+            S::AbpExtOpera,
+            "abp_ext_opera",
+            1_u32 << 15,
+            AdblockProduct::AdblockPlus,
+            AdblockSyntax::AdblockPlus,
+        ),
+        (
+            S::AbpExtEdge,
+            "abp_ext_edge",
+            1_u32 << 16,
+            AdblockProduct::AdblockPlus,
+            AdblockSyntax::AdblockPlus,
+        ),
+        (
+            S::AbpExtFirefox,
+            "abp_ext_firefox",
+            1_u32 << 17,
+            AdblockProduct::AdblockPlus,
+            AdblockSyntax::AdblockPlus,
+        ),
+    ];
+
+    assert_eq!(S::ALL, S::LEGACY_ALL);
+    assert_eq!(S::ALL.len(), 18);
+    assert_eq!(
+        S::ALL.to_vec(),
+        expected
+            .iter()
+            .map(|(platform, _, _, _, _)| *platform)
+            .collect::<Vec<_>>()
+    );
+
+    for (index, (platform, name, bits, product, output_syntax)) in expected.into_iter().enumerate()
+    {
+        let descriptor = platform.descriptor();
+        let mask = PlatformMask::new(bits).expect("legacy one-bit mask");
+
+        assert_eq!(platform, S::ALL[index]);
+        assert_eq!(platform.as_str(), name);
+        assert_eq!(S::from_name(name), Some(platform));
+        assert_eq!(
+            S::from_name(&format!("  {}  ", name.to_ascii_uppercase())),
+            Some(platform)
+        );
+        assert_eq!(platform.mask(), mask);
+        assert_eq!(platform.mask().bits(), bits);
+        assert_eq!(platform.legacy_base(), platform);
+        assert_eq!(platform.product(), product);
+        assert_eq!(platform.availability(), PlatformAvailability::Available);
+        assert_eq!(platform.output_syntax(), output_syntax);
+        assert_eq!(
+            platform.accepted_syntaxes(),
+            &[AdblockSyntax::Common, output_syntax]
+        );
+
+        assert_eq!(descriptor.platform(), platform);
+        assert_eq!(descriptor.name(), name);
+        assert_eq!(descriptor.product(), product);
+        assert_eq!(descriptor.legacy_base(), platform);
+        assert_eq!(descriptor.legacy_mask(), mask);
+        assert_eq!(descriptor.availability(), PlatformAvailability::Available);
+        assert_eq!(
+            descriptor.accepted_syntaxes(),
+            &[AdblockSyntax::Common, output_syntax]
+        );
+        assert_eq!(descriptor.output_syntax(), output_syntax);
+        assert_eq!(
+            descriptor.supports_domain_regex(),
+            matches!(
+                platform,
+                S::AdgOsWindows
+                    | S::AdgOsMac
+                    | S::AdgOsAndroid
+                    | S::AdgExtChrome
+                    | S::AdgExtOpera
+                    | S::AdgExtEdge
+                    | S::AdgExtFirefox
+                    | S::UboExtChrome
+                    | S::UboExtOpera
+                    | S::UboExtEdge
+                    | S::UboExtFirefox
+            )
+        );
+        assert!(descriptor.accepts_syntax(AdblockSyntax::Common));
+        assert!(descriptor.accepts_syntax(output_syntax));
+        for syntax in [
+            AdblockSyntax::AdGuard,
+            AdblockSyntax::UBlockOrigin,
+            AdblockSyntax::AdblockPlus,
+        ] {
+            assert_eq!(descriptor.accepts_syntax(syntax), syntax == output_syntax);
+        }
+
+        assert_eq!(mask.specific_platforms().collect::<Vec<_>>(), [platform]);
+        assert_eq!(Platform::from(platform).specific(), Some(platform));
+        assert_eq!(Platform::from(platform).as_str(), name);
+        assert_eq!(Platform::from(platform).product(), Some(product));
+    }
+
+    assert!(PlatformAvailability::Available.is_available());
+    assert!(!PlatformAvailability::Available.is_reserved());
+    assert!(PlatformAvailability::Reserved.is_reserved());
+    assert_eq!(
+        GenericPlatform::Any
+            .mask()
+            .specific_platforms()
+            .collect::<Vec<_>>(),
+        S::ALL
+    );
+}
+
+#[test]
+fn legacy_generic_platforms_preserve_all_expansions_and_ordering() {
+    use GenericPlatform as G;
+    use SpecificPlatform as S;
+
+    let expected: [(
+        GenericPlatform,
+        &str,
+        &[SpecificPlatform],
+        Option<AdblockProduct>,
+    ); 12] = [
+        (
+            G::AdgOsAny,
+            "adg_os_any",
+            &[S::AdgOsWindows, S::AdgOsMac, S::AdgOsAndroid],
+            Some(AdblockProduct::AdGuard),
+        ),
+        (
+            G::AdgSafariAny,
+            "adg_safari_any",
+            &[S::AdgCbIos, S::AdgCbSafari],
+            Some(AdblockProduct::AdGuard),
+        ),
+        (
+            G::AdgExtChromium,
+            "adg_ext_chromium",
+            &[S::AdgExtChrome, S::AdgExtOpera, S::AdgExtEdge],
+            Some(AdblockProduct::AdGuard),
+        ),
+        (
+            G::AdgExtAny,
+            "adg_ext_any",
+            &[
+                S::AdgExtChrome,
+                S::AdgExtOpera,
+                S::AdgExtEdge,
+                S::AdgExtFirefox,
+            ],
+            Some(AdblockProduct::AdGuard),
+        ),
+        (
+            G::AdgAny,
+            "adg_any",
+            &[
+                S::AdgOsWindows,
+                S::AdgOsMac,
+                S::AdgOsAndroid,
+                S::AdgExtChrome,
+                S::AdgExtOpera,
+                S::AdgExtEdge,
+                S::AdgExtFirefox,
+                S::AdgCbAndroid,
+                S::AdgCbIos,
+                S::AdgCbSafari,
+            ],
+            Some(AdblockProduct::AdGuard),
+        ),
+        (
+            G::UboExtChromium,
+            "ubo_ext_chromium",
+            &[S::UboExtChrome, S::UboExtOpera, S::UboExtEdge],
+            Some(AdblockProduct::UBlockOrigin),
+        ),
+        (
+            G::UboExtAny,
+            "ubo_ext_any",
+            &[
+                S::UboExtChrome,
+                S::UboExtOpera,
+                S::UboExtEdge,
+                S::UboExtFirefox,
+            ],
+            Some(AdblockProduct::UBlockOrigin),
+        ),
+        (
+            G::UboAny,
+            "ubo_any",
+            &[
+                S::UboExtChrome,
+                S::UboExtOpera,
+                S::UboExtEdge,
+                S::UboExtFirefox,
+            ],
+            Some(AdblockProduct::UBlockOrigin),
+        ),
+        (
+            G::AbpExtChromium,
+            "abp_ext_chromium",
+            &[S::AbpExtChrome, S::AbpExtOpera, S::AbpExtEdge],
+            Some(AdblockProduct::AdblockPlus),
+        ),
+        (
+            G::AbpExtAny,
+            "abp_ext_any",
+            &[
+                S::AbpExtChrome,
+                S::AbpExtOpera,
+                S::AbpExtEdge,
+                S::AbpExtFirefox,
+            ],
+            Some(AdblockProduct::AdblockPlus),
+        ),
+        (
+            G::AbpAny,
+            "abp_any",
+            &[
+                S::AbpExtChrome,
+                S::AbpExtOpera,
+                S::AbpExtEdge,
+                S::AbpExtFirefox,
+            ],
+            Some(AdblockProduct::AdblockPlus),
+        ),
+        (G::Any, "any", S::LEGACY_ALL, None),
+    ];
+
+    let registry = PlatformRegistry::builtins();
+    assert_eq!(
+        G::ALL,
+        expected
+            .iter()
+            .map(|(group, _, _, _)| *group)
+            .collect::<Vec<_>>()
+    );
+    for (group, name, members, product) in expected {
+        let expected_bits = members
+            .iter()
+            .fold(0_u32, |bits, platform| bits | platform.mask().bits());
+        assert_eq!(group.as_str(), name);
+        assert_eq!(G::from_name(name), Some(group));
+        assert_eq!(G::from_name(&name.to_ascii_uppercase()), Some(group));
+        assert_eq!(group.mask().bits(), expected_bits);
+        assert_eq!(group.product(), product);
+        assert_eq!(
+            group.mask().specific_platforms().collect::<Vec<_>>(),
+            members
+        );
+        assert_eq!(parse_platform_mask(name), Some(group.mask()));
+        assert_eq!(
+            registry
+                .concrete_platforms(group)
+                .expect("built-in group")
+                .iter()
+                .map(Platform::specific)
+                .collect::<Vec<_>>(),
+            members.iter().copied().map(Some).collect::<Vec<_>>()
+        );
+    }
+
+    assert_eq!(
+        (G::AdgAny | G::UboAny | S::AbpExtChrome)
+            .specific_platforms()
+            .collect::<Vec<_>>(),
+        [
+            S::AdgOsWindows,
+            S::AdgOsMac,
+            S::AdgOsAndroid,
+            S::AdgExtChrome,
+            S::AdgExtOpera,
+            S::AdgExtEdge,
+            S::AdgExtFirefox,
+            S::AdgCbAndroid,
+            S::AdgCbIos,
+            S::AdgCbSafari,
+            S::UboExtChrome,
+            S::UboExtOpera,
+            S::UboExtEdge,
+            S::UboExtFirefox,
+            S::AbpExtChrome,
+        ]
+    );
+}
+
+#[test]
+fn generated_tables_preserve_every_legacy_row_entry_and_lookup() {
+    assert_generated_legacy_bridge(modifiers(), MODIFIER_ROW_COUNT, MODIFIER_ENTRY_COUNT);
+    assert_generated_legacy_bridge(redirects(), REDIRECT_ROW_COUNT, REDIRECT_ENTRY_COUNT);
+    assert_generated_legacy_bridge(scriptlets(), SCRIPTLET_ROW_COUNT, SCRIPTLET_ENTRY_COUNT);
 }
 
 #[test]
@@ -439,6 +914,8 @@ fn compatibility_models_are_directly_constructible_and_thread_safe() {
 
     assert_send_sync::<RedirectData>();
     assert_send_sync::<ScriptletData>();
+    assert_send_sync::<PlatformDescriptor>();
+    assert_send_sync::<PlatformAvailability>();
     assert_send_sync::<PlatformMask>();
 
     let redirect = RedirectData {
@@ -623,6 +1100,168 @@ fn custom_platforms_inherit_concrete_bases_and_apply_overrides() {
             .expect("child override"),
         FeatureSupport::Supported
     );
+}
+
+#[test]
+fn custom_platforms_preserve_every_legacy_base_and_generated_query() {
+    let custom_names: Vec<_> = (0..SpecificPlatform::ALL.len())
+        .map(|index| format!("custom_platform_{index}"))
+        .collect();
+    let mut builder = PlatformRegistry::builder();
+    for (name, base) in custom_names.iter().zip(SpecificPlatform::ALL) {
+        builder.add_platform(PlatformDefinition::new(name.as_str(), *base));
+    }
+    builder.add_platform(
+        PlatformDefinition::new("custom_twice", Platform::custom("custom_platform_0"))
+            .with_override(
+                SyntaxFeature::network_modifier("inherited_override"),
+                FeatureSupport::Removed,
+            ),
+    );
+    let registry = builder.build().expect("all legacy bases remain valid");
+
+    for (name, base) in custom_names.iter().zip(SpecificPlatform::ALL) {
+        let custom = Platform::custom(name.as_str());
+        assert_eq!(
+            registry
+                .specific_platform(custom.clone())
+                .expect("custom base"),
+            *base
+        );
+        assert_eq!(
+            registry.product(custom.clone()).expect("custom product"),
+            base.product()
+        );
+        assert_eq!(
+            registry
+                .concrete_support(
+                    custom.clone(),
+                    SyntaxFeature::rule_family(RuleFamily::Network)
+                )
+                .expect("inherited rule-family support"),
+            registry
+                .concrete_support(*base, SyntaxFeature::rule_family(RuleFamily::Network))
+                .expect("built-in rule-family support")
+        );
+
+        let inherited = modifiers()
+            .query("domain", custom, &registry)
+            .expect("custom generated-table query");
+        let direct = modifiers().single("domain", *base);
+        assert_eq!(
+            inherited.map(std::ptr::from_ref),
+            direct.map(std::ptr::from_ref)
+        );
+    }
+
+    assert_eq!(
+        registry
+            .specific_platform("custom_twice")
+            .expect("second inheritance level"),
+        SpecificPlatform::AdgOsWindows
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                "custom_twice",
+                SyntaxFeature::network_modifier("inherited_override"),
+            )
+            .expect("child override"),
+        FeatureSupport::Removed
+    );
+}
+
+#[test]
+fn reserved_future_target_names_cannot_be_registered_as_custom_names() {
+    let reserved = [
+        "adg_ext_chrome_mv3",
+        "adg_ext_opera_mv3",
+        "adg_ext_edge_mv3",
+        "adg_ext_firefox_mv3",
+        "ubo_ext_chrome_mv3",
+        "ubo_ext_opera_mv3",
+        "ubo_ext_edge_mv3",
+        "ubo_ext_firefox_mv3",
+        "ubo_ext_safari_mv3",
+        "abp_ext_chrome_mv3",
+        "abp_ext_opera_mv3",
+        "abp_ext_edge_mv3",
+        "abp_ext_firefox_mv3",
+        "wblock_cb_macos",
+        "wblock_cb_ios",
+        "wblock_cb_ipados",
+        "wblock_cb_visionos",
+        "wblock_ext_safari_macos",
+        "wblock_ext_safari_ios",
+        "wblock_ext_safari_ipados",
+        "wblock_ext_safari_visionos",
+        "adg_ext_chromium_mv3",
+        "adg_ext_mv3",
+        "ubo_ext_chromium_mv3",
+        "ubo_ext_mv3",
+        "abp_ext_chromium_mv3",
+        "abp_ext_mv3",
+        "abp_ext_current",
+        "wblock_cb_any",
+        "wblock_ext_safari_any",
+        "wblock_any",
+        "mv3_any",
+        "all_available_builtins",
+        "all_known_builtins",
+    ];
+
+    for name in reserved {
+        let platform_reference = Platform::try_custom(name).expect_err("reserved platform name");
+        assert!(matches!(
+            platform_reference,
+            PlatformDefinitionError::ReservedName {
+                availability: PlatformAvailability::Reserved,
+                ..
+            }
+        ));
+        let group_reference = adblock_ast::compatibility_tables::PlatformGroup::try_custom(name)
+            .expect_err("reserved group name");
+        assert!(matches!(
+            group_reference,
+            PlatformDefinitionError::ReservedName {
+                availability: PlatformAvailability::Reserved,
+                ..
+            }
+        ));
+
+        let platform_definition = PlatformRegistry::builder()
+            .with_platform(PlatformDefinition::new(
+                name,
+                SpecificPlatform::AdgExtChrome,
+            ))
+            .build()
+            .expect_err("reserved custom platform definition");
+        assert!(matches!(
+            platform_definition,
+            PlatformDefinitionError::ReservedName { .. }
+        ));
+
+        let group_definition = PlatformRegistry::builder()
+            .with_group(PlatformGroupDefinition::new(
+                name,
+                [SpecificPlatform::AdgExtChrome],
+            ))
+            .build()
+            .expect_err("reserved custom group definition");
+        assert!(matches!(
+            group_definition,
+            PlatformDefinitionError::ReservedName { .. }
+        ));
+    }
+
+    assert!(Platform::try_custom("managed_chrome").is_ok());
+    PlatformRegistry::builder()
+        .with_platform(PlatformDefinition::new(
+            "managed_chrome",
+            SpecificPlatform::AdgExtChrome,
+        ))
+        .build()
+        .expect("ordinary custom names remain supported");
 }
 
 #[test]

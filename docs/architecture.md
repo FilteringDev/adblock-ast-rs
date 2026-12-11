@@ -90,6 +90,15 @@ Boolean folded across mixed members. Conversion requires a concrete resolved
 platform, while group queries are used to inspect capability sets. Undefined
 support fails closed at validation/conversion boundaries.
 
+Built-in `SpecificPlatform` values are semantic target identities, not packed
+mask discriminants. Their `PlatformDescriptor` records the concrete product,
+availability, native accepted syntaxes, output syntax, and a legacy base with
+the corresponding AGTree compatibility bit. `PlatformMask` remains the
+generated-data bridge for the original 18 targets, and
+`SpecificPlatform::ALL` and `SpecificPlatform::LEGACY_ALL` currently contain
+exactly that legacy set. Planned target names can be reserved without exposing
+new variants or changing generated compatibility data.
+
 Runtime I/O is an optional module boundary. Tokio 1.54.1 with `io-util`,
 `rt-multi-thread`, and `sync` backs the implemented default-enabled pipeline;
 the exact scope and no-default-feature consequences are recorded in
