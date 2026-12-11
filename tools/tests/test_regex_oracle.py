@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 
 TOOLS_DIRECTORY = Path(__file__).resolve().parents[1]
@@ -24,6 +25,13 @@ FAKE_ADAPTER = (
     Path(__file__).resolve().parent / "fakes" / "regex_oracle_adapter.py"
 )
 CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles.jsonl"
+UBO_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-ubo.jsonl"
+UBO_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubo.mjs"
+)
+UBOL_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubol.mjs"
+)
 
 
 class RegexOracleTest(unittest.TestCase):
@@ -129,6 +137,47 @@ class RegexOracleTest(unittest.TestCase):
                 "dnr-replacement-tokens",
                 "ordinary-path",
             ],
+        )
+
+    def test_ubo_corpus_covers_product_stages_without_requiring_roots(self) -> None:
+        fixtures = regex_oracle.load_fixtures(UBO_CORPUS)
+
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {"ubo", "ubol"},
+        )
+        self.assertEqual(
+            {fixture.stage for fixture in fixtures},
+            {"recognize", "compile", "translate", "match"},
+        )
+        self.assertEqual(
+            {
+                fixture.context
+                for fixture in fixtures
+                if fixture.adapter == "ubo" and fixture.stage == "match"
+            },
+            {
+                "network-pattern",
+                "domain-regex",
+                "header-regex",
+                "replacement-regex",
+            },
+        )
+
+        with mock.patch.object(
+            regex_oracle.shutil,
+            "which",
+            return_value="/toolchain/node",
+        ):
+            adapters = regex_oracle.parse_adapters(
+                [
+                    f"ubo={UBO_ADAPTER}",
+                    f"ubol={UBOL_ADAPTER}",
+                ]
+            )
+        self.assertEqual(
+            set(adapters),
+            {"ubo", "ubol"},
         )
 
     def test_request_removes_fixture_only_fields_and_adds_protocol_version(
@@ -325,6 +374,41 @@ class RegexOracleTest(unittest.TestCase):
         )
 
         self.assertEqual(adapter.command, (sys.executable, os.fspath(script)))
+
+    def test_non_executable_node_adapter_uses_pinned_entry_runtime(self) -> None:
+        script = self.base / "adapter.mjs"
+        script.write_text("export {};\n", encoding="utf-8")
+        script.chmod(0o644)
+
+        with mock.patch.object(
+            regex_oracle.shutil,
+            "which",
+            return_value="/toolchain/node",
+        ):
+            adapter = regex_oracle.parse_adapter(
+                f"fixture-self={os.fspath(script)}"
+            )
+
+        self.assertEqual(
+            adapter.command,
+            ("/toolchain/node", os.fspath(script)),
+        )
+
+    def test_non_executable_node_adapter_reports_unavailable_runtime(self) -> None:
+        script = self.base / "adapter.mjs"
+        script.write_text("export {};\n", encoding="utf-8")
+        script.chmod(0o644)
+
+        with (
+            mock.patch.object(regex_oracle.shutil, "which", return_value=None),
+            self.assertRaisesRegex(
+                regex_oracle.RegexOracleError,
+                "Node.js runtime",
+            ),
+        ):
+            regex_oracle.parse_adapter(
+                f"fixture-self={os.fspath(script)}"
+            )
 
     def test_observation_mismatch_is_rejected(self) -> None:
         value = self.fixture_value()

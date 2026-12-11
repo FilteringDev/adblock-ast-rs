@@ -218,8 +218,33 @@ Run both source contracts through `check-repository` and `check-package`; they
 do not require oracle roots. The scheduled/manual-only
 `regex-oracle-conformance.yml` isolates exact GitHub and GitLab checkouts in
 runner temporary storage, materializes only manifest-declared submodules, and
-runs the protocol corpus with the focused fake rather than unavailable product
-adapters.
+runs the focused protocol fake plus the pinned headless uBO/uBOL adapter corpus.
+Browser-only DNR validation and application remain unavailable rather than
+being inferred from Node.js conversion.
+
+The PR 6 uBO corpus separates the headless engine boundaries:
+
+- `ubo` observes the pinned MV2 `AstFilterParser`, `FilterCompiler`,
+  `StaticNetFilteringEngine`, stock DNR converter, and source-provided
+  replacement parser.
+- `ubol` observes the pinned uBOL parser, JavaScript compilation, custom
+  filter conversion, and the embedded pinned uBO stock converter.
+- Browser `isRegexSupported()`, dynamic-rule installation, and request
+  application are unavailable in these headless adapters; no Node outcome is
+  promoted to Chromium, Firefox, Safari, or WebKit evidence.
+
+The runner permits non-executable original `.py` and `.mjs` entries through the
+selected Python or `node` interpreter without invoking a shell. Product adapters
+are run only with the manifest roots and exact runtime configured:
+
+```sh
+ADBLOCK_AST_UBO_ROOT=/path/to/uBlock \
+ADBLOCK_AST_UBOL_ROOT=/path/to/uBOL-home \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-ubo.jsonl \
+  --adapter ubo=tools/regex-oracle-adapters/ubo.mjs \
+  --adapter ubol=tools/regex-oracle-adapters/ubol.mjs
+```
 
 ## Crates.io releases
 
