@@ -1,4 +1,8 @@
-use adblock_ast::compatibility_tables::SpecificPlatform;
+use std::sync::Arc;
+
+use adblock_ast::compatibility_tables::{
+    Platform, PlatformDefinition, PlatformRegistry, SpecificPlatform,
+};
 use adblock_ast::converter::{
     ConversionOptions, FilterListConversionResult, RuleConversionResult, convert_filter_list,
     convert_rule,
@@ -41,6 +45,138 @@ fn public_contract_defaults_are_safe_and_types_are_send_sync() {
         ConversionOptions::default(),
         ConversionOptions::new(SpecificPlatform::AdgExtChrome)
     );
+}
+
+#[test]
+fn runtime_targets_convert_by_descriptor_output_syntax() {
+    for (target, source, expected) in [
+        (
+            SpecificPlatform::AdgExtChromeMv3,
+            "example.org##+js(set-constant.js, ads, true)",
+            "example.org#%#//scriptlet('set-constant', 'ads', 'true')",
+        ),
+        (
+            SpecificPlatform::UboExtChromeMv3,
+            "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
+            "example.org##+js(set-constant.js, ads, [])",
+        ),
+        (
+            SpecificPlatform::AbpExtChromeMv3,
+            "example.org##+js(set-constant.js, ads, true)",
+            "example.org#$#override-property-read ads true",
+        ),
+        (
+            SpecificPlatform::WblockExtSafariMacos,
+            "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
+            "example.org##+js(set-constant.js, ads, [])",
+        ),
+        (
+            SpecificPlatform::WblockCbIos,
+            "example.org#$#override-property-read ads true",
+            "example.org##+js(set-constant.js, ads, true)",
+        ),
+    ] {
+        let (result, generated) = convert(source, target);
+        assert_eq!(generated, [expected], "{source} -> {target:?}");
+        assert!(result.converted);
+        assert_eq!(result.target, target);
+        assert_eq!(result.target_syntax, target.output_syntax());
+        assert_eq!(
+            result.target_platform.product(),
+            Some(target.product()),
+            "actual product identity must remain distinct from output dialect"
+        );
+    }
+
+    let same_ubo = parse("example.org##+js(set-constant.js, ads, true)");
+    let unchanged = convert_rule(
+        &same_ubo,
+        &ConversionOptions::new(SpecificPlatform::WblockExtSafariVisionos),
+    )
+    .expect("wBlock accepts its uBlock Origin output dialect");
+    assert!(!unchanged.converted);
+}
+
+#[test]
+fn unavailable_runtime_targets_fail_before_conversion_or_noop() {
+    for target in [
+        SpecificPlatform::AdgExtFirefoxMv3,
+        SpecificPlatform::AbpExtFirefoxMv3,
+    ] {
+        for input in [
+            "! comment",
+            "example.org#%#//scriptlet('set-constant', 'ads', 'true')",
+            "example.org#$#override-property-read ads true",
+        ] {
+            let error = convert_rule(&parse(input), &ConversionOptions::new(target))
+                .expect_err("unavailable target");
+            assert_eq!(error.kind(), ConversionErrorKind::UnsupportedSyntax);
+            assert!(error.message().contains("unavailable"));
+        }
+    }
+}
+
+#[test]
+fn custom_runtime_targets_retain_identity_and_availability() {
+    let registry = Arc::new(
+        PlatformRegistry::builder()
+            .with_platform(PlatformDefinition::new(
+                "managed_wblock",
+                SpecificPlatform::WblockCbMacos,
+            ))
+            .with_platform(PlatformDefinition::new(
+                "managed_unavailable",
+                SpecificPlatform::AdgExtFirefoxMv3,
+            ))
+            .build()
+            .expect("custom runtime catalog bases"),
+    );
+    let wblock =
+        ConversionOptions::for_platform(Platform::custom("managed_wblock"), Arc::clone(&registry))
+            .expect("available custom wBlock");
+    let result = convert_rule(
+        &parse("example.org#%#//scriptlet('set-constant', 'ads', 'true')"),
+        &wblock,
+    )
+    .expect("custom wBlock output conversion");
+    assert_eq!(
+        generate_rule(&result.rules[0]).unwrap(),
+        "example.org##+js(set-constant.js, ads, true)"
+    );
+
+    let unavailable =
+        ConversionOptions::for_platform(Platform::custom("managed_unavailable"), registry)
+            .expect("known unavailable custom target remains registered");
+    let error = convert_rule(&parse("! comment"), &unavailable).expect_err("unavailable custom");
+    assert_eq!(error.kind(), ConversionErrorKind::UnsupportedSyntax);
+}
+
+#[test]
+fn mv3_runtime_targets_reject_regex_domain_values() {
+    for (source, target) in [
+        (
+            r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#,
+            SpecificPlatform::AdgExtChromeMv3,
+        ),
+        (
+            r#"/anilife[0-9]+\.(com|tv)/##.ad"#,
+            SpecificPlatform::UboExtChromeMv3,
+        ),
+        (
+            r#"ads$domain=/anilife[0-9]+\.(com|tv)/"#,
+            SpecificPlatform::AbpExtChromeMv3,
+        ),
+    ] {
+        let error = convert_rule(&parse(source), &ConversionOptions::new(target))
+            .expect_err("MV3 regex domain");
+        assert!(
+            matches!(
+                error.kind(),
+                ConversionErrorKind::InvalidRule | ConversionErrorKind::UnsupportedSyntax
+            ),
+            "{source} on {target:?}: {error:?}"
+        );
+    }
 }
 
 #[test]

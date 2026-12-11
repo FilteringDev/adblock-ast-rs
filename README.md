@@ -20,8 +20,8 @@ and hosts-file rules plus empty/tolerant-invalid entries. Static modifier,
 redirect, and scriptlet compatibility tables are generated from the pinned
 MIT-licensed AGTree data, and the validator performs platform, lifecycle,
 modifier, scriptlet-contract, trust, and conservative JSONPath checks without
-mutating the AST. Synchronous conversion now transforms owned AST values for a
-concrete AdGuard, uBlock Origin, or Adblock Plus target. The default
+mutating the AST. Synchronous conversion now transforms owned AST values for concrete AdGuard,
+uBlock Origin, Adblock Plus, or wBlock targets. The default
 `tokio-pipeline` feature adds bounded asynchronous filter-list streaming.
 General structured selector conversion is still intentionally limited. The
 project is not currently published to crates.io. Development checkouts retain
@@ -89,8 +89,34 @@ redirect, and scriptlet tables through `has`, `get`, `supports`, `query`, and
 an explicitly injected `PlatformRegistry` resolves built-in and custom
 platforms/groups. Each `SpecificPlatform` also exposes a `PlatformDescriptor`
 for product, availability, accepted/output syntax, and its legacy generated
-table base; the public 18-bit `PlatformMask` remains an exact bridge for the
-original AGTree platform data.
+table base. The public 18-bit `PlatformMask` remains an exact bridge for the
+original AGTree platform data and is not expanded for runtime-only targets.
+
+The first-class catalog includes available AdGuard, uBlock Origin Lite/Origin,
+and Adblock Plus Manifest V3 targets plus wBlock content-blocker and Safari
+extension targets. `SpecificPlatform::KNOWN_ALL` additionally contains the
+known but unavailable `adg_ext_firefox_mv3` and `abp_ext_firefox_mv3` identities.
+`AllAvailableBuiltins` and `AllKnownBuiltins` expose the two catalog scopes.
+Available concrete names are `adg_ext_chrome_mv3`, `adg_ext_opera_mv3`,
+`adg_ext_edge_mv3`, `ubo_ext_chrome_mv3`, `ubo_ext_opera_mv3`,
+`ubo_ext_edge_mv3`, `ubo_ext_firefox_mv3`, `ubo_ext_safari_mv3`,
+`abp_ext_chrome_mv3`, `abp_ext_opera_mv3`, `abp_ext_edge_mv3`,
+`wblock_cb_macos`, `wblock_cb_ios`, `wblock_cb_ipados`,
+`wblock_cb_visionos`, `wblock_ext_safari_macos`,
+`wblock_ext_safari_ios`, `wblock_ext_safari_ipados`, and
+`wblock_ext_safari_visionos`.
+
+Public catalog groups are `adg_ext_chromium_mv3`, `adg_ext_mv3`,
+`ubo_ext_chromium_mv3`, `ubo_ext_mv3`, `abp_ext_chromium_mv3`,
+`abp_ext_mv3`, `abp_ext_current`, `wblock_cb_any`,
+`wblock_ext_safari_any`, `wblock_any`, `mv3_any`,
+`all_available_builtins`, and `all_known_builtins`. They never include an
+unavailable member unless the group is specifically the all-known catalog.
+
+wBlock has the distinct `AdblockProduct::WBlock` identity while accepting
+Common, AdGuard, uBlock Origin, and Adblock Plus source syntax and producing
+uBlock Origin output syntax. A legacy base is only a generated compatibility
+lookup bridge; it does not make two platform identities the same engine.
 
 ```rust
 use std::sync::Arc;
@@ -181,8 +207,12 @@ compose parse/convert/generate for text callers. `ConversionResult` always
 contains output plus an explicit `converted` flag. Compatible one-to-many
 results (notably Adblock Plus multi-call snippets) expand in source order.
 Unchanged values are exact owned clones; changed rule-level raw text and source
-spans are cleared while retained line endings remain intact. Use
-`ConversionOptions::for_platform` to pass an explicit custom registry.
+spans are cleared while retained line endings remain intact. Conversion selects
+its dialect from the descriptor `output_syntax`, so wBlock conversion uses
+uBlock Origin semantics without losing its distinct product identity.
+Unavailable targets fail validation/conversion even if the rule could otherwise
+be copied unchanged. Use `ConversionOptions::for_platform` to pass an explicit
+custom registry.
 
 ## Bounded async pipeline
 

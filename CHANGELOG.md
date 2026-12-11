@@ -20,6 +20,9 @@ protected tag is pushed.
   typed conflicts, and fail-closed queries.
 - Add parser capacity/reset and typed capacity-overflow contracts plus v5-style
   compatibility-table `has`/`get`/`supports`/`query`/`query_all` APIs.
+- Add first-class available/unavailable AdGuard, uBlock/UBOL, Adblock Plus MV3,
+  and wBlock runtime targets, descriptor-expanded catalog groups, wBlock syntax
+  compatibility, and `AdblockProduct::WBlock`.
 
 ### Changed
 
@@ -28,6 +31,9 @@ protected tag is pushed.
 - **BREAKING:** conversion and validation accept registry-aware platform
   contexts; built-in `SpecificPlatform` values remain internal/generated
   compatibility bridges rather than the primary public target model.
+- Keep the original 18-bit compatibility mask as a generated-data bridge while
+  target identity, availability, accepted/output syntax, and exact regex-domain
+  capability come from runtime platform descriptors.
 
 ### Fixed
 

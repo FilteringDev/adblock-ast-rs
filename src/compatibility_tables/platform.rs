@@ -18,7 +18,8 @@ const PLATFORM_NAME_ERROR: &str = "name must start with a lowercase ASCII letter
 
 /// A concrete platform identity.
 ///
-/// Built-in variants preserve the v5 platform vocabulary and map one-to-one to
+/// Built-in variants preserve the v5 vocabulary and extend it with the
+/// descriptor-backed runtime catalog. They map one-to-one to
 /// [`SpecificPlatform`]. `Custom` is a registry reference; callers should
 /// register its definition before querying support.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -60,6 +61,48 @@ pub enum Platform {
     AbpExtEdge,
     /// Adblock Plus extension for Firefox.
     AbpExtFirefox,
+    /// AdGuard Browser Extension for Chrome using Manifest V3.
+    AdgExtChromeMv3,
+    /// AdGuard Browser Extension for Opera using Manifest V3.
+    AdgExtOperaMv3,
+    /// AdGuard Browser Extension for Edge using Manifest V3.
+    AdgExtEdgeMv3,
+    /// Known AdGuard Browser Extension for Firefox using Manifest V3.
+    AdgExtFirefoxMv3,
+    /// uBlock Origin extension for Chrome using Manifest V3.
+    UboExtChromeMv3,
+    /// uBlock Origin extension for Opera using Manifest V3.
+    UboExtOperaMv3,
+    /// uBlock Origin extension for Edge using Manifest V3.
+    UboExtEdgeMv3,
+    /// uBlock Origin extension for Firefox using Manifest V3.
+    UboExtFirefoxMv3,
+    /// uBlock Origin extension for Safari using Manifest V3.
+    UboExtSafariMv3,
+    /// Adblock Plus extension for Chrome using Manifest V3.
+    AbpExtChromeMv3,
+    /// Adblock Plus extension for Opera using Manifest V3.
+    AbpExtOperaMv3,
+    /// Adblock Plus extension for Edge using Manifest V3.
+    AbpExtEdgeMv3,
+    /// Known Adblock Plus extension for Firefox using Manifest V3.
+    AbpExtFirefoxMv3,
+    /// wBlock Content Blocker for macOS.
+    WblockCbMacos,
+    /// wBlock Content Blocker for iOS.
+    WblockCbIos,
+    /// wBlock Content Blocker for iPadOS.
+    WblockCbIpados,
+    /// wBlock Content Blocker for visionOS.
+    WblockCbVisionos,
+    /// wBlock Safari extension for macOS.
+    WblockExtSafariMacos,
+    /// wBlock Safari extension for iOS.
+    WblockExtSafariIos,
+    /// wBlock Safari extension for iPadOS.
+    WblockExtSafariIpados,
+    /// wBlock Safari extension for visionOS.
+    WblockExtSafariVisionos,
     /// A concrete custom platform registered by canonical name.
     Custom(Box<str>),
 }
@@ -78,7 +121,7 @@ impl Platform {
     pub fn try_custom(name: impl Into<Box<str>>) -> Result<Self, PlatformDefinitionError> {
         let name = name.into();
         validate_platform_name(&name)?;
-        reject_reserved_platform_name(&name)?;
+        reject_custom_platform_name(&name)?;
         Ok(Self::Custom(name))
     }
 
@@ -127,6 +170,27 @@ impl Platform {
             Self::AbpExtOpera => SpecificPlatform::AbpExtOpera,
             Self::AbpExtEdge => SpecificPlatform::AbpExtEdge,
             Self::AbpExtFirefox => SpecificPlatform::AbpExtFirefox,
+            Self::AdgExtChromeMv3 => SpecificPlatform::AdgExtChromeMv3,
+            Self::AdgExtOperaMv3 => SpecificPlatform::AdgExtOperaMv3,
+            Self::AdgExtEdgeMv3 => SpecificPlatform::AdgExtEdgeMv3,
+            Self::AdgExtFirefoxMv3 => SpecificPlatform::AdgExtFirefoxMv3,
+            Self::UboExtChromeMv3 => SpecificPlatform::UboExtChromeMv3,
+            Self::UboExtOperaMv3 => SpecificPlatform::UboExtOperaMv3,
+            Self::UboExtEdgeMv3 => SpecificPlatform::UboExtEdgeMv3,
+            Self::UboExtFirefoxMv3 => SpecificPlatform::UboExtFirefoxMv3,
+            Self::UboExtSafariMv3 => SpecificPlatform::UboExtSafariMv3,
+            Self::AbpExtChromeMv3 => SpecificPlatform::AbpExtChromeMv3,
+            Self::AbpExtOperaMv3 => SpecificPlatform::AbpExtOperaMv3,
+            Self::AbpExtEdgeMv3 => SpecificPlatform::AbpExtEdgeMv3,
+            Self::AbpExtFirefoxMv3 => SpecificPlatform::AbpExtFirefoxMv3,
+            Self::WblockCbMacos => SpecificPlatform::WblockCbMacos,
+            Self::WblockCbIos => SpecificPlatform::WblockCbIos,
+            Self::WblockCbIpados => SpecificPlatform::WblockCbIpados,
+            Self::WblockCbVisionos => SpecificPlatform::WblockCbVisionos,
+            Self::WblockExtSafariMacos => SpecificPlatform::WblockExtSafariMacos,
+            Self::WblockExtSafariIos => SpecificPlatform::WblockExtSafariIos,
+            Self::WblockExtSafariIpados => SpecificPlatform::WblockExtSafariIpados,
+            Self::WblockExtSafariVisionos => SpecificPlatform::WblockExtSafariVisionos,
             Self::Custom(_) => return None,
         })
     }
@@ -139,6 +203,18 @@ impl Platform {
     pub const fn product(&self) -> Option<AdblockProduct> {
         match self.specific() {
             Some(platform) => Some(platform.product()),
+            None => None,
+        }
+    }
+
+    /// Returns the availability of a built-in concrete target.
+    ///
+    /// Custom references require a [`PlatformRegistry`] to resolve inherited
+    /// availability.
+    #[must_use]
+    pub const fn availability(&self) -> Option<PlatformAvailability> {
+        match self.specific() {
+            Some(platform) => Some(platform.availability()),
             None => None,
         }
     }
@@ -171,6 +247,27 @@ impl From<SpecificPlatform> for Platform {
             SpecificPlatform::AbpExtOpera => Self::AbpExtOpera,
             SpecificPlatform::AbpExtEdge => Self::AbpExtEdge,
             SpecificPlatform::AbpExtFirefox => Self::AbpExtFirefox,
+            SpecificPlatform::AdgExtChromeMv3 => Self::AdgExtChromeMv3,
+            SpecificPlatform::AdgExtOperaMv3 => Self::AdgExtOperaMv3,
+            SpecificPlatform::AdgExtEdgeMv3 => Self::AdgExtEdgeMv3,
+            SpecificPlatform::AdgExtFirefoxMv3 => Self::AdgExtFirefoxMv3,
+            SpecificPlatform::UboExtChromeMv3 => Self::UboExtChromeMv3,
+            SpecificPlatform::UboExtOperaMv3 => Self::UboExtOperaMv3,
+            SpecificPlatform::UboExtEdgeMv3 => Self::UboExtEdgeMv3,
+            SpecificPlatform::UboExtFirefoxMv3 => Self::UboExtFirefoxMv3,
+            SpecificPlatform::UboExtSafariMv3 => Self::UboExtSafariMv3,
+            SpecificPlatform::AbpExtChromeMv3 => Self::AbpExtChromeMv3,
+            SpecificPlatform::AbpExtOperaMv3 => Self::AbpExtOperaMv3,
+            SpecificPlatform::AbpExtEdgeMv3 => Self::AbpExtEdgeMv3,
+            SpecificPlatform::AbpExtFirefoxMv3 => Self::AbpExtFirefoxMv3,
+            SpecificPlatform::WblockCbMacos => Self::WblockCbMacos,
+            SpecificPlatform::WblockCbIos => Self::WblockCbIos,
+            SpecificPlatform::WblockCbIpados => Self::WblockCbIpados,
+            SpecificPlatform::WblockCbVisionos => Self::WblockCbVisionos,
+            SpecificPlatform::WblockExtSafariMacos => Self::WblockExtSafariMacos,
+            SpecificPlatform::WblockExtSafariIos => Self::WblockExtSafariIos,
+            SpecificPlatform::WblockExtSafariIpados => Self::WblockExtSafariIpados,
+            SpecificPlatform::WblockExtSafariVisionos => Self::WblockExtSafariVisionos,
         }
     }
 }
@@ -201,9 +298,9 @@ impl fmt::Display for Platform {
 
 /// A named group of concrete platforms.
 ///
-/// Built-in variants preserve the v5 group vocabulary and map one-to-one to
-/// [`GenericPlatform`]. Custom groups are registered by
-/// [`PlatformGroupDefinition`].
+/// The original v5 variants map one-to-one to [`GenericPlatform`]; runtime
+/// catalog groups expand descriptor identities directly. Custom groups are
+/// registered by [`PlatformGroupDefinition`].
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum PlatformGroup {
@@ -229,13 +326,68 @@ pub enum PlatformGroup {
     AbpExtAny,
     /// Any Adblock Plus platform.
     AbpAny,
-    /// Every built-in concrete platform.
+    /// Every original AGTree concrete platform.
     Any,
+    /// Available AdGuard Chromium Manifest V3 extensions.
+    AdgExtChromiumMv3,
+    /// Available AdGuard Manifest V3 extensions.
+    AdgExtMv3,
+    /// Available uBlock Origin Chromium Manifest V3 extensions.
+    UboExtChromiumMv3,
+    /// Available uBlock Origin Manifest V3 extensions.
+    UboExtMv3,
+    /// Available Adblock Plus Chromium Manifest V3 extensions.
+    AbpExtChromiumMv3,
+    /// Available Adblock Plus Manifest V3 extensions.
+    AbpExtMv3,
+    /// All currently available Adblock Plus extension targets.
+    AbpExtCurrent,
+    /// All wBlock Content Blocker targets.
+    WblockCbAny,
+    /// All wBlock Safari extension targets.
+    WblockExtSafariAny,
+    /// All wBlock targets.
+    WblockAny,
+    /// All available Manifest V3 targets.
+    Mv3Any,
+    /// Every available built-in concrete target.
+    AllAvailableBuiltins,
+    /// Every known built-in concrete target, including unavailable identities.
+    AllKnownBuiltins,
     /// A custom group registered by canonical name.
     Custom(Box<str>),
 }
 
 impl PlatformGroup {
+    /// Every built-in group in deterministic declaration order.
+    pub const ALL: &'static [Self] = &[
+        Self::AdgOsAny,
+        Self::AdgSafariAny,
+        Self::AdgExtChromium,
+        Self::AdgExtAny,
+        Self::AdgAny,
+        Self::UboExtChromium,
+        Self::UboExtAny,
+        Self::UboAny,
+        Self::AbpExtChromium,
+        Self::AbpExtAny,
+        Self::AbpAny,
+        Self::Any,
+        Self::AdgExtChromiumMv3,
+        Self::AdgExtMv3,
+        Self::UboExtChromiumMv3,
+        Self::UboExtMv3,
+        Self::AbpExtChromiumMv3,
+        Self::AbpExtMv3,
+        Self::AbpExtCurrent,
+        Self::WblockCbAny,
+        Self::WblockExtSafariAny,
+        Self::WblockAny,
+        Self::Mv3Any,
+        Self::AllAvailableBuiltins,
+        Self::AllKnownBuiltins,
+    ];
+
     /// Creates an unchecked custom-group reference.
     #[must_use]
     pub fn custom(name: impl Into<Box<str>>) -> Self {
@@ -246,14 +398,21 @@ impl PlatformGroup {
     pub fn try_custom(name: impl Into<Box<str>>) -> Result<Self, PlatformDefinitionError> {
         let name = name.into();
         validate_platform_name(&name)?;
-        reject_reserved_platform_name(&name)?;
+        reject_custom_platform_name(&name)?;
         Ok(Self::Custom(name))
     }
 
     /// Parses a built-in group name without resolving custom definitions.
     #[must_use]
     pub fn from_name(name: &str) -> Option<Self> {
-        GenericPlatform::from_name(name).map(Self::from)
+        let name = name.trim();
+        if let Some(generic) = GenericPlatform::from_name(name) {
+            return Some(Self::from(generic));
+        }
+        Self::ALL
+            .iter()
+            .find(|group| group.as_str().eq_ignore_ascii_case(name))
+            .cloned()
     }
 
     /// Parses a built-in or valid custom group name.
@@ -276,10 +435,31 @@ impl PlatformGroup {
     pub fn as_str(&self) -> &str {
         match self {
             Self::Custom(name) => name,
-            _ => self
-                .generic()
-                .expect("non-custom group has a built-in representation")
-                .as_str(),
+            Self::AdgOsAny => "adg_os_any",
+            Self::AdgSafariAny => "adg_safari_any",
+            Self::AdgExtChromium => "adg_ext_chromium",
+            Self::AdgExtAny => "adg_ext_any",
+            Self::AdgAny => "adg_any",
+            Self::UboExtChromium => "ubo_ext_chromium",
+            Self::UboExtAny => "ubo_ext_any",
+            Self::UboAny => "ubo_any",
+            Self::AbpExtChromium => "abp_ext_chromium",
+            Self::AbpExtAny => "abp_ext_any",
+            Self::AbpAny => "abp_any",
+            Self::Any => "any",
+            Self::AdgExtChromiumMv3 => "adg_ext_chromium_mv3",
+            Self::AdgExtMv3 => "adg_ext_mv3",
+            Self::UboExtChromiumMv3 => "ubo_ext_chromium_mv3",
+            Self::UboExtMv3 => "ubo_ext_mv3",
+            Self::AbpExtChromiumMv3 => "abp_ext_chromium_mv3",
+            Self::AbpExtMv3 => "abp_ext_mv3",
+            Self::AbpExtCurrent => "abp_ext_current",
+            Self::WblockCbAny => "wblock_cb_any",
+            Self::WblockExtSafariAny => "wblock_ext_safari_any",
+            Self::WblockAny => "wblock_any",
+            Self::Mv3Any => "mv3_any",
+            Self::AllAvailableBuiltins => "all_available_builtins",
+            Self::AllKnownBuiltins => "all_known_builtins",
         }
     }
 
@@ -299,7 +479,20 @@ impl PlatformGroup {
             Self::AbpExtAny => GenericPlatform::AbpExtAny,
             Self::AbpAny => GenericPlatform::AbpAny,
             Self::Any => GenericPlatform::Any,
-            Self::Custom(_) => return None,
+            Self::AdgExtChromiumMv3
+            | Self::AdgExtMv3
+            | Self::UboExtChromiumMv3
+            | Self::UboExtMv3
+            | Self::AbpExtChromiumMv3
+            | Self::AbpExtMv3
+            | Self::AbpExtCurrent
+            | Self::WblockCbAny
+            | Self::WblockExtSafariAny
+            | Self::WblockAny
+            | Self::Mv3Any
+            | Self::AllAvailableBuiltins
+            | Self::AllKnownBuiltins
+            | Self::Custom(_) => return None,
         })
     }
 
@@ -308,14 +501,105 @@ impl PlatformGroup {
     pub const fn product(&self) -> Option<AdblockProduct> {
         match self.generic() {
             Some(group) => group.product(),
-            None => None,
+            None => match self {
+                Self::AdgExtChromiumMv3 | Self::AdgExtMv3 => Some(AdblockProduct::AdGuard),
+                Self::UboExtChromiumMv3 | Self::UboExtMv3 => Some(AdblockProduct::UBlockOrigin),
+                Self::AbpExtChromiumMv3 | Self::AbpExtMv3 | Self::AbpExtCurrent => {
+                    Some(AdblockProduct::AdblockPlus)
+                }
+                Self::WblockCbAny | Self::WblockExtSafariAny | Self::WblockAny => {
+                    Some(AdblockProduct::WBlock)
+                }
+                _ => None,
+            },
         }
+    }
+
+    /// Expands a built-in group to concrete targets in deterministic order.
+    ///
+    /// New catalog groups are expanded from target descriptors rather than
+    /// synthesized from legacy compatibility masks.
+    #[must_use]
+    pub fn specific_platforms(&self) -> Option<Vec<SpecificPlatform>> {
+        if let Some(generic) = self.generic() {
+            return Some(generic.mask().specific_platforms().collect());
+        }
+        Some(match self {
+            Self::AdgExtChromiumMv3 | Self::AdgExtMv3 => vec![
+                SpecificPlatform::AdgExtChromeMv3,
+                SpecificPlatform::AdgExtOperaMv3,
+                SpecificPlatform::AdgExtEdgeMv3,
+            ],
+            Self::UboExtChromiumMv3 => vec![
+                SpecificPlatform::UboExtChromeMv3,
+                SpecificPlatform::UboExtOperaMv3,
+                SpecificPlatform::UboExtEdgeMv3,
+            ],
+            Self::UboExtMv3 => vec![
+                SpecificPlatform::UboExtChromeMv3,
+                SpecificPlatform::UboExtOperaMv3,
+                SpecificPlatform::UboExtEdgeMv3,
+                SpecificPlatform::UboExtFirefoxMv3,
+                SpecificPlatform::UboExtSafariMv3,
+            ],
+            Self::AbpExtChromiumMv3 | Self::AbpExtMv3 => vec![
+                SpecificPlatform::AbpExtChromeMv3,
+                SpecificPlatform::AbpExtOperaMv3,
+                SpecificPlatform::AbpExtEdgeMv3,
+            ],
+            Self::AbpExtCurrent => vec![
+                SpecificPlatform::AbpExtChromeMv3,
+                SpecificPlatform::AbpExtOperaMv3,
+                SpecificPlatform::AbpExtEdgeMv3,
+                SpecificPlatform::AbpExtFirefox,
+            ],
+            Self::WblockCbAny => vec![
+                SpecificPlatform::WblockCbMacos,
+                SpecificPlatform::WblockCbIos,
+                SpecificPlatform::WblockCbIpados,
+                SpecificPlatform::WblockCbVisionos,
+            ],
+            Self::WblockExtSafariAny => vec![
+                SpecificPlatform::WblockExtSafariMacos,
+                SpecificPlatform::WblockExtSafariIos,
+                SpecificPlatform::WblockExtSafariIpados,
+                SpecificPlatform::WblockExtSafariVisionos,
+            ],
+            Self::WblockAny => vec![
+                SpecificPlatform::WblockCbMacos,
+                SpecificPlatform::WblockCbIos,
+                SpecificPlatform::WblockCbIpados,
+                SpecificPlatform::WblockCbVisionos,
+                SpecificPlatform::WblockExtSafariMacos,
+                SpecificPlatform::WblockExtSafariIos,
+                SpecificPlatform::WblockExtSafariIpados,
+                SpecificPlatform::WblockExtSafariVisionos,
+            ],
+            Self::Mv3Any => [
+                SpecificPlatform::AdgExtChromeMv3,
+                SpecificPlatform::AdgExtOperaMv3,
+                SpecificPlatform::AdgExtEdgeMv3,
+                SpecificPlatform::UboExtChromeMv3,
+                SpecificPlatform::UboExtOperaMv3,
+                SpecificPlatform::UboExtEdgeMv3,
+                SpecificPlatform::UboExtFirefoxMv3,
+                SpecificPlatform::UboExtSafariMv3,
+                SpecificPlatform::AbpExtChromeMv3,
+                SpecificPlatform::AbpExtOperaMv3,
+                SpecificPlatform::AbpExtEdgeMv3,
+            ]
+            .to_vec(),
+            Self::AllAvailableBuiltins => SpecificPlatform::ALL.to_vec(),
+            Self::AllKnownBuiltins => SpecificPlatform::KNOWN_ALL.to_vec(),
+            Self::Custom(_) => return None,
+            _ => return None,
+        })
     }
 
     /// Returns whether this is a built-in group.
     #[must_use]
     pub const fn is_built_in(&self) -> bool {
-        self.generic().is_some()
+        !matches!(self, Self::Custom(_))
     }
 }
 
@@ -1237,7 +1521,7 @@ impl PlatformRegistry {
         PlatformRegistryBuilder::new()
     }
 
-    /// Creates a registry containing all built-in v5 platforms and groups.
+    /// Creates a registry containing every known built-in platform and group.
     #[must_use]
     pub fn builtins() -> Self {
         Self::builder()
@@ -1245,7 +1529,7 @@ impl PlatformRegistry {
             .expect("the built-in platform registry is internally valid")
     }
 
-    /// Creates a registry containing all built-in v5 platforms and groups.
+    /// Creates a registry containing every known built-in platform and group.
     #[must_use]
     pub fn new() -> Self {
         Self::builtins()
@@ -1283,6 +1567,21 @@ impl PlatformRegistry {
         platform: impl Into<Platform>,
     ) -> Result<AdblockProduct, PlatformQueryError> {
         Ok(self.specific_platform(platform)?.product())
+    }
+
+    /// Resolves the availability of one built-in or custom concrete target.
+    ///
+    /// Custom platforms inherit the availability of their concrete base.
+    pub fn availability(
+        &self,
+        platform: impl Into<Platform>,
+    ) -> Result<PlatformAvailability, PlatformQueryError> {
+        Ok(self.specific_platform(platform)?.availability())
+    }
+
+    /// Returns whether one built-in or custom concrete target is available.
+    pub fn is_available(&self, platform: impl Into<Platform>) -> Result<bool, PlatformQueryError> {
+        Ok(self.availability(platform)?.is_available())
     }
 
     /// Expands a concrete or grouped query into distinct concrete platforms.
@@ -1328,12 +1627,16 @@ impl PlatformRegistry {
                 .platforms
                 .get(member.platform.as_str())
                 .expect("expanded registry member is registered");
-            let support = member
-                .overrides
-                .get(&feature)
-                .or_else(|| registered.overrides.get(&feature))
-                .copied()
-                .unwrap_or_else(|| built_in_support(registered.specific, &feature));
+            let support = if registered.specific.availability().is_available() {
+                member
+                    .overrides
+                    .get(&feature)
+                    .or_else(|| registered.overrides.get(&feature))
+                    .copied()
+                    .unwrap_or_else(|| built_in_support(registered.specific, &feature))
+            } else {
+                FeatureSupport::Unsupported
+            };
             if support == FeatureSupport::Unknown {
                 return Err(PlatformQueryError::UndefinedSupport {
                     platform: member.platform,
@@ -1445,7 +1748,7 @@ impl PlatformRegistry {
         let mut claimed_names = HashMap::new();
         let mut platforms = HashMap::new();
 
-        for specific in SpecificPlatform::ALL {
+        for specific in SpecificPlatform::KNOWN_ALL {
             let key = specific.as_str().to_owned();
             let platform = Platform::from(*specific);
             claimed_names.insert(key.clone(), "platform");
@@ -1460,15 +1763,16 @@ impl PlatformRegistry {
         }
 
         let mut groups = HashMap::new();
-        for generic in GenericPlatform::ALL {
-            let key = generic.as_str().to_owned();
+        for group in PlatformGroup::ALL {
+            let key = group.as_str().to_owned();
             claimed_names.insert(key.clone(), "group");
             groups.insert(
                 key,
                 RegisteredGroup {
-                    members: generic
-                        .mask()
+                    members: group
                         .specific_platforms()
+                        .expect("built-in group expansion")
+                        .into_iter()
                         .map(|specific| ExpandedGroupMember {
                             platform: Platform::from(specific),
                             overrides: HashMap::new(),
@@ -1596,7 +1900,7 @@ impl PlatformRegistry {
         if let Some(platform) = SpecificPlatform::from_name(name) {
             return Ok(platform.as_str().to_owned());
         }
-        if let Some(group) = GenericPlatform::from_name(name) {
+        if let Some(group) = PlatformGroup::from_name(name) {
             return Ok(group.as_str().to_owned());
         }
         validate_query_name(name)?;
@@ -1734,6 +2038,15 @@ fn reject_reserved_platform_name(name: &str) -> Result<(), PlatformDefinitionErr
     Ok(())
 }
 
+fn reject_custom_platform_name(name: &str) -> Result<(), PlatformDefinitionError> {
+    if SpecificPlatform::from_name(name).is_some() || PlatformGroup::from_name(name).is_some() {
+        return Err(PlatformDefinitionError::DuplicateName {
+            name: name.to_owned(),
+        });
+    }
+    reject_reserved_platform_name(name)
+}
+
 fn validate_query_name(name: &str) -> Result<(), PlatformQueryError> {
     validate_platform_name(name).map_err(|error| match error {
         PlatformDefinitionError::InvalidName { name, reason } => {
@@ -1752,7 +2065,7 @@ fn claim_name(
             name: name.to_owned(),
         });
     }
-    reject_reserved_platform_name(name)?;
+    reject_custom_platform_name(name)?;
     claimed.insert(name.to_owned(), "custom");
     Ok(())
 }
@@ -1998,7 +2311,6 @@ fn built_in_support(platform: SpecificPlatform, feature: &SyntaxFeature) -> Feat
 }
 
 fn rule_family_support(platform: SpecificPlatform, family: RuleFamily) -> FeatureSupport {
-    use AdblockProduct::{AdGuard, AdblockPlus, UBlockOrigin};
     use RuleFamily::{
         Comment, Cosmetic, CssInjection, ElementHiding, Host, HtmlFiltering, JsInjection, Network,
         ScriptletInjection,
@@ -2006,9 +2318,16 @@ fn rule_family_support(platform: SpecificPlatform, family: RuleFamily) -> Featur
 
     let known = match family {
         Network | Host | Cosmetic | Comment | ElementHiding | CssInjection => true,
-        HtmlFiltering => matches!(platform.product(), AdGuard | UBlockOrigin),
-        JsInjection => platform.product() == AdGuard,
-        ScriptletInjection => matches!(platform.product(), AdGuard | UBlockOrigin | AdblockPlus),
+        HtmlFiltering => {
+            platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+        }
+        JsInjection => platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard),
+        ScriptletInjection => {
+            platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+                || platform.accepts_syntax(crate::nodes::AdblockSyntax::AdblockPlus)
+        }
     };
     if known {
         FeatureSupport::Supported
@@ -2018,6 +2337,38 @@ fn rule_family_support(platform: SpecificPlatform, family: RuleFamily) -> Featur
 }
 
 fn table_support<T: CompatibilityRecord + 'static>(
+    table: &CompatibilityTable<T>,
+    name: &str,
+    platform: SpecificPlatform,
+) -> FeatureSupport {
+    if platform.product() == AdblockProduct::WBlock {
+        let mut lifecycle = FeatureSupport::Unsupported;
+        for source in [
+            SpecificPlatform::UboExtChrome,
+            SpecificPlatform::AdgExtChrome,
+            SpecificPlatform::AbpExtChrome,
+        ] {
+            match direct_table_support(table, name, source) {
+                FeatureSupport::Supported => return FeatureSupport::Supported,
+                FeatureSupport::Deprecated => lifecycle = FeatureSupport::Deprecated,
+                FeatureSupport::Removed => {
+                    if lifecycle == FeatureSupport::Unsupported {
+                        lifecycle = FeatureSupport::Removed;
+                    }
+                }
+                FeatureSupport::Unsupported | FeatureSupport::Unknown => {}
+            }
+        }
+        return if table.exists_any(name) {
+            lifecycle
+        } else {
+            FeatureSupport::Unknown
+        };
+    }
+    direct_table_support(table, name, platform)
+}
+
+fn direct_table_support<T: CompatibilityRecord + 'static>(
     table: &CompatibilityTable<T>,
     name: &str,
     platform: SpecificPlatform,
@@ -2043,13 +2394,27 @@ fn table_support<T: CompatibilityRecord + 'static>(
 }
 
 fn cosmetic_modifier_support(platform: SpecificPlatform, name: &str) -> FeatureSupport {
-    match platform.product() {
-        AdblockProduct::AdGuard => table_support(modifiers(), name, platform),
-        AdblockProduct::UBlockOrigin if name == "matches-path" => FeatureSupport::Supported,
-        AdblockProduct::UBlockOrigin | AdblockProduct::AdblockPlus => {
-            if modifiers().exists_any(name) || name == "matches-path" {
-                FeatureSupport::Unsupported
-            } else {
+    if name == "matches-path" && platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+    {
+        FeatureSupport::Supported
+    } else if platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard) {
+        table_support(modifiers(), name, platform)
+    } else if platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin) {
+        if modifiers().exists_any(name) {
+            FeatureSupport::Unsupported
+        } else {
+            FeatureSupport::Unknown
+        }
+    } else {
+        match platform.product() {
+            AdblockProduct::AdblockPlus => {
+                if modifiers().exists_any(name) || name == "matches-path" {
+                    FeatureSupport::Unsupported
+                } else {
+                    FeatureSupport::Unknown
+                }
+            }
+            AdblockProduct::AdGuard | AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => {
                 FeatureSupport::Unknown
             }
         }
@@ -2060,19 +2425,16 @@ fn selector_dialect_support(
     platform: SpecificPlatform,
     dialect: SelectorDialect,
 ) -> FeatureSupport {
-    let product = platform.product();
-    match dialect {
-        SelectorDialect::CommonCss => FeatureSupport::Supported,
-        SelectorDialect::AdGuard if product == AdblockProduct::AdGuard => FeatureSupport::Supported,
-        SelectorDialect::UBlockOrigin if product == AdblockProduct::UBlockOrigin => {
-            FeatureSupport::Supported
-        }
-        SelectorDialect::AdblockPlus if product == AdblockProduct::AdblockPlus => {
-            FeatureSupport::Supported
-        }
-        SelectorDialect::AdGuard | SelectorDialect::UBlockOrigin | SelectorDialect::AdblockPlus => {
-            FeatureSupport::Unsupported
-        }
+    let syntax = match dialect {
+        SelectorDialect::CommonCss => return FeatureSupport::Supported,
+        SelectorDialect::AdGuard => crate::nodes::AdblockSyntax::AdGuard,
+        SelectorDialect::UBlockOrigin => crate::nodes::AdblockSyntax::UBlockOrigin,
+        SelectorDialect::AdblockPlus => crate::nodes::AdblockSyntax::AdblockPlus,
+    };
+    if platform.accepts_syntax(syntax) {
+        FeatureSupport::Supported
+    } else {
+        FeatureSupport::Unsupported
     }
 }
 
@@ -2080,12 +2442,12 @@ fn json_path_dialect_support(
     platform: SpecificPlatform,
     dialect: JsonPathDialect,
 ) -> FeatureSupport {
-    let expected = match platform.product() {
-        AdblockProduct::AdGuard => JsonPathDialect::AdGuard,
-        AdblockProduct::UBlockOrigin => JsonPathDialect::UBlockOrigin,
-        AdblockProduct::AdblockPlus => JsonPathDialect::AdblockPlus,
+    let syntax = match dialect {
+        JsonPathDialect::AdGuard => crate::nodes::AdblockSyntax::AdGuard,
+        JsonPathDialect::UBlockOrigin => crate::nodes::AdblockSyntax::UBlockOrigin,
+        JsonPathDialect::AdblockPlus => crate::nodes::AdblockSyntax::AdblockPlus,
     };
-    if dialect == expected {
+    if platform.accepts_syntax(syntax) {
         FeatureSupport::Supported
     } else {
         FeatureSupport::Unsupported
@@ -2095,6 +2457,41 @@ fn json_path_dialect_support(
 fn trust_gated_support(platform: SpecificPlatform, syntax: &TrustGatedSyntax) -> FeatureSupport {
     match syntax {
         TrustGatedSyntax::Scriptlet(name) => {
+            if platform.product() == AdblockProduct::WBlock {
+                let mut result = FeatureSupport::Unsupported;
+                for source in [
+                    SpecificPlatform::UboExtChrome,
+                    SpecificPlatform::AdgExtChrome,
+                    SpecificPlatform::AbpExtChrome,
+                ] {
+                    if let Some(data) = scriptlets().single(name, source)
+                        && scriptlets().exists(name, source.mask())
+                    {
+                        let candidate = if data.metadata.removed {
+                            FeatureSupport::Removed
+                        } else if data.metadata.deprecated {
+                            FeatureSupport::Deprecated
+                        } else if data.requires_trust {
+                            FeatureSupport::Supported
+                        } else {
+                            FeatureSupport::Unsupported
+                        };
+                        if candidate == FeatureSupport::Supported {
+                            return candidate;
+                        }
+                        if candidate == FeatureSupport::Deprecated
+                            || result == FeatureSupport::Unsupported
+                        {
+                            result = candidate;
+                        }
+                    }
+                }
+                return if scriptlets().exists_any(name) {
+                    result
+                } else {
+                    FeatureSupport::Unknown
+                };
+            }
             if !scriptlets().exists(name, platform.mask()) {
                 return table_support(scriptlets(), name, platform);
             }
