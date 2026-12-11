@@ -682,6 +682,13 @@ def check_oracle_workflow(
         ),
         (
             "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-firefox.jsonl "
+            "--startup-timeout 300 --case-timeout 20 "
+            "--adapter firefox=tools/regex-oracle-adapters/firefox.py "
+            '--report "$RUNNER_TEMP/regex-oracle-firefox.jsonl"'
+        ),
+        (
+            "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-abp.jsonl "
             "--adapter "
             "abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs "
@@ -714,7 +721,7 @@ def check_oracle_workflow(
         for command in required_commands
         if "tools/regex_oracle.py run" in command
     }
-    if len(adapter_lines) != 8 or {
+    if len(adapter_lines) != 9 or {
         line.strip() for line in adapter_lines
     } != expected_adapter_lines:
         raise WorkflowCheckError(
@@ -755,11 +762,25 @@ def check_oracle_workflow(
         ]
         if item_runtime == "rust" and version is not None
     }
-    if len(rust_versions) != 1:
+    if not rust_versions:
         raise WorkflowCheckError(
-            "oracle workflow must declare one exact rust runtime pin"
+            "oracle workflow must declare exact rust runtime pins"
         )
-    rust_version = next(iter(rust_versions))
+    required_rust_lines = {
+        f"rustup toolchain install {version} --profile minimal --no-self-update"
+        for version in rust_versions
+    }
+    if any(
+        line not in stripped_lines and f"run: {line}" not in stripped_lines
+        for line in required_rust_lines
+    ):
+        raise WorkflowCheckError(
+            "oracle workflow is missing an exact rust runtime installation"
+        )
+    wblock_source = next(source for source in sources if source.key == "wblock")
+    rust_version = wblock_source.runtime_version
+    if rust_version is None:
+        raise WorkflowCheckError("oracle workflow wBlock rust pin is missing")
     required_wblock_lines = {
         f"rustup toolchain install {rust_version} "
         "--profile minimal --no-self-update",
