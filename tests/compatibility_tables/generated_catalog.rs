@@ -517,10 +517,55 @@ fn runtime_platform_catalog_preserves_identity_and_availability() {
             AdblockSyntax::UBlockOrigin,
             true,
         ),
+        (
+            S::BraveOsLinux,
+            "brave_os_linux",
+            AdblockProduct::Brave,
+            PlatformAvailability::Available,
+            S::UboExtChrome,
+            AdblockSyntax::UBlockOrigin,
+            false,
+        ),
+        (
+            S::BraveOsWindows,
+            "brave_os_windows",
+            AdblockProduct::Brave,
+            PlatformAvailability::Available,
+            S::UboExtChrome,
+            AdblockSyntax::UBlockOrigin,
+            false,
+        ),
+        (
+            S::BraveOsMacos,
+            "brave_os_macos",
+            AdblockProduct::Brave,
+            PlatformAvailability::Available,
+            S::UboExtChrome,
+            AdblockSyntax::UBlockOrigin,
+            false,
+        ),
+        (
+            S::BraveOsAndroid,
+            "brave_os_android",
+            AdblockProduct::Brave,
+            PlatformAvailability::Available,
+            S::UboExtChrome,
+            AdblockSyntax::UBlockOrigin,
+            false,
+        ),
+        (
+            S::BraveOsIos,
+            "brave_os_ios",
+            AdblockProduct::Brave,
+            PlatformAvailability::Available,
+            S::UboExtChrome,
+            AdblockSyntax::UBlockOrigin,
+            false,
+        ),
     ];
 
-    assert_eq!(S::KNOWN_ALL.len(), 39);
-    assert_eq!(S::ALL.len(), 37);
+    assert_eq!(S::KNOWN_ALL.len(), 44);
+    assert_eq!(S::ALL.len(), 42);
     assert_eq!(
         S::KNOWN_ALL,
         S::LEGACY_ALL
@@ -567,7 +612,13 @@ fn runtime_platform_catalog_preserves_identity_and_availability() {
         ] {
             assert_eq!(
                 descriptor.accepts_syntax(syntax),
-                product == AdblockProduct::WBlock || syntax == output_syntax
+                product == AdblockProduct::WBlock
+                    || (product == AdblockProduct::Brave
+                        && matches!(
+                            syntax,
+                            AdblockSyntax::UBlockOrigin | AdblockSyntax::AdblockPlus
+                        ))
+                    || syntax == output_syntax
             );
         }
         assert_eq!(Platform::from(platform).product(), Some(product));
@@ -676,6 +727,30 @@ fn runtime_groups_have_exact_descriptor_expansions_and_availability() {
             Some(AdblockProduct::WBlock),
         ),
         (
+            G::BraveDesktopAny,
+            "brave_desktop_any",
+            vec![S::BraveOsLinux, S::BraveOsWindows, S::BraveOsMacos],
+            Some(AdblockProduct::Brave),
+        ),
+        (
+            G::BraveMobileAny,
+            "brave_mobile_any",
+            vec![S::BraveOsAndroid, S::BraveOsIos],
+            Some(AdblockProduct::Brave),
+        ),
+        (
+            G::BraveAny,
+            "brave_any",
+            vec![
+                S::BraveOsLinux,
+                S::BraveOsWindows,
+                S::BraveOsMacos,
+                S::BraveOsAndroid,
+                S::BraveOsIos,
+            ],
+            Some(AdblockProduct::Brave),
+        ),
+        (
             G::Mv3Any,
             "mv3_any",
             vec![
@@ -736,7 +811,7 @@ fn runtime_groups_have_exact_descriptor_expansions_and_availability() {
         }
     }
 
-    assert_eq!(G::ALL.len(), GenericPlatform::ALL.len() + 13);
+    assert_eq!(G::ALL.len(), GenericPlatform::ALL.len() + 16);
     assert_eq!(
         registry
             .concrete_platforms(G::Any)

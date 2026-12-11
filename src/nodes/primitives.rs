@@ -442,9 +442,16 @@ impl SyntaxFlags {
     pub const ADBLOCK_PLUS: Self = Self(1 << 2);
     /// Syntax accepted by wBlock.
     pub const WBLOCK: Self = Self(1 << 3);
+    /// Syntax accepted by Brave.
+    pub const BRAVE: Self = Self(1 << 4);
     /// Syntax shared by every supported product.
-    pub const ALL: Self =
-        Self(Self::ADGUARD.0 | Self::UBLOCK_ORIGIN.0 | Self::ADBLOCK_PLUS.0 | Self::WBLOCK.0);
+    pub const ALL: Self = Self(
+        Self::ADGUARD.0
+            | Self::UBLOCK_ORIGIN.0
+            | Self::ADBLOCK_PLUS.0
+            | Self::WBLOCK.0
+            | Self::BRAVE.0,
+    );
 
     /// Returns whether this set contains all flags from `other`.
     #[must_use]
@@ -461,11 +468,11 @@ impl SyntaxFlags {
     /// Returns the exact source syntax when only one product is selected.
     #[must_use]
     pub const fn exact_syntax(self) -> Option<AdblockSyntax> {
-        match self.0 {
-            0b0001 | 0b1001 => Some(AdblockSyntax::AdGuard),
-            0b0010 | 0b1010 => Some(AdblockSyntax::UBlockOrigin),
-            0b0100 | 0b1100 => Some(AdblockSyntax::AdblockPlus),
-            0b0111 | 0b1111 => Some(AdblockSyntax::Common),
+        match self.0 & (Self::ADGUARD.0 | Self::UBLOCK_ORIGIN.0 | Self::ADBLOCK_PLUS.0) {
+            0b0001 => Some(AdblockSyntax::AdGuard),
+            0b0010 => Some(AdblockSyntax::UBlockOrigin),
+            0b0100 => Some(AdblockSyntax::AdblockPlus),
+            0b0111 => Some(AdblockSyntax::Common),
             _ => None,
         }
     }
@@ -482,6 +489,7 @@ impl SyntaxFlags {
             AdblockProduct::UBlockOrigin => Self::UBLOCK_ORIGIN,
             AdblockProduct::AdblockPlus => Self::ADBLOCK_PLUS,
             AdblockProduct::WBlock => Self::WBLOCK,
+            AdblockProduct::Brave => Self::BRAVE,
         }
     }
 }
@@ -499,8 +507,8 @@ impl From<AdblockSyntax> for SyntaxFlags {
         match value {
             AdblockSyntax::Common => Self::ALL,
             AdblockSyntax::AdGuard => Self::ADGUARD | Self::WBLOCK,
-            AdblockSyntax::UBlockOrigin => Self::UBLOCK_ORIGIN | Self::WBLOCK,
-            AdblockSyntax::AdblockPlus => Self::ADBLOCK_PLUS | Self::WBLOCK,
+            AdblockSyntax::UBlockOrigin => Self::UBLOCK_ORIGIN | Self::WBLOCK | Self::BRAVE,
+            AdblockSyntax::AdblockPlus => Self::ADBLOCK_PLUS | Self::WBLOCK | Self::BRAVE,
         }
     }
 }
@@ -523,6 +531,8 @@ pub enum AdblockProduct {
     AdblockPlus,
     /// wBlock.
     WBlock,
+    /// Brave Browser.
+    Brave,
 }
 
 impl AdblockProduct {
@@ -534,6 +544,7 @@ impl AdblockProduct {
             Self::UBlockOrigin => "UblockOrigin",
             Self::AdblockPlus => "AdblockPlus",
             Self::WBlock => "wBlock",
+            Self::Brave => "Brave",
         }
     }
 }

@@ -440,13 +440,25 @@ pub(super) fn table_support<T: CompatibilityRecord + 'static>(
     name: &str,
     platform: SpecificPlatform,
 ) -> FeatureSupport {
-    if platform.product() == AdblockProduct::WBlock {
+    if matches!(
+        platform.product(),
+        AdblockProduct::WBlock | AdblockProduct::Brave
+    ) {
         let mut lifecycle = FeatureSupport::Unsupported;
-        for source in [
-            SpecificPlatform::UboExtChrome,
-            SpecificPlatform::AdgExtChrome,
-            SpecificPlatform::AbpExtChrome,
-        ] {
+        let sources = if platform.product() == AdblockProduct::Brave {
+            [
+                Some(SpecificPlatform::UboExtChrome),
+                Some(SpecificPlatform::AbpExtChrome),
+                None,
+            ]
+        } else {
+            [
+                Some(SpecificPlatform::UboExtChrome),
+                Some(SpecificPlatform::AdgExtChrome),
+                Some(SpecificPlatform::AbpExtChrome),
+            ]
+        };
+        for source in sources.into_iter().flatten() {
             match direct_table_support(table, name, source) {
                 FeatureSupport::Supported => return FeatureSupport::Supported,
                 FeatureSupport::Deprecated => lifecycle = FeatureSupport::Deprecated,
@@ -513,9 +525,10 @@ pub(super) fn cosmetic_modifier_support(platform: SpecificPlatform, name: &str) 
                     FeatureSupport::Unknown
                 }
             }
-            AdblockProduct::AdGuard | AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => {
-                FeatureSupport::Unknown
-            }
+            AdblockProduct::AdGuard
+            | AdblockProduct::UBlockOrigin
+            | AdblockProduct::WBlock
+            | AdblockProduct::Brave => FeatureSupport::Unknown,
         }
     }
 }
@@ -559,13 +572,25 @@ pub(super) fn trust_gated_support(
 ) -> FeatureSupport {
     match syntax {
         TrustGatedSyntax::Scriptlet(name) => {
-            if platform.product() == AdblockProduct::WBlock {
+            if matches!(
+                platform.product(),
+                AdblockProduct::WBlock | AdblockProduct::Brave
+            ) {
                 let mut result = FeatureSupport::Unsupported;
-                for source in [
-                    SpecificPlatform::UboExtChrome,
-                    SpecificPlatform::AdgExtChrome,
-                    SpecificPlatform::AbpExtChrome,
-                ] {
+                let sources = if platform.product() == AdblockProduct::Brave {
+                    [
+                        Some(SpecificPlatform::UboExtChrome),
+                        Some(SpecificPlatform::AbpExtChrome),
+                        None,
+                    ]
+                } else {
+                    [
+                        Some(SpecificPlatform::UboExtChrome),
+                        Some(SpecificPlatform::AdgExtChrome),
+                        Some(SpecificPlatform::AbpExtChrome),
+                    ]
+                };
+                for source in sources.into_iter().flatten() {
                     if let Some(data) = scriptlets().single(name, source)
                         && scriptlets().exists(name, source.mask())
                     {

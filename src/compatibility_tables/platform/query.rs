@@ -93,6 +93,16 @@ pub enum Platform {
     WblockExtSafariIpados,
     /// wBlock Safari extension for visionOS.
     WblockExtSafariVisionos,
+    /// Brave Browser for Linux.
+    BraveOsLinux,
+    /// Brave Browser for Windows.
+    BraveOsWindows,
+    /// Brave Browser for macOS.
+    BraveOsMacos,
+    /// Brave Browser for Android.
+    BraveOsAndroid,
+    /// Brave Browser for iOS.
+    BraveOsIos,
     /// A concrete custom platform registered by canonical name.
     Custom(Box<str>),
 }
@@ -181,6 +191,11 @@ impl Platform {
             Self::WblockExtSafariIos => SpecificPlatform::WblockExtSafariIos,
             Self::WblockExtSafariIpados => SpecificPlatform::WblockExtSafariIpados,
             Self::WblockExtSafariVisionos => SpecificPlatform::WblockExtSafariVisionos,
+            Self::BraveOsLinux => SpecificPlatform::BraveOsLinux,
+            Self::BraveOsWindows => SpecificPlatform::BraveOsWindows,
+            Self::BraveOsMacos => SpecificPlatform::BraveOsMacos,
+            Self::BraveOsAndroid => SpecificPlatform::BraveOsAndroid,
+            Self::BraveOsIos => SpecificPlatform::BraveOsIos,
             Self::Custom(_) => return None,
         })
     }
@@ -258,6 +273,11 @@ impl From<SpecificPlatform> for Platform {
             SpecificPlatform::WblockExtSafariIos => Self::WblockExtSafariIos,
             SpecificPlatform::WblockExtSafariIpados => Self::WblockExtSafariIpados,
             SpecificPlatform::WblockExtSafariVisionos => Self::WblockExtSafariVisionos,
+            SpecificPlatform::BraveOsLinux => Self::BraveOsLinux,
+            SpecificPlatform::BraveOsWindows => Self::BraveOsWindows,
+            SpecificPlatform::BraveOsMacos => Self::BraveOsMacos,
+            SpecificPlatform::BraveOsAndroid => Self::BraveOsAndroid,
+            SpecificPlatform::BraveOsIos => Self::BraveOsIos,
         }
     }
 }
@@ -338,6 +358,12 @@ pub enum PlatformGroup {
     WblockExtSafariAny,
     /// All wBlock targets.
     WblockAny,
+    /// Brave desktop operating-system targets.
+    BraveDesktopAny,
+    /// Brave Android and iOS targets.
+    BraveMobileAny,
+    /// All Brave Browser targets.
+    BraveAny,
     /// All available Manifest V3 targets.
     Mv3Any,
     /// Every available built-in concrete target.
@@ -373,6 +399,9 @@ impl PlatformGroup {
         Self::WblockCbAny,
         Self::WblockExtSafariAny,
         Self::WblockAny,
+        Self::BraveDesktopAny,
+        Self::BraveMobileAny,
+        Self::BraveAny,
         Self::Mv3Any,
         Self::AllAvailableBuiltins,
         Self::AllKnownBuiltins,
@@ -447,6 +476,9 @@ impl PlatformGroup {
             Self::WblockCbAny => "wblock_cb_any",
             Self::WblockExtSafariAny => "wblock_ext_safari_any",
             Self::WblockAny => "wblock_any",
+            Self::BraveDesktopAny => "brave_desktop_any",
+            Self::BraveMobileAny => "brave_mobile_any",
+            Self::BraveAny => "brave_any",
             Self::Mv3Any => "mv3_any",
             Self::AllAvailableBuiltins => "all_available_builtins",
             Self::AllKnownBuiltins => "all_known_builtins",
@@ -479,6 +511,9 @@ impl PlatformGroup {
             | Self::WblockCbAny
             | Self::WblockExtSafariAny
             | Self::WblockAny
+            | Self::BraveDesktopAny
+            | Self::BraveMobileAny
+            | Self::BraveAny
             | Self::Mv3Any
             | Self::AllAvailableBuiltins
             | Self::AllKnownBuiltins
@@ -499,6 +534,9 @@ impl PlatformGroup {
                 }
                 Self::WblockCbAny | Self::WblockExtSafariAny | Self::WblockAny => {
                     Some(AdblockProduct::WBlock)
+                }
+                Self::BraveDesktopAny | Self::BraveMobileAny | Self::BraveAny => {
+                    Some(AdblockProduct::Brave)
                 }
                 _ => None,
             },
@@ -564,6 +602,22 @@ impl PlatformGroup {
                 SpecificPlatform::WblockExtSafariIos,
                 SpecificPlatform::WblockExtSafariIpados,
                 SpecificPlatform::WblockExtSafariVisionos,
+            ],
+            Self::BraveDesktopAny => vec![
+                SpecificPlatform::BraveOsLinux,
+                SpecificPlatform::BraveOsWindows,
+                SpecificPlatform::BraveOsMacos,
+            ],
+            Self::BraveMobileAny => vec![
+                SpecificPlatform::BraveOsAndroid,
+                SpecificPlatform::BraveOsIos,
+            ],
+            Self::BraveAny => vec![
+                SpecificPlatform::BraveOsLinux,
+                SpecificPlatform::BraveOsWindows,
+                SpecificPlatform::BraveOsMacos,
+                SpecificPlatform::BraveOsAndroid,
+                SpecificPlatform::BraveOsIos,
             ],
             Self::Mv3Any => [
                 SpecificPlatform::AdgExtChromeMv3,
