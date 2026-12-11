@@ -123,6 +123,33 @@ jobs:
           persist-credentials: false
           submodules: false
 
+      - name: Check out Brave Core oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: brave/brave-core
+          ref: 205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064
+          path: reference-stage/brave-core
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out adblock-rust oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: brave/adblock-rust
+          ref: 1108c61472dd5a29ae56388ee936048c4fe5a69f
+          path: reference-stage/adblock-rust
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out Brave resource oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: brave/adblock-resources
+          ref: 3e3920c2d40f391f761efff27e72055cbef2fe26
+          path: reference-stage/adblock-resources
+          persist-credentials: false
+          submodules: false
+
       - name: Materialize GitLab oracles
         shell: bash
         run: |
@@ -136,7 +163,7 @@ jobs:
         run: |
           destination="$RUNNER_TEMP/adblock-ast-regex-oracles"
           mkdir -p "$destination"
-          for source in ubo ubol tsurlfilter urlfilter safari-converter abp-extensions abp2dnr wblock; do
+          for source in ubo ubol tsurlfilter urlfilter safari-converter abp-extensions abp2dnr wblock brave-core adblock-rust adblock-resources; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
@@ -149,6 +176,9 @@ jobs:
             echo "ADBLOCK_AST_ABP_EXTENSIONS_ROOT=$destination/abp-extensions"
             echo "ADBLOCK_AST_ABP2DNR_ROOT=$destination/abp2dnr"
             echo "ADBLOCK_AST_WBLOCK_ROOT=$destination/wblock"
+            echo "ADBLOCK_AST_BRAVE_CORE_ROOT=$destination/brave-core"
+            echo "ADBLOCK_AST_ADBLOCK_RUST_ROOT=$destination/adblock-rust"
+            echo "ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT=$destination/adblock-resources"
           } >> "$GITHUB_ENV"
 
       - name: Materialize exact submodules
@@ -198,6 +228,14 @@ jobs:
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-safari.jsonl --startup-timeout 600 --case-timeout 30 --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py --report "$RUNNER_TEMP/regex-oracle-safari.jsonl"
 
+      - name: Install pinned Rust runtime
+        shell: bash
+        run: rustup toolchain install 1.100.1 --profile minimal --no-self-update
+
+      - name: Run pinned Brave engine, resource, and iOS conversion observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-brave.jsonl --startup-timeout 300 --case-timeout 20 --adapter brave=tools/regex-oracle-adapters/brave.py --report "$RUNNER_TEMP/regex-oracle-brave.jsonl"
+
       - name: Switch to pinned ABP Node.js runtime
         uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
         with:
@@ -213,10 +251,6 @@ jobs:
       - name: Run pinned ABP JavaScript and native RE2 observations
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-abp.jsonl --adapter abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs --report "$RUNNER_TEMP/regex-oracle-abp.jsonl"
-
-      - name: Install pinned wBlock Rust runtime
-        shell: bash
-        run: rustup toolchain install 1.100.1 --profile minimal --no-self-update
 
       - name: Install pinned wBlock simulator dependencies
         shell: bash

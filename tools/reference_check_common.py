@@ -23,7 +23,7 @@ REPOSITORY_PATTERN = re.compile(
     r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\Z"
 )
 ORACLE_BLOB_KINDS = frozenset({"license", "manifest", "code-entry"})
-ORACLE_LICENSES = frozenset({"GPL-3.0", "GPL-3.0-or-later"})
+ORACLE_LICENSES = frozenset({"GPL-3.0", "GPL-3.0-or-later", "MPL-2.0"})
 ORACLE_ADAPTER_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
 ORACLE_SOURCE_FIELDS = frozenset(
     {
@@ -33,6 +33,7 @@ ORACLE_SOURCE_FIELDS = frozenset(
         "checkout",
         "environment",
         "adapter",
+        "group",
         "commit",
         "snapshot",
         "license",
@@ -47,7 +48,7 @@ ORACLE_SUBMODULE_FIELDS = frozenset(
 )
 ORACLE_BLOB_FIELDS = frozenset({"kind", "path", "sha"})
 ORACLE_SOURCE_OPTIONAL_FIELDS = frozenset(
-    {"submodules", "runtime", "runtime_version", "additional_runtimes"}
+    {"group", "submodules", "runtime", "runtime_version", "additional_runtimes"}
 )
 ORACLE_RUNTIME_FIELDS = frozenset({"name", "version"})
 RUNTIME_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
@@ -184,6 +185,7 @@ class OracleSourceSpec:
     checkout: str
     environment: str
     adapter: str
+    group: str | None
     commit: str
     snapshot: str
     license: str

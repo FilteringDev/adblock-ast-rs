@@ -215,7 +215,7 @@ class OracleWorkflowCheckTests(GitFixture):
         )
     def test_oracle_workflow_matches_manifest(self) -> None:
         sources = self.check()
-        self.assertEqual(len(sources), 8)
+        self.assertEqual(len(sources), 11)
     def test_oracle_workflow_rejects_non_scheduled_or_write_events(self) -> None:
         push = self.mutate_workflow(
             "  workflow_dispatch:\n",

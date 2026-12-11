@@ -156,6 +156,75 @@ submodules = [
 ]
 
 [[source]]
+key = "brave-core"
+provider = "github"
+repository = "brave/brave-core"
+checkout = "https://github.com/brave/brave-core"
+environment = "ADBLOCK_AST_BRAVE_CORE_ROOT"
+adapter = "brave"
+group = "brave"
+commit = "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064"
+snapshot = "2026-12-11"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Pinned Brave consumer wiring, resource loading, iOS runtime/content-blocking bridge, and vendored adblock version"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
+    { kind = "manifest", path = "components/brave_shields/core/common/adblock/rs/Cargo.toml", sha = "defc7a44ef8141f9f47a6c42e4602a524bd4b601" },
+    { kind = "code-entry", path = "components/brave_shields/core/browser/ad_block_default_resource_provider.cc", sha = "e0f1eed5768a4eb653d0854caf32a502f91a77b2" },
+    { kind = "code-entry", path = "components/brave_shields/core/common/adblock/rs/src/resource_storage.rs", sha = "8ad8992f92ffb7735a84bac59f7c8f411a826588" },
+    { kind = "code-entry", path = "ios/browser/api/brave_shields/adblock_engine.mm", sha = "97fa31d63ed301de69f1fadb09fe956129d6c94a" },
+    { kind = "code-entry", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_13/Cargo.toml", sha = "b4b19b7a945cee7e4f92896703a49aa4be0015cf" },
+]
+
+[[source]]
+key = "adblock-rust"
+provider = "github"
+repository = "brave/adblock-rust"
+checkout = "https://github.com/brave/adblock-rust"
+environment = "ADBLOCK_AST_ADBLOCK_RUST_ROOT"
+adapter = "brave"
+group = "brave"
+commit = "1108c61472dd5a29ae56388ee936048c4fe5a69f"
+snapshot = "2026-12-11"
+runtime = "rust"
+runtime_version = "1.100.1"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Pinned adblock-rust 0.13.6 parser, Rust regex, request matching, resource, and iOS content-blocking behavior used by Brave Core"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
+    { kind = "manifest", path = "Cargo.toml", sha = "015a23b7552c0a8d9ccc3a105fb8690e028d67c4" },
+    { kind = "code-entry", path = "src/regex_manager.rs", sha = "03d554f3420b2c77a72e393c72e2184430fa84c2" },
+    { kind = "code-entry", path = "src/filters/network.rs", sha = "0f2ecb605cdeb4e04863f0e0a9d75df753450b14" },
+    { kind = "code-entry", path = "src/engine.rs", sha = "e0852a20dec490131533d8860d1a105a0c0b3c02" },
+    { kind = "code-entry", path = "src/lists.rs", sha = "9b502959d2461c4b3ef1f76d442c90032009f267" },
+]
+
+[[source]]
+key = "adblock-resources"
+provider = "github"
+repository = "brave/adblock-resources"
+checkout = "https://github.com/brave/adblock-resources"
+environment = "ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT"
+adapter = "brave"
+group = "brave"
+commit = "3e3920c2d40f391f761efff27e72055cbef2fe26"
+snapshot = "2026-12-11"
+runtime = "node"
+runtime_version = "26.14.0"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Pinned Brave resource bundle, scriptlet/redirect names, metadata, and generated JSON consumed by Brave Core"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "a612ad9813b006ce81d1ee438dd784da99a54007" },
+    { kind = "manifest", path = "package.json", sha = "b491303d0cac14ac5d3cfbf85346a6815b635064" },
+    { kind = "code-entry", path = "index.js", sha = "3e66c482a5e8311d616e47e71fc22a80f853de8e" },
+    { kind = "code-entry", path = "metadata.json", sha = "13ba161a6783d8f1b28c7f4ef6956684eb77dd8f" },
+    { kind = "code-entry", path = "dist/resources.json", sha = "3bdd11acd31a390c88d46cd7eec71857f14957bc" },
+]
+
+[[source]]
 key = "wblock"
 provider = "github"
 repository = "0xCUB3/wBlock"

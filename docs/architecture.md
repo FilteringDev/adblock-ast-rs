@@ -206,12 +206,14 @@ AdGuard Scriptlets implementations remain behavior references only. Knowledge
 Base and wiki prose must pass the same source-license admission before retention.
 
 Regex oracle sources use the separate `tools/regex-oracle-sources.toml`
-contract because every admitted repository is GPL behavior evidence rather than
-copyable implementation or compatibility data. Each pin records provider,
+contract because every admitted repository is GPL or MPL behavior evidence
+rather than copyable implementation or compatibility data. Each pin records provider,
 checkout URL, adapter identity, source and selected blob SHAs, snapshot,
 authority, exact behavior-only admission, and active runtime pins. The manifest
-currently covers uBO/uBOL, AdGuard TypeScript/Go/Safari paths, Eyeo ABP paths,
-and wBlock; it does not admit CoreLibrary. Required uBOL, RE2, and Abseil
+currently covers uBO/uBOL, AdGuard TypeScript/Go/Safari paths, Brave's paired
+Core/engine/resources input, Eyeo ABP paths, and wBlock; it does not admit
+CoreLibrary. Composite adapters declare one named group with multiple exact
+roots so a partial Brave checkout cannot become engine-only evidence. Required uBOL, RE2, and Abseil
 Gitlinks are exact child revisions rather than top-level sources.
 
 `tools/reference_check.py` validates this manifest without environment
@@ -259,6 +261,14 @@ model. This preserves structural acceptance of `a{,}` while recording its later
 drop or runtime no-match. Rust 1.100.1 and the Node.js 24.24.0 simulator runtime
 are both admitted for this source; neither substitutes for an actual macOS
 `WKContentRuleListStore` compile or application run.
+
+Brave is admitted as a consumer pair rather than an isolated library claim.
+The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
+`resources.json` loading, the 0.13.6 upstream checkout is the executable Rust
+engine, and `adblock-resources` supplies the exact redirect/scriptlet bundle.
+Native request and resource observations are separate from iOS Apple
+content-blocking translation. A newer adblock-rust release or a Firefox fork
+cannot substitute for this Brave consumer pin.
 
 The final conformance workflow is split into a bounded pull-request smoke job
 and a scheduled/manual full job. Static checks enumerate the exact runtime,
