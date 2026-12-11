@@ -203,9 +203,9 @@ behavior tests, but their code or generated catalogs must not be copied into the
 Apache-2.0 crate.
 
 Regex conformance has a separate, behavior-only source admission in
-`tools/regex-oracle-sources.toml`. Its GPL-3.0 sources admit no implementation,
-CoreLibrary, or compatibility-data copying. Exact selected license, manifest,
-and code-entry blobs are recorded for:
+`tools/regex-oracle-sources.toml`. Its GPL-3.0 and MPL-2.0 sources admit no
+implementation, CoreLibrary, or compatibility-data copying. Exact selected
+license, manifest, and code-entry blobs are recorded for:
 
 - `ADBLOCK_AST_UBO_ROOT`
 - `ADBLOCK_AST_UBOL_ROOT`
@@ -214,6 +214,9 @@ and code-entry blobs are recorded for:
 - `ADBLOCK_AST_SAFARI_CONVERTER_ROOT`
 - `ADBLOCK_AST_ABP_EXTENSIONS_ROOT`
 - `ADBLOCK_AST_ABP2DNR_ROOT`
+- `ADBLOCK_AST_BRAVE_CORE_ROOT`
+- `ADBLOCK_AST_ADBLOCK_RUST_ROOT`
+- `ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT`
 - `ADBLOCK_AST_WBLOCK_ROOT`
 
 Checkouts must be outside the project, clean, and at the pinned HEAD; required
@@ -349,6 +352,22 @@ python3 tools/regex_oracle.py run \
   --fixtures tools/fixtures/regex-oracles-wblock.jsonl \
   --startup-timeout 300 --case-timeout 20 \
   --adapter wblock=tools/regex-oracle-adapters/wblock.py
+```
+
+Brave is one composite oracle, not three interchangeable engines. The adapter
+requires exact Brave Core, adblock-rust 0.13.6, and `adblock-resources`
+checkouts. Brave Core's vendored version must agree with the upstream pin, the
+resource loader must reproduce `dist/resources.json`, and native and iOS
+content-blocking observations remain separate:
+
+```sh
+ADBLOCK_AST_BRAVE_CORE_ROOT=/path/to/brave-core \
+ADBLOCK_AST_ADBLOCK_RUST_ROOT=/path/to/adblock-rust-0.13.6 \
+ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT=/path/to/adblock-resources \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-brave.jsonl \
+  --startup-timeout 300 --case-timeout 20 \
+  --adapter brave=tools/regex-oracle-adapters/brave.py
 ```
 
 ### Oracle matrix boundaries

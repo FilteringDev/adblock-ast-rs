@@ -169,7 +169,7 @@ class OracleManifestTests(GitFixture):
                 manifest.write_text(original.replace(needle, replacement), encoding="utf-8")
                 with self.assertRaisesRegex(
                     reference_check.ManifestError,
-                    "behavior-only|GPL-3.0|CoreLib",
+                    "behavior-only|supported|CoreLib",
                 ):
                     reference_check.load_oracle_manifest(manifest)
     def test_oracle_manifest_accepts_exact_gpl_later_license(self) -> None:
@@ -185,6 +185,47 @@ class OracleManifestTests(GitFixture):
         source = reference_check.load_oracle_manifest(manifest)[0]
 
         self.assertEqual(source.license, "GPL-3.0-or-later")
+    def test_oracle_manifest_accepts_mpl_behavior_only_license(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace(
+                'license = "GPL-3.0"',
+                'license = "MPL-2.0"',
+            ),
+            encoding="utf-8",
+        )
+
+        source = reference_check.load_oracle_manifest(manifest)[0]
+
+        self.assertEqual(source.license, "MPL-2.0")
+    def test_oracle_manifest_allows_declared_composite_adapter_group(self) -> None:
+        manifest, _, _ = self.prepare_oracle_reference()
+        original = manifest.read_text(encoding="utf-8")
+        second = original.removeprefix("schema_version = 1\n")
+        second = second.replace('key = "oracle-fixture"', 'key = "second"')
+        second = second.replace(
+            'repository = "example/oracle-fixture"',
+            'repository = "example/second"',
+        )
+        second = second.replace(
+            'checkout = "https://github.com/example/oracle-fixture"',
+            'checkout = "https://github.com/example/second"',
+        )
+        second = second.replace(
+            'environment = "ADBLOCK_AST_ORACLE_FIXTURE_ROOT"',
+            'environment = "ADBLOCK_AST_SECOND_ROOT"',
+        )
+        manifest.write_text(
+            (original + second).replace(
+                'adapter = "oracle-fixture"',
+                'adapter = "oracle-fixture"\ngroup = "fixture-pair"',
+            ),
+            encoding="utf-8",
+        )
+
+        sources = reference_check.load_oracle_manifest(manifest)
+
+        self.assertEqual([source.group for source in sources], ["fixture-pair"] * 2)
     def test_oracle_manifest_rejects_duplicate_or_nonprotocol_adapter(self) -> None:
         manifest, _, _ = self.prepare_oracle_reference()
         original = manifest.read_text(encoding="utf-8")
@@ -204,7 +245,10 @@ class OracleManifestTests(GitFixture):
         )
         manifest.write_text(original + duplicate, encoding="utf-8")
 
-        with self.assertRaisesRegex(reference_check.ManifestError, "adapters"):
+        with self.assertRaisesRegex(
+            reference_check.ManifestError,
+            "adapter|adapters|composite",
+        ):
             reference_check.load_oracle_manifest(manifest)
 
         manifest.write_text(

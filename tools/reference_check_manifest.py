@@ -364,6 +364,12 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
     adapter = _require_string(value, "adapter", context)
     if not ORACLE_ADAPTER_PATTERN.fullmatch(adapter):
         raise ManifestError(f"{context}: invalid adapter")
+    group_value = value.get("group")
+    group: str | None = None
+    if group_value is not None:
+        group = _require_string(value, "group", context)
+        if not KEY_PATTERN.fullmatch(group):
+            raise ManifestError(f"{context}: invalid group")
     provider, repository, checkout = _oracle_checkout(value, context)
     for field, field_value in (
         ("key", key),
@@ -385,12 +391,12 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
     license_name = _require_string(value, "license", context)
     if license_name not in ORACLE_LICENSES:
         raise ManifestError(
-            f"{context}: regex oracle sources must declare a supported GPL-3.0 license"
+            f"{context}: regex oracle sources must declare a supported behavior-only license"
         )
     admitted_use = _require_string(value, "admitted_use", context)
     if admitted_use != "behavior-only":
         raise ManifestError(
-            f"{context}: GPL-3.0 oracle admission must be behavior-only"
+            f"{context}: regex oracle admission must be behavior-only"
         )
     authority = _require_string(value, "authority", context)
     _reject_oracle_terms(authority, f"{context}, authority")
@@ -486,6 +492,7 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
         checkout=checkout,
         environment=environment,
         adapter=adapter,
+        group=group,
         commit=commit,
         snapshot=snapshot,
         license=license_name,
@@ -529,11 +536,38 @@ def load_oracle_manifest(path: Path) -> list[OracleSourceSpec]:
         ("key", "keys"),
         ("environment", "environments"),
         ("repository", "repositories"),
-        ("adapter", "adapters"),
     ):
         values = [getattr(source, field) for source in sources]
         if len(set(values)) != len(values):
             raise ManifestError(f"oracle manifest source {label} must be unique")
+
+    adapters: dict[str, list[OracleSourceSpec]] = {}
+    groups: dict[str, list[OracleSourceSpec]] = {}
+    for source in sources:
+        adapters.setdefault(source.adapter, []).append(source)
+        if source.group is not None:
+            groups.setdefault(source.group, []).append(source)
+    for adapter, members in adapters.items():
+        if len(members) == 1:
+            if members[0].group is not None:
+                raise ManifestError(
+                    f"oracle adapter {adapter!r} group must contain at least two sources"
+                )
+            continue
+        member_groups = {member.group for member in members}
+        if None in member_groups or len(member_groups) != 1:
+            raise ManifestError(
+                f"oracle adapter {adapter!r} must declare one composite source group"
+            )
+    for group, members in groups.items():
+        if len(members) < 2:
+            raise ManifestError(
+                f"oracle group {group!r} must contain at least two sources"
+            )
+        if len({member.adapter for member in members}) != 1:
+            raise ManifestError(
+                f"oracle group {group!r} must use one adapter"
+            )
 
     submodule_paths = [
         (source.key, submodule.path)

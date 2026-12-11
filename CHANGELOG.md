@@ -47,6 +47,9 @@ protected tag is pushed.
 - Add wBlock WBE parser/lowering, runtime-engine, and WebKit-simulator
   observations with exact Rust and Node runtime pins and explicit
   WebKit-compiler availability limits.
+- Add a composite Brave oracle requiring Brave Core, the exact vendored
+  adblock-rust release, and Brave's resource bundle while separating native
+  request/resource evidence from iOS content-blocking translation.
 - Integrate pull-request oracle smoke checks, full source-backed suites,
   normalized failure artifacts, and an explicit cross-engine behavior matrix.
 - Refresh the pinned uBlock/uBOL, tsurlfilter, Eyeo, and wBlock behavior

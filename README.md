@@ -228,10 +228,10 @@ executing a pattern.
 ## Optional regex oracle protocol
 
 Regex implementation investigations are isolated from the crate in
-`tools/regex-oracle-sources.toml`. That separate manifest pins GPL-3.0
-behavior references for uBO/uBOL, AdGuard, ABP/ABP2DNR, Safari conversion, and
-wBlock. The admissions are behavior-only: they do not admit CoreLibrary or
-compatibility-data copying. Set the corresponding explicitly named
+`tools/regex-oracle-sources.toml`. That separate manifest pins GPL-3.0 and
+MPL-2.0 behavior references for uBO/uBOL, AdGuard, Brave's paired engine and
+resource bundle, ABP/ABP2DNR, Safari conversion, and wBlock. The admissions are
+behavior-only: they do not admit CoreLibrary or compatibility-data copying. Set the corresponding explicitly named
 `ADBLOCK_AST_*_ROOT` variables documented in
 [CONTRIBUTING.md](CONTRIBUTING.md#external-behavior-references), then use
 `bash tools/run-with-regex-oracles.sh` to verify exact clean checkouts before a
@@ -283,6 +283,13 @@ The corpus deliberately distinguishes structurally accepted `a{,}` and
 lookaround from later WebKit/runtime rejection. Simulator acceptance is not an
 actual macOS WebKit compilation claim.
 
+The Brave corpus requires Brave Core, the exact adblock-rust 0.13.6 tag
+vendored by that consumer, and `adblock-resources` as one composite source.
+The adapter observes native parser/match behavior and resource-backed redirects
+and scriptlets, then records iOS content-blocking conversion separately. It
+does not promote the newer upstream adblock-rust 0.13.7 checkout or a Firefox
+fork into Brave behavior when Brave Core still records 0.13.6.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:
@@ -290,7 +297,7 @@ The optional oracle workflow has two modes:
 | Mode | Trigger | Scope |
 | --- | --- | --- |
 | Smoke | Pull request paths under `tools/` or oracle documentation/workflow files | Manifest/workflow/package hygiene, Python tests, and the original protocol fake |
-| Full | Manual or weekly schedule | All pinned source checkouts and uBO, AdGuard, Safari, ABP, and wBlock suites |
+| Full | Manual or weekly schedule | All pinned source checkouts and uBO, AdGuard, Safari, Brave, ABP, and wBlock suites |
 
 Full failure artifacts are normalized JSONL observations only: case ID,
 adapter, stage, expected/actual observation, and status. Source checkouts,

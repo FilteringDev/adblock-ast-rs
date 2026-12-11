@@ -675,6 +675,13 @@ def check_oracle_workflow(
         ),
         (
             "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-brave.jsonl "
+            "--startup-timeout 300 --case-timeout 20 "
+            "--adapter brave=tools/regex-oracle-adapters/brave.py "
+            '--report "$RUNNER_TEMP/regex-oracle-brave.jsonl"'
+        ),
+        (
+            "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-abp.jsonl "
             "--adapter "
             "abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs "
@@ -707,7 +714,7 @@ def check_oracle_workflow(
         for command in required_commands
         if "tools/regex_oracle.py run" in command
     }
-    if len(adapter_lines) != 7 or {
+    if len(adapter_lines) != 8 or {
         line.strip() for line in adapter_lines
     } != expected_adapter_lines:
         raise WorkflowCheckError(
