@@ -164,6 +164,11 @@ environment = "ADBLOCK_AST_WBLOCK_ROOT"
 adapter = "wblock"
 commit = "7fc549bf2bc6349b73f0ab643f4d5ab77a23540e"
 snapshot = "2026-12-10"
+runtime = "rust"
+runtime_version = "1.100.1"
+additional_runtimes = [
+    { name = "node", version = "24.24.0" },
+]
 license = "GPL-3.0"
 admitted_use = "behavior-only"
 authority = "Pinned wBlock Rust recognition, compilation, matching, and WebKit translation behavior"

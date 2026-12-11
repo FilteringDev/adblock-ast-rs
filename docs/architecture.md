@@ -251,6 +251,15 @@ headless Chromium-RE2 mirror, not an installed browser rule; Chrome and Edge
 share it, and Opera is recorded as the same Chromium distribution rather than a
 third engine. The nonexistent Firefox MV3 product remains unavailable.
 
+WBlock closes the pipeline with its original WBE CLI. A rule first has parser
+acceptance, then a compiler outcome (`native_rules`, runtime rules, and typed
+`dnr:*` drops), then one of two executable boundaries: serialized WBE runtime
+lookup with `regex_automata`, or WebKit JSON simulation over the checked-in
+model. This preserves structural acceptance of `a{,}` while recording its later
+drop or runtime no-match. Rust 1.100.1 and the Node.js 24.24.0 simulator runtime
+are both admitted for this source; neither substitutes for an actual macOS
+`WKContentRuleListStore` compile or application run.
+
 The stdlib-only oracle boundary is a bounded JSONL line protocol. A fixture
 supplies `schema`, `id`, `case`, `adapter`, `stage`, `context`, `input`,
 `subjects`, `options`, and `expected`; requests add `v` and remove only fixture

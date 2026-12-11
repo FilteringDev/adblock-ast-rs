@@ -53,8 +53,9 @@ ORACLE_SUBMODULE_FIELDS = frozenset(
 )
 ORACLE_BLOB_FIELDS = frozenset({"kind", "path", "sha"})
 ORACLE_SOURCE_OPTIONAL_FIELDS = frozenset(
-    {"submodules", "runtime", "runtime_version"}
+    {"submodules", "runtime", "runtime_version", "additional_runtimes"}
 )
+ORACLE_RUNTIME_FIELDS = frozenset({"name", "version"})
 RUNTIME_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
 RUNTIME_VERSION_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\Z")
 NODE_VERSION_PATTERN = re.compile(r"\d+\.\d+\.\d+\Z")
@@ -172,6 +173,14 @@ class OracleSubmoduleSpec:
 
 
 @dataclass(frozen=True)
+class OracleRuntimeSpec:
+    """An exact optional runtime used by a regex oracle source."""
+
+    name: str
+    version: str
+
+
+@dataclass(frozen=True)
 class OracleSourceSpec:
     """A validated behavior-only regex oracle source."""
 
@@ -190,6 +199,7 @@ class OracleSourceSpec:
     submodules: tuple[OracleSubmoduleSpec, ...]
     runtime: str | None
     runtime_version: str | None
+    additional_runtimes: tuple[OracleRuntimeSpec, ...]
 
 
 @dataclass(frozen=True)
@@ -578,6 +588,40 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
         ):
             raise ManifestError(f"{context}: invalid runtime_version")
 
+    additional_runtimes_value = value.get("additional_runtimes", [])
+    if not isinstance(additional_runtimes_value, list):
+        raise ManifestError(f"{context}: additional_runtimes must be an array")
+    additional_runtimes: list[OracleRuntimeSpec] = []
+    for runtime_index, runtime_value in enumerate(
+        additional_runtimes_value,
+        start=1,
+    ):
+        runtime_context = f"{context}, runtime {runtime_index}"
+        if not isinstance(runtime_value, dict):
+            raise ManifestError(f"{runtime_context}: entry must be an inline table")
+        _require_exact_fields(
+            runtime_value,
+            ORACLE_RUNTIME_FIELDS,
+            runtime_context,
+        )
+        name = _require_string(runtime_value, "name", runtime_context)
+        version = _require_string(runtime_value, "version", runtime_context)
+        if (
+            not RUNTIME_PATTERN.fullmatch(name)
+            or len(version.encode("utf-8")) > 128
+            or not RUNTIME_VERSION_PATTERN.fullmatch(version)
+            or (name == "node" and not NODE_VERSION_PATTERN.fullmatch(version))
+        ):
+            raise ManifestError(f"{runtime_context}: invalid runtime pin")
+        additional_runtimes.append(OracleRuntimeSpec(name=name, version=version))
+    runtime_names = [
+        runtime.name for runtime in additional_runtimes
+    ]
+    if len(set(runtime_names)) != len(runtime_names):
+        raise ManifestError(f"{context}: duplicate additional runtime")
+    if runtime is not None and runtime in runtime_names:
+        raise ManifestError(f"{context}: duplicate runtime")
+
     return OracleSourceSpec(
         key=key,
         provider=provider,
@@ -594,6 +638,7 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
         submodules=submodules,
         runtime=runtime,
         runtime_version=runtime_version,
+        additional_runtimes=tuple(additional_runtimes),
     )
 
 
@@ -1649,6 +1694,7 @@ def check_oracle_workflow(
         "go": (_SETUP_GO_PATTERN, "go-version"),
         "swift": (_SETUP_SWIFT_PATTERN, "swift-version"),
     }
+    scripted_runtimes = {"rust"}
     setup_steps: dict[str, list[dict[str, str]]] = {
         runtime: [] for runtime in runtime_actions
     }
@@ -1670,19 +1716,30 @@ def check_oracle_workflow(
             )
         setup_steps[matched_runtime].append(fields)
     manifest_runtimes = {
-        source.runtime
+        runtime
         for source in sources
-        if source.runtime is not None
+        for runtime in [
+            source.runtime,
+            *[item.name for item in source.additional_runtimes],
+        ]
+        if runtime is not None
     }
-    if manifest_runtimes - runtime_actions.keys():
+    if manifest_runtimes - runtime_actions.keys() - scripted_runtimes:
         raise WorkflowCheckError(
             "oracle workflow has no action mapping for a manifest runtime"
         )
     for runtime, (_pattern, version_field) in runtime_actions.items():
         versions = {
-            source.runtime_version
+            version
             for source in sources
-            if source.runtime == runtime and source.runtime_version is not None
+            for item_runtime, version in [
+                (source.runtime, source.runtime_version),
+                *[
+                    (item.name, item.version)
+                    for item in source.additional_runtimes
+                ],
+            ]
+            if item_runtime == runtime and version is not None
         }
         configured_versions = [
             step.get(version_field)
@@ -1826,6 +1883,12 @@ def check_oracle_workflow(
             "abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs "
             "--adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs"
         ),
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-wblock.jsonl "
+            "--startup-timeout 300 --case-timeout 20 "
+            "--adapter wblock=tools/regex-oracle-adapters/wblock.py"
+        ),
     }
     command_lines = {
         line.removeprefix("run: ").strip()
@@ -1845,7 +1908,7 @@ def check_oracle_workflow(
         for command in required_commands
         if "tools/regex_oracle.py run" in command
     }
-    if len(adapter_lines) != 5 or {
+    if len(adapter_lines) != 6 or {
         line.strip() for line in adapter_lines
     } != expected_adapter_lines:
         raise WorkflowCheckError(
@@ -1873,6 +1936,37 @@ def check_oracle_workflow(
     if any(line not in stripped_lines for line in required_abp_build_lines):
         raise WorkflowCheckError(
             "oracle workflow is missing the pinned ABP2DNR build contract"
+        )
+    rust_versions = {
+        version
+        for source in sources
+        for item_runtime, version in [
+            (source.runtime, source.runtime_version),
+            *[
+                (item.name, item.version)
+                for item in source.additional_runtimes
+            ],
+        ]
+        if item_runtime == "rust" and version is not None
+    }
+    if len(rust_versions) != 1:
+        raise WorkflowCheckError(
+            "oracle workflow must declare one exact rust runtime pin"
+        )
+    rust_version = next(iter(rust_versions))
+    required_wblock_lines = {
+        f"rustup toolchain install {rust_version} "
+        "--profile minimal --no-self-update",
+        'npm --prefix "$ADBLOCK_AST_WBLOCK_ROOT/'
+        'Packages/wblock-engine/harness" ci',
+    }
+    if any(
+        line not in stripped_lines
+        and f"run: {line}" not in stripped_lines
+        for line in required_wblock_lines
+    ):
+        raise WorkflowCheckError(
+            "oracle workflow is missing the pinned wBlock build contract"
         )
     return sources
 

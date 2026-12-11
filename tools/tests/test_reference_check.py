@@ -583,6 +583,22 @@ class OracleVerifyTests(GitFixture):
         self.assertEqual((source.runtime, source.runtime_version), ("node", "26.14.0"))
 
         manifest.write_text(
+            manifest.read_text(encoding="utf-8").replace(
+                'runtime_version = "26.14.0"',
+                'runtime_version = "26.14.0"\n'
+                'additional_runtimes = ['
+                '{ name = "rust", version = "1.100.1" }'
+                ']',
+            ),
+            encoding="utf-8",
+        )
+        source = reference_check.load_oracle_manifest(manifest)[0]
+        self.assertEqual(
+            [(item.name, item.version) for item in source.additional_runtimes],
+            [("rust", "1.100.1")],
+        )
+
+        manifest.write_text(
             original.replace(
                 'snapshot = "2026-12-10"',
                 'snapshot = "2026-12-10"\n'
@@ -1275,6 +1291,18 @@ class OracleWorkflowCheckTests(GitFixture):
             "unsupported action",
         ):
             self.check(action)
+
+        rust = self.mutate_workflow(
+            "rustup toolchain install 1.100.1 "
+            "--profile minimal --no-self-update",
+            "rustup toolchain install stable "
+            "--profile minimal --no-self-update",
+        )
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "wBlock build contract",
+        ):
+            self.check(rust)
 
     def test_oracle_workflow_rejects_ref_path_or_recursive_submodule(
         self,

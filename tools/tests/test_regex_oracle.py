@@ -29,6 +29,7 @@ UBO_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-ubo.jsonl"
 ADGUARD_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-adguard.jsonl"
 SAFARI_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-safari.jsonl"
 ABP_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-abp.jsonl"
+WBLOCK_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-wblock.jsonl"
 UBO_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubo.mjs"
 )
@@ -49,6 +50,9 @@ ABP_EXTENSIONS_ADAPTER = (
 )
 ABP2DNR_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "abp2dnr.mjs"
+)
+WBLOCK_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "wblock.py"
 )
 
 
@@ -280,6 +284,28 @@ class RegexOracleTest(unittest.TestCase):
                 ]
             )
         self.assertEqual(set(adapters), {"abp-extensions", "abp2dnr"})
+
+    def test_wblock_corpus_separates_lowering_runtime_and_simulator(self) -> None:
+        fixtures = regex_oracle.load_fixtures(WBLOCK_CORPUS)
+
+        self.assertEqual({fixture.adapter for fixture in fixtures}, {"wblock"})
+        self.assertEqual(
+            {fixture.stage for fixture in fixtures},
+            {"recognize", "compile", "translate", "match"},
+        )
+        self.assertEqual(
+            {
+                fixture.options.get("pipeline")
+                for fixture in fixtures
+                if fixture.stage == "match"
+            },
+            {"runtime", "webkit"},
+        )
+
+        adapters = regex_oracle.parse_adapters(
+            [f"wblock={WBLOCK_ADAPTER}"]
+        )
+        self.assertEqual(set(adapters), {"wblock"})
 
     def test_request_removes_fixture_only_fields_and_adds_protocol_version(
         self,

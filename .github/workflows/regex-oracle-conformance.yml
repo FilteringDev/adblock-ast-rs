@@ -12,7 +12,7 @@ jobs:
   regex-oracle-conformance:
     name: Pinned behavior-only regex references
     runs-on: ubuntu-26.04
-    timeout-minutes: 50
+    timeout-minutes: 60
     steps:
       - name: Check out project
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -179,3 +179,15 @@ jobs:
       - name: Run pinned ABP JavaScript and native RE2 observations
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-abp.jsonl --adapter abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs
+
+      - name: Install pinned wBlock Rust runtime
+        shell: bash
+        run: rustup toolchain install 1.100.1 --profile minimal --no-self-update
+
+      - name: Install pinned wBlock simulator dependencies
+        shell: bash
+        run: npm --prefix "$ADBLOCK_AST_WBLOCK_ROOT/Packages/wblock-engine/harness" ci
+
+      - name: Run pinned wBlock parser, compiler, runtime, and simulator observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-wblock.jsonl --startup-timeout 300 --case-timeout 20 --adapter wblock=tools/regex-oracle-adapters/wblock.py

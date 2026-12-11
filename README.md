@@ -276,6 +276,13 @@ pinned for the native binding. Chrome, Edge, and Opera MV3 share this conversion
 boundary; no synthetic Opera engine or Firefox MV3 product is created, and
 native `isRegexSupported` does not by itself prove browser rule application.
 
+The wBlock corpus keeps WBE parser acceptance, Safari lowering/drop reasons,
+`regex_automata` runtime lookup, and the checked-in WebKit simulator separate.
+Rust 1.100.1 builds the pinned WBE CLI, and Node.js 24.24.0 runs the simulator.
+The corpus deliberately distinguishes structurally accepted `a{,}` and
+lookaround from later WebKit/runtime rejection. Simulator acceptance is not an
+actual macOS WebKit compilation claim.
+
 ```sh
 python3 tools/reference_check.py check-oracle-sources
 python3 tools/regex_oracle.py run \
