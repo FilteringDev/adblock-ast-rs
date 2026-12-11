@@ -1,0 +1,5 @@
+schema_version = 1
+max_lines = 1000
+roots = ["src", "tests", "tools"]
+extensions = [".rs", ".py", ".mjs", ".sh", ".swift", ".go"]
+exclude = ["src/compatibility_tables/generated.rs"]

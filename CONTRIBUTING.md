@@ -70,6 +70,33 @@ RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
 
 Run `cargo fmt --all` only to apply formatting, then rerun the check.
 
+### Maintained-code line count
+
+Maintained Rust, Python, JavaScript, shell, Swift, and Go files under `src/`,
+`tests/`, and `tools/` are limited to 1,000 physical lines by
+`.github/line-count-policy.toml`. The limit counts blank lines and comments;
+LF, CRLF, and CR line endings each represent one line, and an unterminated
+final line is counted. Exactly 1,000 lines pass. The checked-in generated
+compatibility table has one explicit policy exclusion because its generator,
+rather than the generated output, is the maintained source of truth.
+
+Check changed or newly added files while a split is in progress:
+
+```sh
+python3 tools/check_line_count.py --files path/to/file.rs path/to/test.py
+```
+
+Check the complete tracked scope after all existing oversized files have been
+split:
+
+```sh
+python3 tools/check_line_count.py
+```
+
+The checker fails on invalid policy, unreadable scoped files, and files above
+the configured maximum. It emits GitHub Actions annotations automatically in
+CI.
+
 The current MSRV and pinned toolchain are both `1.100.1`. Change
 `rust-toolchain.toml`, `Cargo.toml`, and the documented compatibility policy
 together when the MSRV moves. CI installs the checked-in toolchain from
