@@ -319,7 +319,7 @@ class OracleWorkflowCheckTests(GitFixture):
     ) -> None:
         cases = [
             (
-                "ref: d68bab052e417af44d656f99a4aff862efcf91b2",
+                "ref: 81f8231aa46a9147121b190c364fb644831f1c19",
                 "ref: 1d68bab052e417af44d656f99a4aff862efcf91b",
                 "ref does not match",
             ),

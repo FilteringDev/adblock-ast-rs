@@ -24,7 +24,7 @@ from python_protocol import (
 )
 
 
-EXPECTED_COMMIT = "7fc549bf2bc6349b73f0ab643f4d5ab77a23540e"
+EXPECTED_COMMIT = "04aa9ceac013a6a7e1b9c481c4f19b59e3f48520"
 EXPECTED_RUST = "1.100.1"
 EXPECTED_NODE = "v24.24.0"
 SIMULATOR = Path(__file__).with_name("wblock_simulator.mjs")
