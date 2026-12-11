@@ -1,0 +1,356 @@
+use super::{Platform, PlatformMask, SpecificPlatform};
+
+/// How one generated metadata fragment entered the project.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ProvenanceKind {
+    /// Data copied or transformed from the admitted MIT AGTree source.
+    CopiedMitData,
+    /// A project-authored factual annotation that does not copy reference code.
+    IndependentlyAuthoredFactualMetadata,
+    /// GPL-derived material intentionally excluded from the Apache-2.0 crate.
+    ExcludedGplDerivedMaterial,
+}
+
+/// The compatibility-data category represented by a source row.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum CompatibilityCategory {
+    /// Platform definitions or schema metadata.
+    Schema,
+    /// Network modifier compatibility.
+    Modifier,
+    /// Redirect compatibility.
+    Redirect,
+    /// Scriptlet compatibility.
+    Scriptlet,
+}
+
+/// Source provenance attached to each generated logical row.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Provenance {
+    /// Repository containing the admitted source.
+    pub repository: &'static str,
+    /// Exact source commit.
+    pub commit: &'static str,
+    /// Repository-relative source path.
+    pub path: &'static str,
+    /// Git blob SHA of the exact copied metadata source.
+    pub blob_sha: &'static str,
+    /// SPDX license identifier for the copied metadata.
+    pub license: &'static str,
+    /// Provenance/license disposition for this source row.
+    pub kind: ProvenanceKind,
+    /// Compatibility-data category represented by this row.
+    pub category: CompatibilityCategory,
+}
+
+/// An entry in the complete generated source-row manifest.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SourceRowManifest {
+    /// Stable identity derived from the YAML file path.
+    pub identity: &'static str,
+    /// Exact source metadata.
+    pub provenance: Provenance,
+    /// Number of platform-specific records in this logical row.
+    pub entry_count: usize,
+}
+
+/// Base metadata shared by modifiers, redirects, and scriptlets.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct CompatibilityMetadata {
+    /// Product-specific canonical name, preserved from AGTree.
+    pub name: &'static str,
+    /// Copied alternative spellings for this platform variant.
+    pub aliases: &'static [&'static str],
+    /// Short description when supplied by the source.
+    pub description: Option<&'static str>,
+    /// Documentation URL when supplied by the source.
+    pub docs: Option<&'static str>,
+    /// Version in which support was added.
+    pub version_added: Option<&'static str>,
+    /// Version in which support was removed.
+    pub version_removed: Option<&'static str>,
+    /// Whether this entry is deprecated.
+    pub deprecated: bool,
+    /// Source explanation for deprecation.
+    pub deprecation_message: Option<&'static str>,
+    /// Whether this entry has been removed.
+    pub removed: bool,
+    /// Source explanation for removal.
+    pub removal_message: Option<&'static str>,
+}
+
+/// Known semantic validators accepted by modifier metadata.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ModifierValueValidator {
+    /// Content Security Policy value.
+    CspValue,
+    /// One domain.
+    Domain,
+    /// Browser permissions expression.
+    PermissionsValue,
+    /// Pipe-separated application names.
+    PipeSeparatedApps,
+    /// Pipe-separated denied or allowed domains.
+    PipeSeparatedDenyallowDomains,
+    /// Pipe-separated domains.
+    PipeSeparatedDomains,
+    /// Pipe-separated HTTP methods.
+    PipeSeparatedMethods,
+    /// Pipe-separated stealth options.
+    PipeSeparatedStealthOptions,
+    /// Regular-expression source text.
+    Regexp,
+    /// URL.
+    Url,
+}
+
+impl ModifierValueValidator {
+    /// Parses the exact validator spelling used by generated source metadata.
+    #[must_use]
+    pub fn from_name(raw: &str) -> Option<Self> {
+        Some(match raw {
+            "csp_value" => Self::CspValue,
+            "domain" => Self::Domain,
+            "permissions_value" => Self::PermissionsValue,
+            "pipe_separated_apps" => Self::PipeSeparatedApps,
+            "pipe_separated_denyallow_domains" => Self::PipeSeparatedDenyallowDomains,
+            "pipe_separated_domains" => Self::PipeSeparatedDomains,
+            "pipe_separated_methods" => Self::PipeSeparatedMethods,
+            "pipe_separated_stealth_options" => Self::PipeSeparatedStealthOptions,
+            "regexp" => Self::Regexp,
+            "url" => Self::Url,
+            _ => return None,
+        })
+    }
+}
+
+/// One modifier compatibility variant.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ModifierData {
+    /// Shared descriptive and lifecycle metadata.
+    pub metadata: CompatibilityMetadata,
+    /// Modifiers incompatible with this modifier.
+    pub conflicts: &'static [&'static str],
+    /// Whether every modifier except `conflicts` is incompatible.
+    pub inverse_conflicts: bool,
+    /// Whether `=` assignment is supported.
+    pub assignable: bool,
+    /// Whether a leading negation marker is supported.
+    pub negatable: bool,
+    /// Whether use is restricted to blocking rules.
+    pub block_only: bool,
+    /// Whether use is restricted to exception rules.
+    pub exception_only: bool,
+    /// Whether an assigned value may be omitted.
+    pub value_optional: bool,
+    /// Whether omission is permitted only for exception rules.
+    pub value_optional_exception_only: bool,
+    /// Exact copied value format, either validator syntax or regex source.
+    pub value_format: Option<&'static str>,
+    /// Semantic validator name when `value_format` is a known validator.
+    pub value_validator: Option<ModifierValueValidator>,
+    /// Exact copied regex flag text.
+    pub value_format_flags: Option<&'static str>,
+}
+
+/// Supported redirect resource categories.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ResourceType {
+    /// Top-level document request.
+    MainFrame,
+    /// Sub-frame request.
+    SubFrame,
+    /// Stylesheet.
+    Stylesheet,
+    /// Script.
+    Script,
+    /// Image.
+    Image,
+    /// Font.
+    Font,
+    /// Plug-in object.
+    Object,
+    /// XMLHttpRequest/fetch-compatible request.
+    XmlHttpRequest,
+    /// Ping request.
+    Ping,
+    /// Media request.
+    Media,
+    /// WebSocket request.
+    WebSocket,
+    /// Other resource.
+    Other,
+}
+
+impl ResourceType {
+    /// Returns the canonical source spelling.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::MainFrame => "main_frame",
+            Self::SubFrame => "sub_frame",
+            Self::Stylesheet => "stylesheet",
+            Self::Script => "script",
+            Self::Image => "image",
+            Self::Font => "font",
+            Self::Object => "object",
+            Self::XmlHttpRequest => "xmlhttprequest",
+            Self::Ping => "ping",
+            Self::Media => "media",
+            Self::WebSocket => "websocket",
+            Self::Other => "other",
+        }
+    }
+}
+
+/// One redirect compatibility variant.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct RedirectData {
+    /// Shared descriptive and lifecycle metadata.
+    pub metadata: CompatibilityMetadata,
+    /// Whether the redirect blocks rather than replacing the response.
+    pub is_blocking: bool,
+    /// Resource categories to which this redirect applies.
+    pub resource_types: &'static [ResourceType],
+}
+
+/// Semantic role of a scriptlet argument for validation and conversion.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ArgumentRole {
+    /// No special interpretation is recorded.
+    Value,
+    /// A JSONPath-like expression selecting values to remove.
+    JsonPath,
+    /// A JSONPath-like expression that must also match.
+    JsonPathNeedle,
+    /// A mode or behavior selector.
+    Mode,
+    /// An XML XPath or CSS selector.
+    Selector,
+    /// Stack trace matching text.
+    Stack,
+    /// A complete slash-delimited regular expression when regex syntax is used.
+    RegularExpression,
+}
+
+/// JSONPath expression family represented by a scriptlet parameter.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum JsonPathDialect {
+    /// AdGuard scriptlet JSONPath syntax.
+    AdGuard,
+    /// uBlock Origin scriptlet JSONPath syntax.
+    UBlockOrigin,
+    /// Adblock Plus scriptlet JSONPath syntax.
+    AdblockPlus,
+}
+
+/// Metadata for one positional scriptlet parameter.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ScriptletParameter {
+    /// Parameter name from the compatibility source.
+    pub name: &'static str,
+    /// Whether a non-empty value is required.
+    pub required: bool,
+    /// Parameter description when supplied.
+    pub description: Option<&'static str>,
+    /// Source regular expression for the value.
+    pub pattern: Option<&'static str>,
+    /// Default semantic value when supplied.
+    pub default: Option<&'static str>,
+    /// Whether this parameter is debugging-only.
+    pub debug: bool,
+    /// Semantic argument role; expressions are not parsed here.
+    pub role: ArgumentRole,
+    /// JSONPath dialect when `role` is path or needle.
+    pub json_path_dialect: Option<JsonPathDialect>,
+    /// Provenance disposition for the semantic `role` annotation.
+    pub role_provenance: ProvenanceKind,
+}
+
+/// One scriptlet compatibility variant.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ScriptletData {
+    /// Shared descriptive and lifecycle metadata.
+    pub metadata: CompatibilityMetadata,
+    /// Ordered positional parameters.
+    pub parameters: &'static [ScriptletParameter],
+    /// Whether the source specifies an arity/position contract.
+    ///
+    /// An empty slice with `parameters_known == false` represents omitted
+    /// metadata, not a declaration that zero arguments are the only valid use.
+    pub parameters_known: bool,
+    /// Whether the canonical product-specific scriptlet requires a trusted context.
+    pub requires_trust: bool,
+    /// Provenance disposition for the `requires_trust` annotation.
+    pub trust_provenance: ProvenanceKind,
+}
+
+/// One generated platform variant inside a logical compatibility row.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct PlatformData<T> {
+    /// Generic or combined mask for which this data was copied.
+    pub platforms: PlatformMask,
+    /// Data for this platform variant.
+    pub data: T,
+}
+
+/// A logical YAML row whose platform variants share aliases and provenance.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct CompatibilityRow<T: 'static> {
+    /// Stable generated identity, independent of canonical names and aliases.
+    pub identity: &'static str,
+    /// Exact source provenance for the complete row.
+    pub provenance: Provenance,
+    /// Sorted union of canonical names and aliases in this row.
+    pub names: &'static [&'static str],
+    /// Platform-specific variants, in deterministic platform-mask order.
+    pub entries: &'static [PlatformData<T>],
+}
+
+/// A concrete match returned for a one- or many-platform query.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct PlatformMatch<'a, T> {
+    /// Specific platform contained by the requested mask and variant.
+    pub platform: SpecificPlatform,
+    /// Matched platform variant.
+    pub data: &'a T,
+}
+
+/// Compatibility data resolved through a built-in/custom platform registry.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResolvedPlatformMatch<'a, T> {
+    /// Canonical concrete public platform identity.
+    pub platform: Platform,
+    /// Matched generated compatibility variant.
+    pub data: &'a T,
+}
+
+/// Shared metadata access implemented by every generated record type.
+pub trait CompatibilityRecord {
+    /// Returns the base metadata used by lookup.
+    fn metadata(&self) -> &CompatibilityMetadata;
+}
+
+impl CompatibilityRecord for ModifierData {
+    fn metadata(&self) -> &CompatibilityMetadata {
+        &self.metadata
+    }
+}
+
+impl CompatibilityRecord for RedirectData {
+    fn metadata(&self) -> &CompatibilityMetadata {
+        &self.metadata
+    }
+}
+
+impl CompatibilityRecord for ScriptletData {
+    fn metadata(&self) -> &CompatibilityMetadata {
+        &self.metadata
+    }
+}
