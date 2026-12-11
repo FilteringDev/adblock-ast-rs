@@ -11,6 +11,7 @@
 //! `None`. Warnings (for example, deprecations) do not make a result invalid.
 
 pub mod jsonpath;
+pub mod regex;
 
 use std::fmt;
 use std::net::IpAddr;

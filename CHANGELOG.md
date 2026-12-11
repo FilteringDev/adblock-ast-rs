@@ -23,6 +23,11 @@ protected tag is pushed.
 - Add first-class available/unavailable AdGuard, uBlock/UBOL, Adblock Plus MV3,
   and wBlock runtime targets, descriptor-expanded catalog groups, wBlock syntax
   compatibility, and `AdblockProduct::WBlock`.
+- Add dependency-free `regex` context/profile descriptors and the
+  `validator::regex` classifier with context-specific slash-literal
+  extraction, byte-relative spans, structural/capability diagnostics, and
+  independently configurable ECMAScript, RE2, Go, Rust, WebKit, and opaque
+  static profiles, without changing validator/converter outcomes.
 
 ### Changed
 

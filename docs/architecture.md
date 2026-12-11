@@ -51,6 +51,8 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
 | Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
+| Regex context and static profile descriptors | `regex` | Dependency-free contexts, dialects, capabilities, policies, and configurable profiles implemented |
+| Regex syntax extraction and classification | `validator::regex` | Dependency-free context extraction, byte spans, structural diagnostics, and profile classification implemented; evaluation and validator integration intentionally deferred |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Generated static metadata, provenance, platforms, and query APIs implemented |
 | Token streams and filter-list line scanning | `tokenizer` | Borrowed UTF-8 token and line iterators implemented |
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
@@ -89,6 +91,20 @@ syntax features; custom groups expand to per-platform support rather than a
 Boolean folded across mixed members. Conversion requires a concrete resolved
 platform, while group queries are used to inspect capability sets. Undefined
 support fails closed at validation/conversion boundaries.
+
+`regex` owns dependency-free context, dialect, capability, policy, and profile
+descriptors so compatibility data can consume them without depending on the
+validator. `validator::regex` imports and re-exports those descriptors for the
+existing public paths, while retaining the sidecar analyzer rather than
+becoming a parser or execution engine. Its context table selects the few
+accepted regex envelopes (network/domain items, header values, substitutions,
+JSONPath/scriptlet/procedural positions, and `:matches-path(...)` arguments)
+instead of scanning arbitrary slash-containing text. It records original
+half-open UTF-8 byte ranges and separates malformed structure from static
+profile support. The default, dialect-specific, and opaque profiles are not
+platform descriptors and are not consulted by normal rule validation yet.
+That integration is deliberately a later layer after extraction behavior and
+span contracts have focused tests.
 
 Built-in `SpecificPlatform` values are semantic target identities, not packed
 mask discriminants. Their `PlatformDescriptor` records the concrete product,
