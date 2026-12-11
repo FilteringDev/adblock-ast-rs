@@ -225,6 +225,29 @@ blobs = [
 ]
 
 [[source]]
+key = "firefox"
+provider = "github"
+repository = "mozilla-firefox/firefox"
+checkout = "https://github.com/mozilla-firefox/firefox"
+environment = "ADBLOCK_AST_FIREFOX_ROOT"
+adapter = "firefox"
+commit = "bf2ea7000c1c2e28e75b0c9935a78f24705d3150"
+snapshot = "2026-12-11"
+runtime = "rust"
+runtime_version = "1.95.0"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Pinned Firefox in-tree adblock-rust fork, Content Classifier network wrapper, and ETP request-matching behavior"
+blobs = [
+    { kind = "license", path = "toolkit/components/content-classifier/etp_engine/LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
+    { kind = "manifest", path = "toolkit/components/content-classifier/etp_engine/Cargo.toml", sha = "6b298d76d3dc9e76807aecac3fadb8e9575997dc" },
+    { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/regex_manager.rs", sha = "f1f7d5ef89b2358b53086f0d665b4d03621da257" },
+    { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/filters/network.rs", sha = "42ac2d323bec083ba749b937bbb6910810fb5cbb" },
+    { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/engine.rs", sha = "379f0d2b9d0e1b1768efe2d613fb1b17435c6bb6" },
+    { kind = "code-entry", path = "toolkit/components/content-classifier/content_classifier_engine/src/lib.rs", sha = "b739220db109eb60bc042c675624fe1f64f3b66b" },
+]
+
+[[source]]
 key = "wblock"
 provider = "github"
 repository = "0xCUB3/wBlock"

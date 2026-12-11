@@ -31,6 +31,7 @@ SAFARI_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-safari.jsonl"
 ABP_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-abp.jsonl"
 WBLOCK_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-wblock.jsonl"
 BRAVE_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-brave.jsonl"
+FIREFOX_CORPUS = TOOLS_DIRECTORY / "fixtures" / "regex-oracles-firefox.jsonl"
 UBO_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "ubo.mjs"
 )
@@ -57,6 +58,9 @@ WBLOCK_ADAPTER = (
 )
 BRAVE_ADAPTER = (
     TOOLS_DIRECTORY / "regex-oracle-adapters" / "brave.py"
+)
+FIREFOX_ADAPTER = (
+    TOOLS_DIRECTORY / "regex-oracle-adapters" / "firefox.py"
 )
 
 
@@ -340,6 +344,26 @@ class RegexOracleTest(unittest.TestCase):
         adapters = regex_oracle.parse_adapters([f"brave={BRAVE_ADAPTER}"])
         self.assertEqual(set(adapters), {"brave"})
 
+    def test_firefox_corpus_separates_fork_runtime_without_brave_resources(
+        self,
+    ) -> None:
+        fixtures = regex_oracle.load_fixtures(FIREFOX_CORPUS)
+
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {"firefox"},
+        )
+        self.assertEqual(
+            {fixture.stage for fixture in fixtures},
+            {"recognize", "compile", "match", "translate"},
+        )
+        self.assertIn(
+            "redirect-resource",
+            {fixture.context for fixture in fixtures},
+        )
+        adapters = regex_oracle.parse_adapters([f"firefox={FIREFOX_ADAPTER}"])
+        self.assertEqual(set(adapters), {"firefox"})
+
     def test_complete_fixture_matrix_has_unique_ids_and_all_adapters(self) -> None:
         fixtures = [
             fixture
@@ -351,12 +375,13 @@ class RegexOracleTest(unittest.TestCase):
                 ABP_CORPUS,
                 WBLOCK_CORPUS,
                 BRAVE_CORPUS,
+                FIREFOX_CORPUS,
             )
             for fixture in regex_oracle.load_fixtures(corpus)
         ]
 
-        self.assertEqual(len(fixtures), 139)
-        self.assertEqual(len({fixture.id for fixture in fixtures}), 139)
+        self.assertEqual(len(fixtures), 150)
+        self.assertEqual(len({fixture.id for fixture in fixtures}), 150)
         self.assertEqual(
             {fixture.adapter for fixture in fixtures},
             {
@@ -370,6 +395,7 @@ class RegexOracleTest(unittest.TestCase):
                 "abp2dnr",
                 "wblock",
                 "brave",
+                "firefox",
             },
         )
 
