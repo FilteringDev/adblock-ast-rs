@@ -57,7 +57,7 @@ pub struct PlatformDescriptor {
 
 impl PlatformDescriptor {
     #[allow(clippy::too_many_arguments)]
-    const fn new(
+    pub(super) const fn new(
         platform: SpecificPlatform,
         name: &'static str,
         product: AdblockProduct,
@@ -157,12 +157,6 @@ const WBLOCK_ACCEPTED_SYNTAXES: &[AdblockSyntax] = &[
     AdblockSyntax::UBlockOrigin,
     AdblockSyntax::AdblockPlus,
 ];
-const BRAVE_ACCEPTED_SYNTAXES: &[AdblockSyntax] = &[
-    AdblockSyntax::Common,
-    AdblockSyntax::UBlockOrigin,
-    AdblockSyntax::AdblockPlus,
-];
-
 /// A single concrete adblock target.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u32)]
@@ -256,9 +250,17 @@ pub enum SpecificPlatform {
     BraveOsAndroid = (1 << 18) + 24,
     /// Brave Browser for iOS.
     BraveOsIos = (1 << 18) + 25,
+    /// Firefox for Linux.
+    FirefoxOsLinux = (1 << 18) + 26,
+    /// Firefox for Windows.
+    FirefoxOsWindows = (1 << 18) + 27,
+    /// Firefox for macOS.
+    FirefoxOsMacos = (1 << 18) + 28,
+    /// Firefox for Android.
+    FirefoxOsAndroid = (1 << 18) + 29,
 }
 
-const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 44] = [
+const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 39] = [
     PlatformDescriptor::new(
         SpecificPlatform::AdgOsWindows,
         "adg_os_windows",
@@ -688,61 +690,6 @@ const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 44] = [
         AdblockSyntax::UBlockOrigin,
         true,
     ),
-    PlatformDescriptor::new(
-        SpecificPlatform::BraveOsLinux,
-        "brave_os_linux",
-        AdblockProduct::Brave,
-        SpecificPlatform::UboExtChrome,
-        1 << 10,
-        PlatformAvailability::Available,
-        BRAVE_ACCEPTED_SYNTAXES,
-        AdblockSyntax::UBlockOrigin,
-        false,
-    ),
-    PlatformDescriptor::new(
-        SpecificPlatform::BraveOsWindows,
-        "brave_os_windows",
-        AdblockProduct::Brave,
-        SpecificPlatform::UboExtChrome,
-        1 << 10,
-        PlatformAvailability::Available,
-        BRAVE_ACCEPTED_SYNTAXES,
-        AdblockSyntax::UBlockOrigin,
-        false,
-    ),
-    PlatformDescriptor::new(
-        SpecificPlatform::BraveOsMacos,
-        "brave_os_macos",
-        AdblockProduct::Brave,
-        SpecificPlatform::UboExtChrome,
-        1 << 10,
-        PlatformAvailability::Available,
-        BRAVE_ACCEPTED_SYNTAXES,
-        AdblockSyntax::UBlockOrigin,
-        false,
-    ),
-    PlatformDescriptor::new(
-        SpecificPlatform::BraveOsAndroid,
-        "brave_os_android",
-        AdblockProduct::Brave,
-        SpecificPlatform::UboExtChrome,
-        1 << 10,
-        PlatformAvailability::Available,
-        BRAVE_ACCEPTED_SYNTAXES,
-        AdblockSyntax::UBlockOrigin,
-        false,
-    ),
-    PlatformDescriptor::new(
-        SpecificPlatform::BraveOsIos,
-        "brave_os_ios",
-        AdblockProduct::Brave,
-        SpecificPlatform::UboExtChrome,
-        1 << 10,
-        PlatformAvailability::Available,
-        BRAVE_ACCEPTED_SYNTAXES,
-        AdblockSyntax::UBlockOrigin,
-        false,
-    ),
 ];
 
 const RESERVED_TARGET_NAMES: &[(&str, PlatformAvailability)] = &[];
@@ -820,6 +767,10 @@ impl SpecificPlatform {
         Self::BraveOsMacos,
         Self::BraveOsAndroid,
         Self::BraveOsIos,
+        Self::FirefoxOsLinux,
+        Self::FirefoxOsWindows,
+        Self::FirefoxOsMacos,
+        Self::FirefoxOsAndroid,
     ];
 
     /// Every known target, including unavailable concrete identities.
@@ -868,6 +819,10 @@ impl SpecificPlatform {
         Self::BraveOsMacos,
         Self::BraveOsAndroid,
         Self::BraveOsIos,
+        Self::FirefoxOsLinux,
+        Self::FirefoxOsWindows,
+        Self::FirefoxOsMacos,
+        Self::FirefoxOsAndroid,
     ];
 
     const fn descriptor_index(self) -> usize {
@@ -911,11 +866,15 @@ impl SpecificPlatform {
             Self::WblockExtSafariIos => 36,
             Self::WblockExtSafariIpados => 37,
             Self::WblockExtSafariVisionos => 38,
-            Self::BraveOsLinux => 39,
-            Self::BraveOsWindows => 40,
-            Self::BraveOsMacos => 41,
-            Self::BraveOsAndroid => 42,
-            Self::BraveOsIos => 43,
+            Self::BraveOsLinux
+            | Self::BraveOsWindows
+            | Self::BraveOsMacos
+            | Self::BraveOsAndroid
+            | Self::BraveOsIos
+            | Self::FirefoxOsLinux
+            | Self::FirefoxOsWindows
+            | Self::FirefoxOsMacos
+            | Self::FirefoxOsAndroid => unreachable!(),
         }
     }
 
@@ -923,7 +882,10 @@ impl SpecificPlatform {
     /// metadata for this platform.
     #[must_use]
     pub const fn descriptor(self) -> PlatformDescriptor {
-        SPECIFIC_PLATFORM_DESCRIPTORS[self.descriptor_index()]
+        match super::catalog_consumers::descriptor(self) {
+            Some(descriptor) => descriptor,
+            None => SPECIFIC_PLATFORM_DESCRIPTORS[self.descriptor_index()],
+        }
     }
 
     /// Returns the canonical AGTree platform spelling.

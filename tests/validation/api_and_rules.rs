@@ -104,6 +104,30 @@ fn brave_targets_validate_native_syntax_and_rust_regex_boundaries() {
 }
 
 #[test]
+fn firefox_targets_validate_only_the_etp_network_boundary() {
+    for platform in [
+        SpecificPlatform::FirefoxOsLinux,
+        SpecificPlatform::FirefoxOsWindows,
+        SpecificPlatform::FirefoxOsMacos,
+        SpecificPlatform::FirefoxOsAndroid,
+    ] {
+        assert!(validate_rule(&parse("||example.org^$script"), &options(platform)).is_valid());
+        assert!(validate_rule(&parse("/ads[0-9]+/"), &options(platform)).is_valid());
+        for unsupported in [
+            "example.org##+js(set-constant.js, ads, true)",
+            "||example.org/ads.js^$redirect=noop.js",
+            "/a(?=b)/",
+            r#"[$domain=/ads[0-9]+\.example/]##.ad"#,
+        ] {
+            assert!(
+                !validate_rule(&parse(unsupported), &options(platform)).is_valid(),
+                "{platform:?} accepted unsupported input {unsupported}"
+            );
+        }
+    }
+}
+
+#[test]
 fn dispatches_all_rule_categories_and_preserves_inputs() {
     let parser_options = ParserOptions {
         parse_host_rules: true,

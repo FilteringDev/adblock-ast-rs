@@ -95,12 +95,20 @@ fn prepare_scriptlet_shell_syntax(
         (AdblockProduct::AdGuard, true) => {
             CosmeticRuleSeparator::AdGuardScriptletInjectionException
         }
-        (AdblockProduct::UBlockOrigin | AdblockProduct::WBlock | AdblockProduct::Brave, false) => {
-            CosmeticRuleSeparator::ElementHiding
-        }
-        (AdblockProduct::UBlockOrigin | AdblockProduct::WBlock | AdblockProduct::Brave, true) => {
-            CosmeticRuleSeparator::ElementHidingException
-        }
+        (
+            AdblockProduct::UBlockOrigin
+            | AdblockProduct::WBlock
+            | AdblockProduct::Brave
+            | AdblockProduct::Firefox,
+            false,
+        ) => CosmeticRuleSeparator::ElementHiding,
+        (
+            AdblockProduct::UBlockOrigin
+            | AdblockProduct::WBlock
+            | AdblockProduct::Brave
+            | AdblockProduct::Firefox,
+            true,
+        ) => CosmeticRuleSeparator::ElementHidingException,
         (AdblockProduct::AdblockPlus, false) => CosmeticRuleSeparator::AdblockPlusSnippet,
         (AdblockProduct::AdblockPlus, true) => CosmeticRuleSeparator::AdblockPlusSnippetException,
     });
@@ -250,9 +258,10 @@ fn data_for_product(
     let product = product?;
     let mask = match product {
         AdblockProduct::AdGuard => GenericPlatform::AdgAny.mask(),
-        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock | AdblockProduct::Brave => {
-            GenericPlatform::UboAny.mask()
-        }
+        AdblockProduct::UBlockOrigin
+        | AdblockProduct::WBlock
+        | AdblockProduct::Brave
+        | AdblockProduct::Firefox => GenericPlatform::UboAny.mask(),
         AdblockProduct::AdblockPlus => GenericPlatform::AbpAny.mask(),
     };
     entries
@@ -271,7 +280,8 @@ const fn quote_for_target_name(product: AdblockProduct) -> QuoteKind {
         AdblockProduct::UBlockOrigin
         | AdblockProduct::AdblockPlus
         | AdblockProduct::WBlock
-        | AdblockProduct::Brave => QuoteKind::Unquoted,
+        | AdblockProduct::Brave
+        | AdblockProduct::Firefox => QuoteKind::Unquoted,
     }
 }
 
@@ -329,7 +339,10 @@ fn target_quote_style(value: &str, product: AdblockProduct) -> Option<QuoteKind>
     });
     if matches!(
         product,
-        AdblockProduct::UBlockOrigin | AdblockProduct::AdblockPlus | AdblockProduct::Brave
+        AdblockProduct::UBlockOrigin
+            | AdblockProduct::AdblockPlus
+            | AdblockProduct::Brave
+            | AdblockProduct::Firefox
     ) && !requires_quote
     {
         return Some(QuoteKind::Unquoted);
@@ -382,7 +395,10 @@ fn ensure_target_delimiters_reversible(
 ) -> Result<(), ConversionError> {
     let delimiter = match product {
         AdblockProduct::AdGuard => return Ok(()),
-        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock | AdblockProduct::Brave => ',',
+        AdblockProduct::UBlockOrigin
+        | AdblockProduct::WBlock
+        | AdblockProduct::Brave
+        | AdblockProduct::Firefox => ',',
         AdblockProduct::AdblockPlus => ' ',
     };
     for parameter in &call.children {

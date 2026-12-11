@@ -55,6 +55,8 @@ protected tag is pushed.
   fail-closed handling for dynamic Brave-only resources.
 - Add a separate Firefox ETP oracle for its in-tree adblock-rust fork and
   Content Classifier network path without inheriting Brave resources.
+- Add Firefox desktop/Android preregistered targets, product identity, groups,
+  Rust ETP regex behavior, and explicit no-Brave-resource capability bounds.
 - Integrate pull-request oracle smoke checks, full source-backed suites,
   normalized failure artifacts, and an explicit cross-engine behavior matrix.
 - Refresh the pinned uBlock/uBOL, tsurlfilter, Eyeo, and wBlock behavior
