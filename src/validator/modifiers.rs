@@ -1,0 +1,370 @@
+//! Modifier identity, shape, lifecycle, and conflict validation.
+
+use crate::compatibility_tables::{
+    CompatibilityRecord, CompatibilityTable, ModifierData, SpecificPlatform, SyntaxFeature,
+    modifiers,
+};
+use crate::errors::ValidationErrorKind;
+use crate::nodes::{AdblockProduct, AdblockSyntax, Modifier, SourceSpan};
+use crate::regex::RegexContext;
+
+use super::diagnostics::{ValidationResult, lifecycle_error, lifecycle_warning, push_error};
+use super::dispatch::validate_registry_feature;
+use super::modifier_values::validate_modifier_value;
+use super::options::ValidationOptions;
+use super::regex_inputs::validate_regex_input;
+
+pub(super) enum ModifierScope {
+    Network,
+    Cosmetic,
+}
+
+pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
+    table: &CompatibilityTable<T>,
+    name: &str,
+    target: SpecificPlatform,
+    preferred_syntax: Option<AdblockSyntax>,
+) -> SpecificPlatform {
+    if target.product() != AdblockProduct::WBlock {
+        return target;
+    }
+    let preferred = preferred_syntax
+        .and_then(AdblockSyntax::product)
+        .and_then(|product| match product {
+            AdblockProduct::AdGuard => Some(SpecificPlatform::AdgExtChrome),
+            AdblockProduct::UBlockOrigin => Some(SpecificPlatform::UboExtChrome),
+            AdblockProduct::AdblockPlus => Some(SpecificPlatform::AbpExtChrome),
+            AdblockProduct::WBlock => None,
+        });
+    preferred
+        .into_iter()
+        .chain([
+            SpecificPlatform::UboExtChrome,
+            SpecificPlatform::AdgExtChrome,
+            SpecificPlatform::AbpExtChrome,
+        ])
+        .find(|platform| table.exists(name, platform.mask()))
+        .unwrap_or(target)
+}
+
+pub(super) fn validate_modifiers(
+    list: &[Modifier],
+    options: &ValidationOptions,
+    scope: ModifierScope,
+    rule_exception: bool,
+    rule_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    #[derive(Copy, Clone)]
+    struct ResolvedModifier<'a> {
+        modifier: &'a Modifier,
+        data: &'a ModifierData,
+        identity: &'static str,
+    }
+
+    let mut resolved = Vec::new();
+    for modifier in list {
+        let source_name = modifier.name.value.as_str();
+        let table = modifiers();
+        if source_name.is_empty() {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                "modifier name must not be empty",
+                modifier.name.span.or(modifier.span).or(rule_span),
+            );
+            continue;
+        }
+        if matches!(scope, ModifierScope::Cosmetic)
+            && source_name == "matches-path"
+            && options.platform.accepts_syntax(AdblockSyntax::UBlockOrigin)
+        {
+            if !validate_registry_feature(
+                options,
+                SyntaxFeature::cosmetic_modifier(source_name),
+                ValidationErrorKind::UnsupportedPlatform,
+                modifier.name.span.or(modifier.span).or(rule_span),
+                result,
+            ) {
+                continue;
+            }
+            if modifier
+                .value
+                .as_ref()
+                .is_none_or(|value| value.value.is_empty())
+            {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    "uBlock Origin matches-path modifier requires a non-empty value",
+                    modifier.span.or(modifier.name.span).or(rule_span),
+                );
+            } else if let Some(value) = &modifier.value {
+                validate_regex_input(
+                    &value.value,
+                    RegexContext::MatchesPath,
+                    options,
+                    value
+                        .span
+                        .or(modifier.span)
+                        .or(modifier.name.span)
+                        .or(rule_span),
+                    true,
+                    result,
+                );
+            }
+            continue;
+        }
+        let Some(source_row) = table.row(source_name) else {
+            push_error(
+                result,
+                ValidationErrorKind::UnknownModifier,
+                format!("unknown modifier {source_name:?}"),
+                modifier.name.span.or(modifier.span).or(rule_span),
+            );
+            continue;
+        };
+        let feature = match scope {
+            ModifierScope::Network => SyntaxFeature::network_modifier(source_name),
+            ModifierScope::Cosmetic => SyntaxFeature::cosmetic_modifier(source_name),
+        };
+        if !validate_registry_feature(
+            options,
+            feature,
+            ValidationErrorKind::UnsupportedPlatform,
+            modifier.name.span.or(modifier.span).or(rule_span),
+            result,
+        ) {
+            continue;
+        }
+        let mut lookup_name = source_name.to_owned();
+        let mut negation_consumed_by_alias = false;
+        if modifier.exception {
+            for logical_name in std::iter::once(source_name).chain(
+                source_row
+                    .names
+                    .iter()
+                    .copied()
+                    .filter(|name| *name != source_name),
+            ) {
+                let encoded_alias = format!("~{logical_name}");
+                let alias_platform =
+                    compatibility_lookup_platform(table, &encoded_alias, options.platform, None);
+                if table.exists(&encoded_alias, alias_platform.mask()) {
+                    lookup_name = encoded_alias;
+                    negation_consumed_by_alias = true;
+                    break;
+                }
+            }
+        }
+        let row = if negation_consumed_by_alias {
+            table
+                .row(&lookup_name)
+                .expect("negated alias exists by compatibility lookup")
+        } else {
+            source_row
+        };
+        let lookup_platform =
+            compatibility_lookup_platform(table, &lookup_name, options.platform, None);
+        let Some(data) = table.single(&lookup_name, lookup_platform) else {
+            push_error(
+                result,
+                ValidationErrorKind::UnsupportedPlatform,
+                format!(
+                    "modifier {source_name:?} is not supported on {}",
+                    options.platform.as_str()
+                ),
+                modifier.name.span.or(modifier.span).or(rule_span),
+            );
+            continue;
+        };
+        if !table.exists(&lookup_name, lookup_platform.mask()) {
+            push_error(
+                result,
+                ValidationErrorKind::UnsupportedPlatform,
+                format!(
+                    "modifier spelling {source_name:?} is not available on {}",
+                    options.platform.as_str()
+                ),
+                modifier.name.span.or(modifier.span).or(rule_span),
+            );
+            continue;
+        }
+        if data.metadata.removed {
+            lifecycle_error(
+                "modifier",
+                source_name,
+                &data.metadata,
+                modifier,
+                result,
+                rule_span,
+            );
+            continue;
+        }
+        if data.metadata.deprecated {
+            lifecycle_warning(
+                "modifier",
+                source_name,
+                &data.metadata,
+                modifier.name.span.or(modifier.span).or(rule_span),
+                result,
+            );
+        }
+        validate_modifier_shape(
+            modifier,
+            data,
+            negation_consumed_by_alias,
+            rule_exception,
+            options,
+            rule_span,
+            result,
+        );
+        resolved.push(ResolvedModifier {
+            modifier,
+            data,
+            identity: row.identity,
+        });
+    }
+
+    for right_index in 0..resolved.len() {
+        let right = resolved[right_index];
+        for left in &resolved[..right_index] {
+            let duplicate = left.identity == right.identity;
+            if duplicate {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!("duplicate modifier {:?}", right.data.metadata.name),
+                    right
+                        .modifier
+                        .span
+                        .or(right.modifier.name.span)
+                        .or(rule_span),
+                );
+                continue;
+            }
+            if modifiers_conflict(left.data, right.identity)
+                || modifiers_conflict(right.data, left.identity)
+            {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!(
+                        "modifiers {:?} and {:?} conflict",
+                        left.data.metadata.name, right.data.metadata.name
+                    ),
+                    right
+                        .modifier
+                        .span
+                        .or(right.modifier.name.span)
+                        .or(left.modifier.span)
+                        .or(rule_span),
+                );
+            }
+        }
+    }
+}
+
+fn modifiers_conflict(data: &ModifierData, other_identity: &str) -> bool {
+    let listed = data.conflicts.iter().any(|conflict| {
+        modifiers()
+            .row(conflict)
+            .is_some_and(|row| row.identity == other_identity)
+    });
+    if data.inverse_conflicts {
+        !listed
+    } else {
+        listed
+    }
+}
+
+fn validate_modifier_shape(
+    modifier: &Modifier,
+    data: &ModifierData,
+    negation_consumed_by_alias: bool,
+    rule_exception: bool,
+    options: &ValidationOptions,
+    rule_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let span = modifier.span.or(modifier.name.span).or(rule_span);
+    if modifier.exception && !negation_consumed_by_alias && !data.negatable {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            format!("modifier {:?} cannot be negated", modifier.name.value),
+            span,
+        );
+    }
+    if data.block_only && rule_exception {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            format!("modifier {:?} is block-only", modifier.name.value),
+            span,
+        );
+    }
+    if data.exception_only && !rule_exception {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            format!("modifier {:?} is exception-only", modifier.name.value),
+            span,
+        );
+    }
+    match &modifier.value {
+        Some(value) => {
+            if !data.assignable {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!("modifier {:?} does not accept a value", modifier.name.value),
+                    value.span.or(span),
+                );
+                return;
+            }
+            if value.value.is_empty() {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!(
+                        "modifier {:?} requires a non-empty value",
+                        modifier.name.value
+                    ),
+                    value.span.or(span),
+                );
+                return;
+            }
+            validate_modifier_value(modifier, data, value, options, result, rule_span);
+            if matches!(modifier.name.value.as_str(), "redirect" | "redirect-rule") {
+                let _ = validate_registry_feature(
+                    options,
+                    SyntaxFeature::redirect(
+                        crate::compatibility_tables::normalize_redirect_name(&value.value)
+                            .into_owned(),
+                    ),
+                    ValidationErrorKind::UnsupportedPlatform,
+                    value.span.or(span),
+                    result,
+                );
+            }
+        }
+        None => {
+            if data.assignable && !modifier_value_may_be_omitted(data, rule_exception) {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!(
+                        "modifier {:?} requires an assigned value",
+                        modifier.name.value
+                    ),
+                    span,
+                );
+            }
+        }
+    }
+}
+
+const fn modifier_value_may_be_omitted(data: &ModifierData, rule_exception: bool) -> bool {
+    data.value_optional && (!data.value_optional_exception_only || rule_exception)
+}
