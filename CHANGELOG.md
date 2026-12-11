@@ -47,6 +47,8 @@ protected tag is pushed.
 - Add wBlock WBE parser/lowering, runtime-engine, and WebKit-simulator
   observations with exact Rust and Node runtime pins and explicit
   WebKit-compiler availability limits.
+- Integrate pull-request oracle smoke checks, full source-backed suites,
+  normalized failure artifacts, and an explicit cross-engine behavior matrix.
 
 ### Changed
 

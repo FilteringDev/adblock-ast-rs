@@ -307,6 +307,37 @@ class RegexOracleTest(unittest.TestCase):
         )
         self.assertEqual(set(adapters), {"wblock"})
 
+    def test_complete_fixture_matrix_has_unique_ids_and_all_adapters(self) -> None:
+        fixtures = [
+            fixture
+            for corpus in (
+                CORPUS,
+                UBO_CORPUS,
+                ADGUARD_CORPUS,
+                SAFARI_CORPUS,
+                ABP_CORPUS,
+                WBLOCK_CORPUS,
+            )
+            for fixture in regex_oracle.load_fixtures(corpus)
+        ]
+
+        self.assertEqual(len(fixtures), 127)
+        self.assertEqual(len({fixture.id for fixture in fixtures}), 127)
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {
+                "fixture-self",
+                "ubo",
+                "ubol",
+                "tsurlfilter",
+                "urlfilter",
+                "safari-converter",
+                "abp-extensions",
+                "abp2dnr",
+                "wblock",
+            },
+        )
+
     def test_request_removes_fixture_only_fields_and_adds_protocol_version(
         self,
     ) -> None:
@@ -351,6 +382,66 @@ class RegexOracleTest(unittest.TestCase):
 
         self.assertEqual(status, 0, stderr.getvalue())
         self.assertIn("7 cases, 1 adapters", stdout.getvalue())
+
+    def test_cli_writes_normalized_observation_report(self) -> None:
+        report = self.base / "observations.jsonl"
+        status = regex_oracle.main(
+            [
+                "run",
+                "--fixtures",
+                os.fspath(CORPUS),
+                "--adapter",
+                f"fixture-self={FAKE_ADAPTER}",
+                "--report",
+                os.fspath(report),
+            ]
+        )
+
+        self.assertEqual(status, 0)
+        records = [
+            json.loads(line)
+            for line in report.read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertEqual(len(records), 7)
+        self.assertTrue(
+            all(record["status"] == "matched" for record in records)
+        )
+        self.assertNotIn("input", records[0])
+        self.assertEqual(records[0]["id"], "unclosed-group")
+
+    def test_cli_report_records_mismatch_without_adapter_diagnostics(self) -> None:
+        report = self.base / "failed-observations.jsonl"
+        stdout = StringIO()
+        stderr = StringIO()
+        with (
+            mock.patch.dict(
+                os.environ,
+                {"REGEX_ORACLE_FAKE_MODE": "rejected"},
+            ),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            status = regex_oracle.main(
+                [
+                    "run",
+                    "--fixtures",
+                    os.fspath(CORPUS),
+                    "--adapter",
+                    f"fixture-self={FAKE_ADAPTER}",
+                    "--report",
+                    os.fspath(report),
+                ]
+            )
+
+        self.assertEqual(status, 1)
+        records = [
+            json.loads(line)
+            for line in report.read_text(encoding="utf-8").splitlines()
+        ]
+        self.assertEqual(
+            [record["status"] for record in records],
+            ["mismatch", "failed"],
+        )
 
     def test_fixture_rejects_duplicate_ids(self) -> None:
         path = self.write_fixture(

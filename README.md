@@ -283,6 +283,23 @@ The corpus deliberately distinguishes structurally accepted `a{,}` and
 lookaround from later WebKit/runtime rejection. Simulator acceptance is not an
 actual macOS WebKit compilation claim.
 
+## Regex conformance matrix
+
+The optional oracle workflow has two modes:
+
+| Mode | Trigger | Scope |
+| --- | --- | --- |
+| Smoke | Pull request paths under `tools/` or oracle documentation/workflow files | Manifest/workflow/package hygiene, Python tests, and the original protocol fake |
+| Full | Manual or weekly schedule | All pinned source checkouts and uBO, AdGuard, Safari, ABP, and wBlock suites |
+
+Full failure artifacts are normalized JSONL observations only: case ID,
+adapter, stage, expected/actual observation, and status. Source checkouts,
+third-party code, raw stderr, and Cargo package data are never uploaded. The
+matrix deliberately keeps JavaScript, Go, Rust `regex_automata`, RE2/DNR,
+WebKit simulation, and native macOS WebKit/application evidence distinct.
+Missing browser or platform execution remains unavailable, not a passing
+inference from another engine.
+
 ```sh
 python3 tools/reference_check.py check-oracle-sources
 python3 tools/regex_oracle.py run \

@@ -260,6 +260,16 @@ drop or runtime no-match. Rust 1.100.1 and the Node.js 24.24.0 simulator runtime
 are both admitted for this source; neither substitutes for an actual macOS
 `WKContentRuleListStore` compile or application run.
 
+The final conformance workflow is split into a bounded pull-request smoke job
+and a scheduled/manual full job. Static checks enumerate the exact runtime,
+adapter, fixture, build, and artifact commands, so product additions cannot run
+outside the admitted source map. Each runner can emit only a normalized
+observation report, and the workflow uploads those reports on failure rather
+than any checkout, build output, or raw diagnostic stream. Cross-engine
+documents are claims about adapter-specific stages: a JavaScript acceptance,
+RE2 compile result, WebKit-simulator result, and native product application are
+not interchangeable.
+
 The stdlib-only oracle boundary is a bounded JSONL line protocol. A fixture
 supplies `schema`, `id`, `case`, `adapter`, `stage`, `context`, `input`,
 `subjects`, `options`, and `expected`; requests add `v` and remove only fixture

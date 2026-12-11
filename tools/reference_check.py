@@ -1310,6 +1310,19 @@ _SETUP_GO_PATTERN = re.compile(
 _SETUP_SWIFT_PATTERN = re.compile(
     r"swift-actions/setup-swift@(?P<sha>[0-9a-f]{40})\Z"
 )
+_UPLOAD_ARTIFACT_PATTERN = re.compile(
+    r"actions/upload-artifact@(?P<sha>[0-9a-f]{40})\Z"
+)
+ORACLE_PULL_REQUEST_PATHS = frozenset(
+    {
+        "tools/**",
+        ".github/workflows/regex-oracle-conformance.yml",
+        "README.md",
+        "CONTRIBUTING.md",
+        "CHANGELOG.md",
+        "docs/architecture.md",
+    }
+)
 _STAGING_DESTINATION_PATTERN = re.compile(
     r"""destination\s*=\s*["']?\$RUNNER_TEMP/adblock-ast-references["']?"""
 )
@@ -1566,12 +1579,34 @@ def _yaml_section_fields(workflow: str, section: str) -> set[str]:
 
 def _check_oracle_workflow_events(workflow: str) -> None:
     events = _yaml_section_fields(workflow, "on")
-    if events != {"workflow_dispatch", "schedule"}:
+    if events != {"workflow_dispatch", "pull_request", "schedule"}:
         raise WorkflowCheckError(
-            "oracle workflow must be scheduled/manual only"
+            "oracle workflow must expose pull-request smoke plus scheduled/manual jobs"
         )
     if not re.search(r"^\s{4}-\s+cron:\s+\S+", workflow, re.MULTILINE):
         raise WorkflowCheckError("oracle workflow schedule is missing a cron trigger")
+    lines = workflow.splitlines()
+    paths: set[str] = set()
+    inside_paths = False
+    for line in lines:
+        if line == "    paths:":
+            inside_paths = True
+            continue
+        if inside_paths:
+            match = re.fullmatch(r'      - (?P<value>.+)', line)
+            if match is None:
+                inside_paths = False
+                continue
+            try:
+                paths.add(_yaml_scalar(match.group("value")))
+            except ValueError as error:
+                raise WorkflowCheckError(
+                    "oracle workflow contains an invalid path scalar"
+                ) from error
+    if paths != ORACLE_PULL_REQUEST_PATHS:
+        raise WorkflowCheckError(
+            "oracle workflow pull-request paths do not match the oracle contract"
+        )
 
 
 def _check_oracle_workflow_permissions(workflow: str) -> None:
@@ -1698,9 +1733,13 @@ def check_oracle_workflow(
     setup_steps: dict[str, list[dict[str, str]]] = {
         runtime: [] for runtime in runtime_actions
     }
+    upload_steps: list[dict[str, str]] = []
     for fields in action_steps:
         uses = fields.get("uses", "")
         if uses == "actions/checkout" or uses.startswith("actions/checkout@"):
+            continue
+        if _UPLOAD_ARTIFACT_PATTERN.fullmatch(uses):
+            upload_steps.append(fields)
             continue
         matched_runtime = next(
             (
@@ -1715,6 +1754,21 @@ def check_oracle_workflow(
                 f"oracle workflow uses unsupported action {uses!r}"
             )
         setup_steps[matched_runtime].append(fields)
+    if len(upload_steps) != 1:
+        raise WorkflowCheckError(
+            "oracle workflow must contain one failure artifact upload"
+        )
+    upload = upload_steps[0]
+    if (
+        upload.get("if") != "failure()"
+        or upload.get("name") != "regex-oracle-observations"
+        or upload.get("path") != "$RUNNER_TEMP/regex-oracle-*.jsonl"
+        or upload.get("if-no-files-found") != "ignore"
+        or upload.get("retention-days") != "7"
+    ):
+        raise WorkflowCheckError(
+            "oracle workflow failure artifact contract is invalid"
+        )
     manifest_runtimes = {
         runtime
         for source in sources
@@ -1812,9 +1866,12 @@ def check_oracle_workflow(
             )
         source_steps[repository] = fields
 
-    if len(project_steps) != 1 or project_steps[0].get("path") != "project":
+    if (
+        len(project_steps) != 2
+        or any(step.get("path") != "project" for step in project_steps)
+    ):
         raise WorkflowCheckError(
-            "oracle workflow must contain one project checkout at path 'project'"
+            "oracle workflow must contain smoke/full project checkouts at path 'project'"
         )
     missing_checkout = github_sources.keys() - source_steps.keys()
     if missing_checkout:
@@ -1854,40 +1911,53 @@ def check_oracle_workflow(
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles.jsonl "
             "--adapter "
-            "fixture-self=tools/tests/fakes/regex_oracle_adapter.py"
+            "fixture-self=tools/tests/fakes/regex_oracle_adapter.py "
+            '--report "$RUNNER_TEMP/regex-oracle-smoke.jsonl"'
+        ),
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles.jsonl "
+            "--adapter "
+            "fixture-self=tools/tests/fakes/regex_oracle_adapter.py "
+            '--report "$RUNNER_TEMP/regex-oracle-fake.jsonl"'
         ),
         (
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-ubo.jsonl "
             "--adapter ubo=tools/regex-oracle-adapters/ubo.mjs "
-            "--adapter ubol=tools/regex-oracle-adapters/ubol.mjs"
+            "--adapter ubol=tools/regex-oracle-adapters/ubol.mjs "
+            '--report "$RUNNER_TEMP/regex-oracle-ubo.jsonl"'
         ),
         (
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-adguard.jsonl "
             "--startup-timeout 180 --case-timeout 10 "
             "--adapter tsurlfilter=tools/regex-oracle-adapters/tsurlfilter.mjs "
-            "--adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py"
+            "--adapter urlfilter=tools/regex-oracle-adapters/urlfilter.py "
+            '--report "$RUNNER_TEMP/regex-oracle-adguard.jsonl"'
         ),
         (
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-safari.jsonl "
             "--startup-timeout 600 --case-timeout 30 "
             "--adapter "
-            "safari-converter=tools/regex-oracle-adapters/safari_converter.py"
+            "safari-converter=tools/regex-oracle-adapters/safari_converter.py "
+            '--report "$RUNNER_TEMP/regex-oracle-safari.jsonl"'
         ),
         (
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-abp.jsonl "
             "--adapter "
             "abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs "
-            "--adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs"
+            "--adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs "
+            '--report "$RUNNER_TEMP/regex-oracle-abp.jsonl"'
         ),
         (
             "python3 tools/regex_oracle.py run "
             "--fixtures tools/fixtures/regex-oracles-wblock.jsonl "
             "--startup-timeout 300 --case-timeout 20 "
-            "--adapter wblock=tools/regex-oracle-adapters/wblock.py"
+            "--adapter wblock=tools/regex-oracle-adapters/wblock.py "
+            '--report "$RUNNER_TEMP/regex-oracle-wblock.jsonl"'
         ),
     }
     command_lines = {
@@ -1908,7 +1978,7 @@ def check_oracle_workflow(
         for command in required_commands
         if "tools/regex_oracle.py run" in command
     }
-    if len(adapter_lines) != 6 or {
+    if len(adapter_lines) != 7 or {
         line.strip() for line in adapter_lines
     } != expected_adapter_lines:
         raise WorkflowCheckError(
@@ -1967,6 +2037,25 @@ def check_oracle_workflow(
     ):
         raise WorkflowCheckError(
             "oracle workflow is missing the pinned wBlock build contract"
+        )
+    required_job_guards = {
+        "if: github.event_name == 'pull_request'",
+        "if: github.event_name != 'pull_request'",
+    }
+    if any(line not in stripped_lines for line in required_job_guards):
+        raise WorkflowCheckError(
+            "oracle workflow is missing smoke/full job event guards"
+        )
+    required_smoke_lines = {
+        "python3 tools/reference_check.py check-repository",
+        "python3 tools/reference_check.py check-oracle-sources",
+        "python3 tools/reference_check.py check-oracle-workflow",
+        "python3 tools/reference_check.py check-package",
+        'python3 -m unittest discover -s tools/tests -p "test_*.py"',
+    }
+    if any(line not in stripped_lines for line in required_smoke_lines):
+        raise WorkflowCheckError(
+            "oracle workflow is missing the pull-request smoke contract"
         )
     return sources
 
