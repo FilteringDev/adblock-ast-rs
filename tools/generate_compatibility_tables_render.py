@@ -1,0 +1,335 @@
+"""Deterministic Rust rendering for compatibility data."""
+
+from __future__ import annotations
+
+from typing import Any, Sequence
+
+if __package__:
+    from .generate_compatibility_tables_common import *
+else:
+    from generate_compatibility_tables_common import *
+
+__all__ = [
+    'rust_string',
+    'rust_option_string',
+    'rust_string_slice',
+    'render_metadata',
+    'indent',
+    'render_modifier',
+    'render_redirect',
+    'dialect_for_platforms',
+    'argument_role',
+    'render_parameter',
+    'render_scriptlet',
+    'render_row',
+    'render_source_manifest',
+    'generate_source',
+]
+
+def rust_string(value: str) -> str:
+    """Quote one value as a deterministic Rust string literal."""
+
+    escaped = []
+    for char in value:
+        if char == "\\":
+            escaped.append("\\\\")
+        elif char == '"':
+            escaped.append('\\"')
+        elif char == "\n":
+            escaped.append("\\n")
+        elif char == "\r":
+            escaped.append("\\r")
+        elif char == "\t":
+            escaped.append("\\t")
+        elif ord(char) < 32 or char == "\x7f":
+            escaped.append(f"\\u{{{ord(char):x}}}")
+        else:
+            escaped.append(char)
+    return '"' + "".join(escaped) + '"'
+
+
+def rust_option_string(value: str | None) -> str:
+    """Render an optional Rust static string."""
+
+    return "None" if value is None else f"Some({rust_string(value)})"
+
+
+def rust_string_slice(values: Sequence[str]) -> str:
+    """Render a static slice of copied strings."""
+
+    return "&[" + ", ".join(rust_string(value) for value in values) + "]"
+
+
+def render_metadata(data: dict[str, Any]) -> str:
+    """Render common compatibility metadata."""
+
+    return "\n".join(
+        [
+            "CompatibilityMetadata {",
+            f'    name: {rust_string(data["name"])},',
+            f'    aliases: {rust_string_slice(data["aliases"])},',
+            f'    description: {rust_option_string(data["description"])},',
+            f'    docs: {rust_option_string(data["docs"])},',
+            f'    version_added: {rust_option_string(data["version_added"])},',
+            f'    version_removed: {rust_option_string(data["version_removed"])},',
+            f'    deprecated: {str(data["deprecated"]).lower()},',
+            f'    deprecation_message: {rust_option_string(data["deprecation_message"])},',
+            f'    removed: {str(data["removed"]).lower()},',
+            f'    removal_message: {rust_option_string(data["removal_message"])},',
+            "}",
+        ]
+    )
+
+
+def indent(value: str, spaces: int = 4) -> str:
+    """Indent each line of generated Rust."""
+
+    prefix = " " * spaces
+    return "\n".join(prefix + line for line in value.splitlines())
+
+
+def render_modifier(data: dict[str, Any]) -> str:
+    """Render a modifier variant."""
+
+    validator = KNOWN_VALIDATORS.get(data["value_format"])
+    validator_value = "None" if validator is None else f"Some(ModifierValueValidator::{validator})"
+    return "\n".join(
+        [
+            "ModifierData {",
+            indent("metadata: " + render_metadata(data) + ","),
+            f'    conflicts: {rust_string_slice(data["conflicts"])},',
+            f'    inverse_conflicts: {str(data["inverse_conflicts"]).lower()},',
+            f'    assignable: {str(data["assignable"]).lower()},',
+            f'    negatable: {str(data["negatable"]).lower()},',
+            f'    block_only: {str(data["block_only"]).lower()},',
+            f'    exception_only: {str(data["exception_only"]).lower()},',
+            f'    value_optional: {str(data["value_optional"]).lower()},',
+            f'    value_optional_exception_only: {str(data["value_optional_exception_only"]).lower()},',
+            f'    value_format: {rust_option_string(data["value_format"])},',
+            f"    value_validator: {validator_value},",
+            f'    value_format_flags: {rust_option_string(data["value_format_flags"])},',
+            "}",
+        ]
+    )
+
+
+def render_redirect(data: dict[str, Any]) -> str:
+    """Render a redirect variant."""
+
+    resources = ", ".join(f"ResourceType::{RESOURCE_TYPES[name]}" for name in data["resource_types"])
+    return "\n".join(
+        [
+            "RedirectData {",
+            indent("metadata: " + render_metadata(data) + ","),
+            f'    is_blocking: {str(data["is_blocking"]).lower()},',
+            f"    resource_types: &[{resources}],",
+            "}",
+        ]
+    )
+
+
+def dialect_for_platforms(platforms: int) -> str:
+    """Select the only source product represented by a scriptlet entry."""
+
+    if platforms & GENERIC_PLATFORMS["adg_any"]:
+        if platforms & ~GENERIC_PLATFORMS["adg_any"]:
+            fail("one scriptlet variant spans multiple products")
+        return "AdGuard"
+    if platforms & GENERIC_PLATFORMS["ubo_any"]:
+        return "UBlockOrigin"
+    if platforms & GENERIC_PLATFORMS["abp_any"]:
+        return "AdblockPlus"
+    fail("scriptlet platform mask selects no supported product")
+
+
+def argument_role(scriptlet: str, name: str) -> tuple[str, bool]:
+    """Classify audited scriptlet parameters without parsing their values."""
+
+    base_name = scriptlet[:-3] if scriptlet.endswith(".js") else scriptlet
+    base_name = SCRIPTLET_NAME_ALIASES.get(base_name, base_name)
+    path_role = PATH_PARAMETER_ROLES.get(base_name, {}).get(name)
+    if path_role is not None:
+        return path_role, True
+    if name in REGEX_PARAMETERS.get(base_name, set()):
+        return "RegularExpression", False
+    if name == "stack":
+        return "Stack", False
+    if name in MODE_PARAMETERS.get(base_name, set()):
+        return "Mode", False
+    if name in SELECTOR_PARAMETERS.get(base_name, set()):
+        return "Selector", False
+    return "Value", False
+
+
+def render_parameter(
+    scriptlet: str, parameter: dict[str, Any], dialect: str
+) -> str:
+    """Render scriptlet parameter and audited semantic role metadata."""
+
+    role, json_path = argument_role(scriptlet, parameter["name"])
+    dialect_value = (
+        f"Some(JsonPathDialect::{dialect})" if json_path else "None"
+    )
+    return "\n".join(
+        [
+            "ScriptletParameter {",
+            f'    name: {rust_string(parameter["name"])},',
+            f'    required: {str(parameter["required"]).lower()},',
+            f'    description: {rust_option_string(parameter["description"])},',
+            f'    pattern: {rust_option_string(parameter["pattern"])},',
+            f'    default: {rust_option_string(parameter["default"])},',
+            f'    debug: {str(parameter["debug"]).lower()},',
+            f"    role: ArgumentRole::{role},",
+            f"    json_path_dialect: {dialect_value},",
+            "    role_provenance: "
+            "ProvenanceKind::IndependentlyAuthoredFactualMetadata,",
+            "}",
+        ]
+    )
+
+
+def render_scriptlet(data: dict[str, Any], platforms: int) -> str:
+    """Render a scriptlet variant."""
+
+    dialect = dialect_for_platforms(platforms)
+    parameters = ",\n".join(
+        indent(render_parameter(data["name"], parameter, dialect), 4)
+        for parameter in data["parameters"]
+    )
+    if parameters:
+        parameter_slice = "&[\n" + parameters + "\n]"
+    else:
+        parameter_slice = "&[]"
+    return "\n".join(
+        [
+            "ScriptletData {",
+            indent("metadata: " + render_metadata(data) + ","),
+            f"    parameters: {parameter_slice},",
+            f'    parameters_known: {str(data["parameters_known"]).lower()},',
+            f'    requires_trust: {str(data["name"].lower().startswith("trusted-")).lower()},',
+            "    trust_provenance: "
+            "ProvenanceKind::IndependentlyAuthoredFactualMetadata,",
+            "}",
+        ]
+    )
+
+
+def render_row(row: Row) -> str:
+    """Render one generated logical compatibility row."""
+
+    kind = {
+        "modifiers": "Modifier",
+        "redirects": "Redirect",
+        "scriptlets": "Scriptlet",
+    }[row.group]
+    renderers = {
+        "modifiers": lambda entry: render_modifier(entry.data),
+        "redirects": lambda entry: render_redirect(entry.data),
+        "scriptlets": lambda entry: render_scriptlet(entry.data, entry.platforms),
+    }
+    entries = []
+    for entry in row.entries:
+        entries.append(
+            "PlatformData {\n"
+            f'    platforms: PlatformMask::new(0x{entry.platforms:05x}).expect("generated platform mask"),\n'
+            f"    data: {indent(renderers[row.group](entry), 4).lstrip()},\n"
+            "}"
+        )
+    names = rust_string_slice(tuple(row.names))
+    return "\n".join(
+        [
+            "CompatibilityRow {",
+            f"    identity: {rust_string(row.identity)},",
+            "    provenance: Provenance {",
+            f'        repository: {rust_string(SOURCE_REPOSITORY)},',
+            f'        commit: {rust_string(SOURCE_COMMIT)},',
+            f'        path: {rust_string(row.path)},',
+            f'        blob_sha: {rust_string(row.blob_sha)},',
+            f'        license: "{SOURCE_LICENSE}",',
+            "        kind: ProvenanceKind::CopiedMitData,",
+            f"        category: CompatibilityCategory::{kind},",
+            "    },",
+            f"    names: {names},",
+            "    entries: &[\n"
+            + ",\n".join(indent(entry, 8) for entry in entries)
+            + "\n    ],",
+            "}",
+        ]
+    )
+
+
+def render_source_manifest(rows: Sequence[ManifestRow]) -> str:
+    """Render the exact complete approved-source manifest."""
+
+    rendered = []
+    for row in rows:
+        rendered.append(
+            "\n".join(
+                [
+                    "SourceRowManifest {",
+                    f"    identity: {rust_string(row.identity)},",
+                    "    provenance: Provenance {",
+                    f'        repository: {rust_string(SOURCE_REPOSITORY)},',
+                    f'        commit: {rust_string(SOURCE_COMMIT)},',
+                    f'        path: {rust_string(row.path)},',
+                    f'        blob_sha: {rust_string(row.blob_sha)},',
+                    f'        license: "{SOURCE_LICENSE}",',
+                    "        kind: ProvenanceKind::CopiedMitData,",
+                    f"        category: CompatibilityCategory::{row.kind},",
+                    "    },",
+                    f"    entry_count: {row.entry_count},",
+                    "}",
+                ]
+            )
+        )
+    return "&[\n" + ",\n".join(indent(row, 4) for row in rendered) + "\n]"
+
+
+def generate_source(
+    rows: dict[str, list[Row]], manifest_rows: Sequence[ManifestRow], aggregate: str
+) -> str:
+    """Render the deterministic generated Rust module."""
+
+    modifier_entries = sum(len(row.entries) for row in rows["modifiers"])
+    redirect_entries = sum(len(row.entries) for row in rows["redirects"])
+    scriptlet_entries = sum(len(row.entries) for row in rows["scriptlets"])
+    lines = [
+        MARKER,
+        "",
+        "use super::{",
+        "    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, JsonPathDialect,",
+        "    ModifierData, ModifierValueValidator, PlatformData, PlatformMask, Provenance, ProvenanceKind,",
+        "    RedirectData, ResourceType, ScriptletData, ScriptletParameter, SourceRowManifest,",
+        "};",
+        "",
+        f"pub const GENERATED_SCHEMA_VERSION: u32 = {SCHEMA_VERSION};",
+        f"pub const GENERATOR_VERSION: u32 = {GENERATOR_VERSION};",
+        f"pub const GENERATED_AT_SOURCE_COMMIT: &str = {rust_string(SOURCE_COMMIT)};",
+        f"pub const GENERATED_AGGREGATE_SHA256: &str = {rust_string(aggregate)};",
+        f"pub const MODIFIER_ROW_COUNT: usize = {len(rows['modifiers'])};",
+        f"pub const MODIFIER_ENTRY_COUNT: usize = {modifier_entries};",
+        f"pub const REDIRECT_ROW_COUNT: usize = {len(rows['redirects'])};",
+        f"pub const REDIRECT_ENTRY_COUNT: usize = {redirect_entries};",
+        f"pub const SCRIPTLET_ROW_COUNT: usize = {len(rows['scriptlets'])};",
+        f"pub const SCRIPTLET_ENTRY_COUNT: usize = {scriptlet_entries};",
+        "",
+        "pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = "
+        + render_source_manifest(manifest_rows)
+        + ";",
+    ]
+    for group, type_name in (
+        ("modifiers", "Modifier"),
+        ("redirects", "Redirect"),
+        ("scriptlets", "Scriptlet"),
+    ):
+        constant = group.upper()[:-1] if group.endswith("s") else group.upper()
+        constant = {"MODIFIER": "MODIFIER", "REDIRECT": "REDIRECT", "SCRIPTLET": "SCRIPTLET"}[constant]
+        lines.extend(
+            [
+                "",
+                f"pub static {constant}_ROWS: &[CompatibilityRow<{type_name}Data>] = &[",
+                ",\n".join(indent(render_row(row), 4) for row in rows[group]),
+                "];",
+            ]
+        )
+    return "\n".join(lines) + "\n"
