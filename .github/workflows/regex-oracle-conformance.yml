@@ -12,7 +12,7 @@ jobs:
   regex-oracle-conformance:
     name: Pinned behavior-only regex references
     runs-on: ubuntu-26.04
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - name: Check out project
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -163,3 +163,19 @@ jobs:
       - name: Run pinned Safari conversion observations
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-safari.jsonl --startup-timeout 600 --case-timeout 30 --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py
+
+      - name: Switch to pinned ABP Node.js runtime
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: 24.24.0
+
+      - name: Build pinned ABP2DNR native oracle
+        shell: bash
+        run: |
+          npm --prefix "$ADBLOCK_AST_ABP2DNR_ROOT" ci
+          npm --prefix "$ADBLOCK_AST_ABP2DNR_ROOT" run rebuild
+          npm --prefix "$ADBLOCK_AST_ABP2DNR_ROOT" test
+
+      - name: Run pinned ABP JavaScript and native RE2 observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-abp.jsonl --adapter abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs

@@ -277,6 +277,29 @@ python3 tools/regex_oracle.py run \
   --adapter safari-converter=tools/regex-oracle-adapters/safari_converter.py
 ```
 
+The ABP layer is pinned to Node.js 24.24.0 because the native abp2dnr binding
+is linked for that runtime. `abp-extensions` observes the current Eyeo
+JavaScript parser/compiler, its MV2 `Filter.matches()` path, and the converter
+joined to the pinned native `isRegexSupported` binding. `abp2dnr` exposes only
+the native Chromium-RE2 compile boundary. Fixtures therefore distinguish
+JavaScript-valid but RE2-invalid expressions and the incompatible JS/RE2
+named-group spellings.
+
+Chrome, Edge, and Opera MV3 share this Chromium conversion evidence; there is no
+separate `BROWSER=opera` ABP runner. Firefox MV2 remains the real Firefox
+product, while `abp_ext_firefox_mv3` stays explicitly unavailable in the
+platform catalog. The adapter does not install a DNR rule or claim actual
+Chromium/Edge/Opera navigation.
+
+```sh
+ADBLOCK_AST_ABP_EXTENSIONS_ROOT=/path/to/extensions \
+ADBLOCK_AST_ABP2DNR_ROOT=/path/to/abp2dnr \
+python3 tools/regex_oracle.py run \
+  --fixtures tools/fixtures/regex-oracles-abp.jsonl \
+  --adapter abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs \
+  --adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs
+```
+
 ## Crates.io releases
 
 Development commits always retain version `0.0.0-dev` in both `Cargo.toml` and

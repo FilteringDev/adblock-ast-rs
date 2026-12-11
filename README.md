@@ -270,6 +270,12 @@ use the exact source APIs from external roots and pin Node.js 26.14.0, Go
 CoreLib equivalence, and Safari conversion does not assert WebKit compilation
 or request matching.
 
+The ABP corpus separates Eyeo's JavaScript parser/MV2 matcher from the current
+MV3 converter and abp2dnr's native Chromium-RE2 validation. Node.js 24.24.0 is
+pinned for the native binding. Chrome, Edge, and Opera MV3 share this conversion
+boundary; no synthetic Opera engine or Firefox MV3 product is created, and
+native `isRegexSupported` does not by itself prove browser rule application.
+
 ```sh
 python3 tools/reference_check.py check-oracle-sources
 python3 tools/regex_oracle.py run \

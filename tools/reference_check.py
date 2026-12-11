@@ -1684,13 +1684,17 @@ def check_oracle_workflow(
             for source in sources
             if source.runtime == runtime and source.runtime_version is not None
         }
-        if len(versions) != 1 or len(setup_steps[runtime]) != 1:
+        configured_versions = [
+            step.get(version_field)
+            for step in setup_steps[runtime]
+        ]
+        if (
+            not versions
+            or set(configured_versions) != versions
+            or len(configured_versions) != len(versions)
+        ):
             raise WorkflowCheckError(
-                f"oracle workflow must configure one exact {runtime} runtime pin"
-            )
-        if setup_steps[runtime][0].get(version_field) != next(iter(versions)):
-            raise WorkflowCheckError(
-                f"oracle workflow {runtime} version does not match the source manifest"
+                f"oracle workflow {runtime} versions do not match the source manifest"
             )
 
     github_sources = {
@@ -1815,6 +1819,13 @@ def check_oracle_workflow(
             "--adapter "
             "safari-converter=tools/regex-oracle-adapters/safari_converter.py"
         ),
+        (
+            "python3 tools/regex_oracle.py run "
+            "--fixtures tools/fixtures/regex-oracles-abp.jsonl "
+            "--adapter "
+            "abp-extensions=tools/regex-oracle-adapters/abp_extensions.mjs "
+            "--adapter abp2dnr=tools/regex-oracle-adapters/abp2dnr.mjs"
+        ),
     }
     command_lines = {
         line.removeprefix("run: ").strip()
@@ -1834,7 +1845,7 @@ def check_oracle_workflow(
         for command in required_commands
         if "tools/regex_oracle.py run" in command
     }
-    if len(adapter_lines) != 4 or {
+    if len(adapter_lines) != 5 or {
         line.strip() for line in adapter_lines
     } != expected_adapter_lines:
         raise WorkflowCheckError(
@@ -1853,6 +1864,15 @@ def check_oracle_workflow(
     if any(line not in stripped_lines for line in required_build_lines):
         raise WorkflowCheckError(
             "oracle workflow is missing the pinned tsurlfilter build contract"
+        )
+    required_abp_build_lines = {
+        'npm --prefix "$ADBLOCK_AST_ABP2DNR_ROOT" ci',
+        'npm --prefix "$ADBLOCK_AST_ABP2DNR_ROOT" run rebuild',
+        'npm --prefix "$ADBLOCK_AST_ABP2DNR_ROOT" test',
+    }
+    if any(line not in stripped_lines for line in required_abp_build_lines):
+        raise WorkflowCheckError(
+            "oracle workflow is missing the pinned ABP2DNR build contract"
         )
     return sources
 
