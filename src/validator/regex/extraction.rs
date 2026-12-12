@@ -29,8 +29,12 @@ pub(crate) fn procedural_regex_arguments(input: &str) -> Vec<ProceduralRegexArgu
         "has-text",
         "matches-attr",
         "matches-css",
+        "matches-css-before",
+        "matches-css-after",
+        "matches-path",
         "matches-prop",
         "matches-property",
+        "-abp-properties",
         "remove-attr",
         "remove-class",
     ];

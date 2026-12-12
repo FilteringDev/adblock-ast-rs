@@ -23,7 +23,7 @@ fn resolves_canonical_and_alias_spelling_with_closed_world_lookup() {
     );
     assert_eq!(
         extended_css_operator("nth-ancestor").unwrap().argument,
-        ExtendedCssArgumentShape::Raw
+        ExtendedCssArgumentShape::IntegerOrSelector
     );
     assert_eq!(
         extended_css_action("remove-attr").unwrap().placement,

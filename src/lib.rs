@@ -82,8 +82,8 @@ pub use regex::{
     RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile,
 };
 pub use validator::{
-    FilterListValidator, ModifierValidationScope, ModifierValidator, RuleValidator,
-    ValidationOptions, ValidationResult, ValidationWarning, ValidationWarningKind,
+    ExtendedCssValidator, FilterListValidator, ModifierValidationScope, ModifierValidator,
+    RuleValidator, ValidationOptions, ValidationResult, ValidationWarning, ValidationWarningKind,
 };
 pub use version::AGTREE_VERSION;
 pub use version::VERSION;

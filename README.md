@@ -489,6 +489,11 @@ Extended-CSS compatibility is queried independently from selector parsing:
 support through `PlatformRegistry`. The catalog distinguishes aliases,
 argument shape, final-action placement, host runtime needs, unsupported
 targets, and explicitly removed syntax such as AdGuard `if-not`.
+`ExtendedCssValidator` consumes the structured rule directly: it checks nested
+selector depth, final-action placement, typed argument shape and arity,
+operator aliases, upward ranges, source-dialect capability, concrete/custom
+platform support, and procedural regex profiles without scanning the complete
+source string again.
 
 ## Comment parsing and generation
 

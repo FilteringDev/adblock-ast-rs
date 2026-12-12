@@ -114,6 +114,14 @@ syntactic parser. `SyntaxFeature::ExtendedCssOperator` and
 `ExtendedCssAction` allow concrete/custom platform registries to inherit or
 override support independently from generic selector-dialect admission.
 
+`ExtendedCssValidator` remains a semantic consumer of the same AST. It never
+calls the extended-CSS parser or generator. It validates source-dialect facts,
+then independently queries the selected registry's exact operator/action
+feature, so custom overrides do not erase the product evidence recorded by the
+catalog. Typed regex arguments are analyzed with the selected procedural
+profile from a slash literal assembled from the semantic pattern, avoiding
+the old hard-coded full-selector scan as the authority.
+
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
 platform inherits one registered base and can override independently tagged
