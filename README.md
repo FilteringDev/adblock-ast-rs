@@ -306,6 +306,12 @@ credential-free pinned `actions/checkout`, moves every checkout to
 source checkout or third-party stderr is uploaded or required by normal Cargo
 commands.
 
+The first product adapter loads only the pinned ExtendedCss selector/CSS-rule
+parser modules through the admitted TypeScript source root. It observes
+recognition, AST operator/action extraction, canonicalization, and invalid
+action/style analysis without applying selectors to a page or invoking
+scriptlets.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:

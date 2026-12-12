@@ -39,6 +39,9 @@ protected tag is pushed.
   recognize/parse/normalize/analyze JSONL protocol, fixture adapter, strict
   `actions/checkout`/`RUNNER_TEMP` workflow checker, and local isolation
   wrapper.
+- Add the pinned AdGuard ExtendedCss headless parser/model adapter and a
+  selector/CSS-rule corpus for aliases, actions, canonicalization, and invalid
+  action placement without DOM query or application.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.

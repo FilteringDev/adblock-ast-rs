@@ -14,6 +14,13 @@ compatibility-data provenance remains governed independently by the exact
 commits/blobs in `tools/reference-sources.toml`; a public API reference does
 not silently change copied metadata.
 
+The AdGuard adapter stays at that source boundary: ts-node loads only the
+selected selector and CSS-rule parser/model entrypoints, and a minimal headless
+document supplies parser globals. It never calls query evaluation or the
+ExtendedCss application controller. Its observations therefore describe
+parser acceptance, AST aliases/actions, canonical selector shape, and analysis
+errors rather than DOM matching.
+
 The public API follows the conceptual AGTree v5 split:
 
 ```text
