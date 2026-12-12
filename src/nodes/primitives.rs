@@ -159,6 +159,20 @@ pub enum NodeType {
     ComplexSelector,
     /// One selector list.
     SelectorList,
+    /// Complete structured extended-CSS cosmetic rule.
+    ExtendedCssRule,
+    /// Structured extended-CSS rule body.
+    ExtendedCssRuleBody,
+    /// Comma-separated extended-CSS selector list.
+    ExtendedCssSelectorList,
+    /// One extended-CSS selector branch.
+    ExtendedCssSelector,
+    /// One procedural extended-CSS operator.
+    ExtendedCssOperator,
+    /// One procedural extended-CSS action.
+    ExtendedCssAction,
+    /// One source-aware extended-CSS argument.
+    ExtendedCssArgument,
 }
 
 /// Common read-only view used by the AST walker and downstream inspection.
@@ -247,6 +261,13 @@ impl NodeType {
             Self::CompoundSelector => "CompoundSelector",
             Self::ComplexSelector => "ComplexSelector",
             Self::SelectorList => "SelectorList",
+            Self::ExtendedCssRule => "ExtendedCssRule",
+            Self::ExtendedCssRuleBody => "ExtendedCssRuleBody",
+            Self::ExtendedCssSelectorList => "ExtendedCssSelectorList",
+            Self::ExtendedCssSelector => "ExtendedCssSelector",
+            Self::ExtendedCssOperator => "ExtendedCssOperator",
+            Self::ExtendedCssAction => "ExtendedCssAction",
+            Self::ExtendedCssArgument => "ExtendedCssArgument",
         }
     }
 }
