@@ -49,7 +49,7 @@ pub use errors::{
     GenerationErrorKind, ParseError, ParseErrorKind, SourceSpanError, ValidationError,
     ValidationErrorKind,
 };
-pub use generator::{FilterListGenerator, RuleGenerator};
+pub use generator::{ExtendedCssGenerator, FilterListGenerator, RuleGenerator};
 pub use nodes::{
     AdblockProduct, AdblockSyntax, AnyCosmeticRule, AnyNetworkRule, AnyRule, App, AppList, AstNode,
     AttributeSelectorCase, AttributeSelectorFlagValue, AttributeSelectorOperator,

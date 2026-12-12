@@ -48,7 +48,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | AST node definitions | `nodes` | Owned rule/comment/cosmetic/scriptlet/network/host contracts implemented; source-aware extended-CSS rule/operator/action/argument model added independently of existing raw cosmetic bodies |
 | AST mutation and helpers | internal `ast_utils` | Shared converted-rule source clearing implemented |
 | Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented; additive extended-CSS selector parser composes cosmetic envelopes with ordered native/procedural components |
-| Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
+| Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented; structured extended-CSS generation shares native selector and cosmetic-envelope serializers |
 | Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
 | Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
 | Regex context and static profile descriptors | `regex` | Dependency-free contexts, dialects, capabilities, policies, and configurable profiles implemented |
@@ -98,6 +98,13 @@ operator/action arguments, and preserves the existing `Rule` parser result for
 callers that do not opt into extended-CSS values. Native selector segments are
 delegated to the existing selector parser; nested arguments use the same
 bounded parser with an independent depth ledger.
+
+`ExtendedCssGenerator` is the inverse semantic boundary. It delegates native
+selector segments and the outer cosmetic pattern/separator to existing
+generators, while rendering typed procedural arguments and action ordering
+from the new owned model. Body-level media/declarations are routed through the
+existing CSS-injection generator, whereas inline procedural actions remain in
+the extended selector stream.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
