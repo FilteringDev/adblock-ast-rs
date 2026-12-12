@@ -36,6 +36,14 @@ observation into a universal result. GitLab ABP materialization follows the
 existing exact-clone exception while the same clean, exact-blob, runner-temp,
 and manifest-only environment rules still apply.
 
+wBlock observes `ParsedLine::Rule(Cosmetic)` and the `CosmeticBody` enum rather
+than reimplementing its parser. Its results distinguish `Hide`, `Procedural`,
+and `Style`; runtime-required issues are not treated as parser failure.
+SafariConverterLib remains a conversion oracle: `advancedRulesText` proves
+classification into the advanced path, while native Safari rule counts prove
+only the simple conversion boundary. Neither result asserts WebKit compilation
+or browser application.
+
 The public API follows the conceptual AGTree v5 split:
 
 ```text

@@ -48,6 +48,9 @@ protected tag is pushed.
 - Add separate ABP admission/runtime parser and Brave typed-model oracle
   corpora, exact ABP/Brave source pins, GitLab runner-temp staging, and an
   isolated temporary Rust worker for Brave.
+- Add exact wBlock AST/runtime-boundary and Safari native/advanced conversion
+  observations, including isolated temporary Rust/Swift workers and runtime
+  version pins without browser or WebKit application claims.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.

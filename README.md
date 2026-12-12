@@ -327,6 +327,12 @@ serializes its typed cosmetic operator/action model. Generic procedural rules,
 ABP aliases, inline remove/style actions, and unsupported uBO operators remain
 adapter-specific observations rather than a common success bit.
 
+wBlock observes its public parsed `CosmeticBody` and reports native,
+procedural/runtime, and stylesheet/runtime-style boundaries without inferring
+WebKit compilation. SafariConverterLib separately reports native content-
+blocker conversion versus advanced-rule text; extended CSS is recorded as
+`advanced-runtime-required`, not as Safari DOM evidence.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:

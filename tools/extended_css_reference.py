@@ -17,6 +17,9 @@ CHECKOUT_PATTERN = re.compile(
 NODE_SETUP_PATTERN = re.compile(
     r"actions/setup-node@(?P<sha>[0-9a-f]{40})(?:\s+#.*)?\Z"
 )
+SWIFT_SETUP_PATTERN = re.compile(
+    r"swift-actions/setup-swift@(?P<sha>[0-9a-f]{40})(?:\s+#.*)?\Z"
+)
 PULL_REQUEST_PATHS = {
     "tools/**",
     ".github/workflows/extended-css-oracle-conformance.yml",
@@ -129,6 +132,7 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
     steps = _steps(lines)
     checkouts: list[dict[str, str]] = []
     node_versions: set[str] = set()
+    swift_versions: set[str] = set()
     for step in steps:
         uses = step.get("uses", "")
         if uses.startswith("actions/checkout@"):
@@ -149,6 +153,14 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
             version = step.get("node-version")
             if version:
                 node_versions.add(version)
+        elif uses.startswith("swift-actions/setup-swift@"):
+            if SWIFT_SETUP_PATTERN.fullmatch(uses) is None:
+                raise ExtendedCssWorkflowError(
+                    "swift-actions/setup-swift is not pinned to a 40-character SHA"
+                )
+            version = step.get("swift-version")
+            if version:
+                swift_versions.add(version)
     github_sources = [source for source in sources if source.provider == "github"]
     gitlab_sources = [source for source in sources if source.provider == "gitlab"]
     if len(checkouts) != 2 + len(github_sources):
@@ -214,6 +226,29 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
         raise ExtendedCssWorkflowError(
             "setup-node versions do not match the source manifest"
         )
+    manifest_swift_versions = {
+        source.runtime_version
+        for source in sources
+        if source.runtime == "swift" and source.runtime_version is not None
+    }
+    if swift_versions != manifest_swift_versions:
+        raise ExtendedCssWorkflowError(
+            "Swift setup versions do not match the source manifest"
+        )
+    manifest_rust_versions = {
+        source.runtime_version
+        for source in sources
+        if source.runtime == "rust" and source.runtime_version is not None
+    }
+    for version in manifest_rust_versions:
+        if (
+            f"rustup toolchain install {version} "
+            "--profile minimal --no-self-update"
+            not in workflow
+        ):
+            raise ExtendedCssWorkflowError(
+                f"workflow is missing exact Rust {version} toolchain setup"
+            )
 
     required_text = {
         'destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"',

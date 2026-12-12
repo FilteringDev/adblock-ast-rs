@@ -28,6 +28,9 @@ UBO_CORPUS = TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles-ubo.jsonl"
 ABP_BRAVE_CORPUS = (
     TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles-abp-brave.jsonl"
 )
+WBLOCK_SAFARI_CORPUS = (
+    TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles-wblock-safari.jsonl"
+)
 FAKE_ADAPTER = (
     Path(__file__).resolve().parent
     / "fakes"
@@ -113,6 +116,23 @@ class ExtendedCssOracleTest(unittest.TestCase):
             {fixture.id for fixture in fixtures},
         )
 
+    def test_wblock_and_safari_keep_native_runtime_and_advanced_boundaries(
+        self,
+    ) -> None:
+        fixtures = extended_css_oracle.load_fixtures(WBLOCK_SAFARI_CORPUS)
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {"wblock-extended-css", "safari-extended-css"},
+        )
+        self.assertIn(
+            "wblock-analyze-procedural",
+            {fixture.id for fixture in fixtures},
+        )
+        self.assertIn(
+            "safari-analyze-extended",
+            {fixture.id for fixture in fixtures},
+        )
+
     def test_observation_and_fixture_shapes_are_bounded_and_exact(self) -> None:
         fixture_value = json.loads(CORPUS.read_text(encoding="utf-8").splitlines()[0])
         with self.assertRaises(extended_css_oracle.ExtendedCssOracleError):
@@ -172,6 +192,8 @@ class ExtendedCssOracleTest(unittest.TestCase):
                 "ubol-extended-css",
                 "abp-extended-css",
                 "brave-extended-css",
+                "wblock-extended-css",
+                "safari-extended-css",
             ],
         )
         self.assertEqual(
@@ -182,6 +204,8 @@ class ExtendedCssOracleTest(unittest.TestCase):
                 "ADBLOCK_AST_EXTCSS_UBOL_ROOT",
                 "ADBLOCK_AST_EXTCSS_ABP_ROOT",
                 "ADBLOCK_AST_EXTCSS_BRAVE_ROOT",
+                "ADBLOCK_AST_EXTCSS_WBLOCK_ROOT",
+                "ADBLOCK_AST_EXTCSS_SAFARI_ROOT",
             ],
         )
         checked = extended_css_reference.check_workflow(MANIFEST, WORKFLOW)
