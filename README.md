@@ -333,6 +333,28 @@ WebKit compilation. SafariConverterLib separately reports native content-
 blocker conversion versus advanced-rule text; extended CSS is recorded as
 `advanced-runtime-required`, not as Safari DOM evidence.
 
+## Extended CSS conformance matrix
+
+Product reports are aggregated with `tools/extended_css_matrix.py`. The
+machine-readable summary groups one adapter and stage into
+`observed`, `unsupported`, and `unavailable` counts. It never folds mixed
+products into a common Boolean: for example, uBOL `content()` runtime absence
+and Safari advanced-rule requirements remain distinct from parser rejection.
+
+```sh
+python3 tools/extended_css_matrix.py \
+  --report "$RUNNER_TEMP/extended-css-oracle-adguard.jsonl" \
+  --report "$RUNNER_TEMP/extended-css-oracle-ubo.jsonl" \
+  --report "$RUNNER_TEMP/extended-css-oracle-abp-brave.jsonl" \
+  --report "$RUNNER_TEMP/extended-css-oracle-wblock-safari.jsonl" \
+  --output "$RUNNER_TEMP/extended-css-matrix-full.json"
+```
+
+| Matrix mode | Trigger | Scope |
+| --- | --- | --- |
+| Smoke | Pull-request oracle paths | Contract/static isolation, Python tests, fixture fake, and fake-only matrix |
+| Full | Manual or scheduled | Exact source checkouts, AdGuard/uBO/uBOL/ABP/Brave/wBlock/Safari reports, and normalized matrix |
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:

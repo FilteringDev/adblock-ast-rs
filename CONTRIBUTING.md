@@ -301,6 +301,20 @@ The wBlock adapter builds outside its checkout. The Safari adapter requires
 Swift 6.4.3 and records advanced-rule text; it does not claim WebKit
 compilation, browser installation, or DOM execution.
 
+Normalize multiple product reports into one matrix only after every selected
+oracle run succeeds:
+
+```sh
+python3 tools/extended_css_matrix.py \
+  --report /runner-temp/extended-css-oracle-adguard.jsonl \
+  --report /runner-temp/extended-css-oracle-ubo.jsonl \
+  --output /runner-temp/extended-css-matrix.json
+```
+
+The matrix checker rejects duplicate adapter/case IDs, mismatched expected and
+actual observations, extra report fields, and unbounded files. It never
+packages source checkouts or raw adapter stderr.
+
 The extended-CSS workflow materializes source only through exact pinned
 `actions/checkout` steps, moves each checkout into `RUNNER_TEMP`, and passes
 paths only through the manifest-declared environment variable. Normal builds

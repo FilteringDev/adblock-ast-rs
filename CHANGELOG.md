@@ -51,6 +51,9 @@ protected tag is pushed.
 - Add exact wBlock AST/runtime-boundary and Safari native/advanced conversion
   observations, including isolated temporary Rust/Swift workers and runtime
   version pins without browser or WebKit application claims.
+- Integrate all extended-CSS product reports into a bounded adapter/stage
+  matrix with explicit observed/unsupported/unavailable counts and smoke/full
+  workflow summaries.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.
