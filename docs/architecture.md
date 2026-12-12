@@ -47,7 +47,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | --- | --- | --- |
 | AST node definitions | `nodes` | Owned rule/comment/cosmetic/scriptlet/network/host contracts implemented; source-aware extended-CSS rule/operator/action/argument model added independently of existing raw cosmetic bodies |
 | AST mutation and helpers | internal `ast_utils` | Shared converted-rule source clearing implemented |
-| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
+| Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented; additive extended-CSS selector parser composes cosmetic envelopes with ordered native/procedural components |
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
 | Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
@@ -90,6 +90,14 @@ selector ASTs with typed procedural operators and final actions. Unknown
 spellings remain owned source values until a parser or compatibility layer
 admits their semantic meaning, and nested arguments remain visible to the
 walker through `ExtendedCssArgument`.
+
+`ExtendedCssParser` deliberately composes with the existing cosmetic envelope
+parser rather than changing `Rule` or adding required fields to current cosmetic
+structs. It reparses only the retained selector value, emits typed
+operator/action arguments, and preserves the existing `Rule` parser result for
+callers that do not opt into extended-CSS values. Native selector segments are
+delegated to the existing selector parser; nested arguments use the same
+bounded parser with an independent depth ledger.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
