@@ -355,7 +355,7 @@ pub(super) fn validate(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn validate_cosmetic_common(
+pub(super) fn validate_cosmetic_common(
     syntax: AdblockSyntax,
     allow_ubo_matches_path: bool,
     modifiers: Option<&[Modifier]>,
@@ -645,7 +645,7 @@ fn separator_is_exception(separator: crate::nodes::CosmeticRuleSeparator) -> boo
     )
 }
 
-fn validate_selector_support(
+pub(super) fn validate_selector_support(
     syntax: AdblockSyntax,
     options: &ValidationOptions,
     span: Option<SourceSpan>,

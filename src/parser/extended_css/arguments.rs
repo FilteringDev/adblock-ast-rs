@@ -79,9 +79,16 @@ pub(super) fn parse_argument(
                     &context.options().parser,
                 )?
             }
-            crate::nodes::ExtendedCssOperatorKind::Contains => ExtendedCssArgumentValue::Pattern(
-                parse_pattern(input, start, end, base_offset, &context.options().parser)?,
-            ),
+            crate::nodes::ExtendedCssOperatorKind::Contains
+            | crate::nodes::ExtendedCssOperatorKind::MatchesPath => {
+                ExtendedCssArgumentValue::Pattern(parse_pattern(
+                    input,
+                    start,
+                    end,
+                    base_offset,
+                    &context.options().parser,
+                )?)
+            }
             crate::nodes::ExtendedCssOperatorKind::Properties => parse_name_value_argument(
                 input,
                 start,

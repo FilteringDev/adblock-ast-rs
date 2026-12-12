@@ -1,0 +1,221 @@
+use std::sync::Arc;
+
+use adblock_ast::compatibility_tables::SpecificPlatform;
+use adblock_ast::nodes::{
+    ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument, ExtendedCssArgumentValue,
+    ExtendedCssDialect, ExtendedCssSelectorComponent,
+};
+use adblock_ast::{
+    ExtendedCssParser, ExtendedCssValidator, FeatureSupport, Platform, PlatformDefinition,
+    PlatformRegistry, SyntaxFeature, ValidationErrorKind, ValidationOptions, Value,
+};
+
+fn parse(input: &str) -> adblock_ast::nodes::ExtendedCssRule {
+    ExtendedCssParser
+        .parse(input)
+        .unwrap_or_else(|error| panic!("{input}: {error:?}"))
+}
+
+fn options(platform: SpecificPlatform) -> ValidationOptions {
+    ValidationOptions::new(platform)
+}
+
+#[test]
+fn validates_adguard_ubo_abp_and_wblock_product_shapes() {
+    for (input, platform) in [
+        (
+            "example.org#$?#.ad:has-text(/Sponsored/i):upward(2) { display: none }",
+            SpecificPlatform::AdgExtChrome,
+        ),
+        (
+            "example.org#?#.ad:has-text(/Sponsored/i):upward(2):remove-attr(data-ad)",
+            SpecificPlatform::UboExtChrome,
+        ),
+        (
+            "example.org#?#div:-abp-properties(color=/red/)",
+            SpecificPlatform::AbpExtChrome,
+        ),
+        (
+            "example.org#?#.ad:watch-attr(class):shadow(.panel):xpath(//div)",
+            SpecificPlatform::WblockExtSafariMacos,
+        ),
+    ] {
+        let result = ExtendedCssValidator::validate(&parse(input), &options(platform));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+}
+
+#[test]
+fn rejects_unsupported_product_action_and_removed_dialect_syntax() {
+    let ubo_style = parse("example.org##.ad:style(display: none)");
+    let wrong_target =
+        ExtendedCssValidator::validate(&ubo_style, &options(SpecificPlatform::AdgExtChrome));
+    assert!(wrong_target.errors.iter().any(|error| {
+        error.kind() == ValidationErrorKind::UnsupportedPlatform
+            && error.message().contains("UBlockOrigin")
+    }));
+
+    let if_not = parse("example.org#?#.ad:if-not(.sponsor)");
+    let adguard = ExtendedCssValidator::validate(&if_not, &options(SpecificPlatform::AdgExtChrome));
+    assert!(adguard.errors.iter().any(|error| {
+        error.kind() == ValidationErrorKind::UnsupportedPlatform
+            && error.message().contains("not supported")
+    }));
+
+    let brave_only = parse("example.org#?#.ad:if(.sponsor)");
+    let mut brave_only = brave_only;
+    brave_only.dialect = ExtendedCssDialect::Brave;
+    let brave =
+        ExtendedCssValidator::validate(&brave_only, &options(SpecificPlatform::UboExtChrome));
+    assert!(brave.errors.iter().any(|error| {
+        error.kind() == ValidationErrorKind::UnsupportedPlatform
+            && error.message().contains("Brave")
+    }));
+}
+
+#[test]
+fn validates_required_empty_shape_and_numeric_argument_contracts() {
+    for input in [
+        "example.org#?#.ad:has-text()",
+        "example.org#?#.ad:upward",
+        "example.org#?#.ad:upward(0)",
+        "example.org#?#.ad:upward(256)",
+        "example.org#?#.ad:others(value)",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::UboExtChrome));
+        assert!(!result.is_valid(), "{input}");
+    }
+
+    let valid = parse("example.org#?#.ad:upward(1)");
+    assert!(
+        ExtendedCssValidator::validate(&valid, &options(SpecificPlatform::UboExtChrome)).is_valid()
+    );
+
+    let mut wrong_shape = parse("example.org#?#.ad:has-text(x)");
+    let ExtendedCssSelectorComponent::Operator(operator) =
+        &mut wrong_shape.body.selector.children[0].components[1]
+    else {
+        panic!("operator");
+    };
+    operator.argument.as_mut().unwrap().value =
+        ExtendedCssArgumentValue::Integer(Value::new(1_u32));
+    assert!(
+        !ExtendedCssValidator::validate(&wrong_shape, &options(SpecificPlatform::UboExtChrome),)
+            .is_valid()
+    );
+}
+
+#[test]
+fn validates_action_placement_unknown_names_and_kind_name_consistency() {
+    let mut action_nonfinal = parse("example.org#?#.ad:remove()");
+    action_nonfinal.body.selector.children[0].components.push(
+        parse("example.org#?#.child").body.selector.children[0]
+            .components
+            .remove(0),
+    );
+    let result =
+        ExtendedCssValidator::validate(&action_nonfinal, &options(SpecificPlatform::UboExtChrome));
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|error| error.message().contains("unique and final"))
+    );
+
+    let unknown = parse("example.org#?#.ad:future(value)");
+    assert!(
+        ExtendedCssValidator::validate(&unknown, &options(SpecificPlatform::UboExtChrome))
+            .errors
+            .iter()
+            .any(|error| error.message().contains("unknown"))
+    );
+
+    let mut mismatch = parse("example.org#?#.ad:has(.sponsor)");
+    let ExtendedCssSelectorComponent::Operator(operator) =
+        &mut mismatch.body.selector.children[0].components[1]
+    else {
+        panic!("operator");
+    };
+    operator.name.value = "upward".to_owned();
+    assert!(
+        ExtendedCssValidator::validate(&mismatch, &options(SpecificPlatform::UboExtChrome))
+            .errors
+            .iter()
+            .any(|error| error.message().contains("incompatible"))
+    );
+}
+
+#[test]
+fn validates_nested_selectors_and_regex_through_typed_inputs() {
+    let mut nested = parse("example.org#?#.ad:has(> .sponsor:has-text(/Ad/i))");
+    assert!(
+        ExtendedCssValidator::validate(&nested, &options(SpecificPlatform::UboExtChrome))
+            .is_valid()
+    );
+    let ExtendedCssSelectorComponent::Operator(has) =
+        &mut nested.body.selector.children[0].components[1]
+    else {
+        panic!("has");
+    };
+    let ExtendedCssArgumentValue::Selector(selector) = &mut has.argument.as_mut().unwrap().value
+    else {
+        panic!("nested selector");
+    };
+    selector.children[0]
+        .components
+        .push(ExtendedCssSelectorComponent::Action(
+            ExtendedCssAction::new("style")
+                .with_kind(ExtendedCssActionKind::Style)
+                .with_argument(ExtendedCssArgument::new(ExtendedCssArgumentValue::Raw(
+                    Value::new("display: none"),
+                ))),
+        ));
+    selector.children[0].components.push(
+        parse("example.org#?#.child").body.selector.children[0]
+            .components
+            .remove(0),
+    );
+    assert!(
+        !ExtendedCssValidator::validate(&nested, &options(SpecificPlatform::UboExtChrome))
+            .is_valid()
+    );
+
+    let mut invalid_regex = parse("example.org#?#.ad:has-text(/x/)");
+    let ExtendedCssSelectorComponent::Operator(operator) =
+        &mut invalid_regex.body.selector.children[0].components[1]
+    else {
+        panic!("operator");
+    };
+    let ExtendedCssArgumentValue::Pattern(pattern) = &mut operator.argument.as_mut().unwrap().value
+    else {
+        panic!("pattern");
+    };
+    pattern.value.value = "[abc".to_owned();
+    let invalid_result =
+        ExtendedCssValidator::validate(&invalid_regex, &options(SpecificPlatform::UboExtChrome));
+    assert!(!invalid_result.is_valid(), "{invalid_result:?}");
+}
+
+#[test]
+fn validates_body_separator_and_custom_registry_overrides() {
+    let mut separator = parse("example.org#?#.ad:has-text(x)");
+    separator.exception = true;
+    assert!(
+        !ExtendedCssValidator::validate(&separator, &options(SpecificPlatform::UboExtChrome))
+            .is_valid()
+    );
+
+    let rule = parse("example.org#?#.ad:if(.sponsor)");
+    let feature = SyntaxFeature::extended_css_operator("if");
+    let definition = PlatformDefinition::new("abp-if", Platform::AbpExtChrome)
+        .with_support(feature.clone(), FeatureSupport::Supported);
+    let registry = PlatformRegistry::builder()
+        .platform(definition)
+        .build()
+        .unwrap();
+    let custom =
+        ValidationOptions::for_platform(Platform::custom("abp-if"), Arc::new(registry)).unwrap();
+    let result = ExtendedCssValidator::validate(&rule, &custom);
+    assert!(result.is_valid(), "{:?}", result.errors);
+}

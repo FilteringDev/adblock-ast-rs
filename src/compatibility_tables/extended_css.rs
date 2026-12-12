@@ -14,6 +14,8 @@ pub enum ExtendedCssArgumentShape {
     Pattern,
     /// A non-negative integer.
     Integer,
+    /// Either a non-negative integer or a recursively structured selector.
+    IntegerOrSelector,
     /// A name followed by an optional pattern/value.
     NameValue,
     /// A CSS property followed by a pattern.
@@ -356,7 +358,7 @@ const OPERATOR_CAPABILITIES: &[ExtendedCssCapability] = &[
     capability(
         "upward",
         &["nth-ancestor"],
-        ExtendedCssArgumentShape::Raw,
+        ExtendedCssArgumentShape::IntegerOrSelector,
         true,
         false,
         ExtendedCssPlacement::Anywhere,

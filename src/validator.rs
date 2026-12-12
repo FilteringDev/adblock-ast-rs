@@ -20,6 +20,7 @@ mod cosmetic;
 mod diagnostics;
 mod dispatch;
 mod domains;
+mod extended_css;
 mod modifier_values;
 mod modifiers;
 mod network;
@@ -29,6 +30,7 @@ mod scriptlets;
 mod url_transforms;
 
 pub use diagnostics::{ValidationResult, ValidationWarning, ValidationWarningKind};
+pub use extended_css::{ExtendedCssValidator, validate_extended_css_rule};
 pub use options::{ModifierValidationScope, ValidationOptions};
 
 use crate::compatibility_tables::modifiers;
