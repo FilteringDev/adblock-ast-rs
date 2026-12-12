@@ -213,7 +213,7 @@ fn exception_separator(
     }
 }
 
-fn convert_cosmetic_modifiers(
+pub(super) fn convert_cosmetic_modifiers(
     source: Option<&ModifierList>,
     domains: &DomainList,
     options: &ConversionOptions,

@@ -116,7 +116,7 @@ impl ConversionOptions {
         }
     }
 
-    fn validation(&self) -> ValidationOptions {
+    pub(super) fn validation(&self) -> ValidationOptions {
         ValidationOptions {
             platform: self.target,
             target: self.platform.clone(),

@@ -494,6 +494,11 @@ selector depth, final-action placement, typed argument shape and arity,
 operator aliases, upward ranges, source-dialect capability, concrete/custom
 platform support, and procedural regex profiles without scanning the complete
 source string again.
+`ExtendedCssConverter` transforms the same owned value without reparsing:
+aliases are normalized from the catalog, uBO `style`/braced declarations and
+ABP action bodies are mapped only when all selector branches agree, modifiers
+use the existing cosmetic bridges, and unsupported or lossy target operators
+return typed `UnsupportedExtendedCss` errors.
 
 ## Comment parsing and generation
 
