@@ -232,6 +232,16 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
             raise ExtendedCssWorkflowError(
                 f"workflow does not isolate source {source.key!r} into runner temp"
             )
+    for source in sources:
+        for submodule in source.submodules:
+            materialize = (
+                f'git -C "$RUNNER_TEMP/adblock-ast-extended-css-oracles/'
+                f'{source.key}" submodule update --init -- "{submodule.path}"'
+            )
+            if materialize not in workflow:
+                raise ExtendedCssWorkflowError(
+                    f"workflow does not materialize {source.key}/{submodule.path}"
+                )
     return sources
 
 

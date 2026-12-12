@@ -24,6 +24,7 @@ CORPUS = TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles.jsonl"
 ADGUARD_CORPUS = (
     TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles-adguard.jsonl"
 )
+UBO_CORPUS = TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles-ubo.jsonl"
 FAKE_ADAPTER = (
     Path(__file__).resolve().parent
     / "fakes"
@@ -77,6 +78,21 @@ class ExtendedCssOracleTest(unittest.TestCase):
             ).is_file()
         )
 
+    def test_ubo_corpus_separates_mv2_and_ubol_runtime_maps(self) -> None:
+        fixtures = extended_css_oracle.load_fixtures(UBO_CORPUS)
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {"ubo-extended-css", "ubol-extended-css"},
+        )
+        self.assertIn(
+            "ubol-analyze-content-runtime",
+            {fixture.id for fixture in fixtures},
+        )
+        self.assertIn(
+            "ubo-analyze-content-runtime",
+            {fixture.id for fixture in fixtures},
+        )
+
     def test_observation_and_fixture_shapes_are_bounded_and_exact(self) -> None:
         fixture_value = json.loads(CORPUS.read_text(encoding="utf-8").splitlines()[0])
         with self.assertRaises(extended_css_oracle.ExtendedCssOracleError):
@@ -128,10 +144,21 @@ class ExtendedCssOracleTest(unittest.TestCase):
 
     def test_manifest_and_checkout_workflow_are_exact_and_isolated(self) -> None:
         sources = reference_check.load_oracle_manifest(MANIFEST)
-        self.assertEqual([source.key for source in sources], ["adguard-extended-css"])
         self.assertEqual(
-            sources[0].environment,
-            "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT",
+            [source.key for source in sources],
+            [
+                "adguard-extended-css",
+                "ubo-extended-css",
+                "ubol-extended-css",
+            ],
+        )
+        self.assertEqual(
+            [source.environment for source in sources],
+            [
+                "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT",
+                "ADBLOCK_AST_EXTCSS_UBO_ROOT",
+                "ADBLOCK_AST_EXTCSS_UBOL_ROOT",
+            ],
         )
         checked = extended_css_reference.check_workflow(MANIFEST, WORKFLOW)
         self.assertEqual(checked, sources)

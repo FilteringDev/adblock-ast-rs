@@ -68,16 +68,40 @@ jobs:
           persist-credentials: false
           submodules: false
 
+      - name: Check out uBlock Origin oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: gorhill/uBlock
+          ref: fbdfcc85242bd5b2113e1da0c6b3a21135a02b4c
+          path: reference-stage/ubo-extended-css
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out uBlock Origin Lite oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: uBlockOrigin/uBOL-home
+          ref: 7c0382c42a09636051e67ddabfd5bee616a29296
+          path: reference-stage/ubol-extended-css
+          persist-credentials: false
+          submodules: false
+
       - name: Isolate oracle checkouts
         shell: bash
         run: |
           destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"
           mkdir -p "$destination"
-          for source in adguard-extended-css; do
+          for source in adguard-extended-css ubo-extended-css ubol-extended-css; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
           echo "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT=$destination/adguard-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_UBO_ROOT=$destination/ubo-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_UBOL_ROOT=$destination/ubol-extended-css" >> "$GITHUB_ENV"
+
+      - name: Materialize exact submodules
+        shell: bash
+        run: git -C "$RUNNER_TEMP/adblock-ast-extended-css-oracles/ubol-extended-css" submodule update --init -- "uBlock"
 
       - name: Check extended CSS oracle source contract
         working-directory: project
@@ -102,3 +126,7 @@ jobs:
       - name: Run pinned AdGuard ExtendedCss parse and analysis observations
         working-directory: project
         run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-adguard.jsonl --adapter adguard-extended-css=tools/extended-css-oracle-adapters/adguard.mjs --report "$RUNNER_TEMP/extended-css-oracle-adguard.jsonl"
+
+      - name: Run pinned uBO and uBOL parse and runtime observations
+        working-directory: project
+        run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-ubo.jsonl --adapter ubo-extended-css=tools/extended-css-oracle-adapters/ubo.mjs --adapter ubol-extended-css=tools/extended-css-oracle-adapters/ubol.mjs --report "$RUNNER_TEMP/extended-css-oracle-ubo.jsonl"
