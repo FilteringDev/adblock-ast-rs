@@ -52,9 +52,10 @@ pub use errors::{
     ValidationErrorKind,
 };
 pub use extended_css_runtime::{
-    ExtendedCssActionPlan, ExtendedCssDomAdapter, ExtendedCssRuntime,
-    ExtendedCssRuntimeCapabilities, ExtendedCssRuntimeError, ExtendedCssRuntimeErrorKind,
-    ExtendedCssRuntimeOptions, ExtendedCssRuntimeResult,
+    ExtendedCssActionAdapter, ExtendedCssActionPlan, ExtendedCssBranchMode, ExtendedCssDomAdapter,
+    ExtendedCssObservationPlan, ExtendedCssRuntime, ExtendedCssRuntimeCapabilities,
+    ExtendedCssRuntimeError, ExtendedCssRuntimeErrorKind, ExtendedCssRuntimeOptions,
+    ExtendedCssRuntimeProfile, ExtendedCssRuntimeResult,
 };
 pub use generator::{ExtendedCssGenerator, FilterListGenerator, RuleGenerator};
 pub use nodes::{

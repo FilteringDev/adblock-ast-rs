@@ -506,6 +506,11 @@ regex engine, XPath engine, or mutation loop. Hosts advertise exact
 capabilities and own stable node handles; the evaluator bounds candidates,
 operations, actions, and nesting, then returns matched nodes plus explicit
 mutation/style action plans without mutating the host.
+`ExtendedCssRuntimeProfile` records product-only behavior such as AdGuard
+all-branch `has()` semantics and uBOL's missing `content()` runtime. uBlock and
+wBlock profiles can return `others()` and watch-attribute plans. Hosts that
+opt into mutation implement `ExtendedCssActionAdapter`; action application is
+explicit, bounded, and non-transactional.
 
 ## Comment parsing and generation
 

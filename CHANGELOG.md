@@ -32,6 +32,9 @@ protected tag is pushed.
   `ExtendedCssDomAdapter` contract for native selector, DOM, regex, CSS,
   XPath, media, path, shadow, and ancestor host capabilities with explicit
   action plans and typed host/capacity errors.
+- Add concrete extended-CSS runtime profiles for AdGuard, uBlock/uBOL, ABP,
+  Brave, wBlock, and Safari plus `others()` evaluation, watch-attribute
+  observation plans, and explicitly bounded host-owned action application.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.

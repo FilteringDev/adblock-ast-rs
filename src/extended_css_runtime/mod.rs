@@ -1,4 +1,5 @@
 mod evaluator;
+mod values;
 
 use std::error::Error;
 use std::fmt;
@@ -157,6 +158,8 @@ pub struct ExtendedCssRuntimeOptions {
     pub max_action_targets: usize,
     /// Maximum nested selector-evaluation depth.
     pub max_depth: usize,
+    /// Optional concrete product profile overriding the rule's dialect default.
+    pub profile: Option<ExtendedCssRuntimeProfile>,
 }
 
 impl Default for ExtendedCssRuntimeOptions {
@@ -166,6 +169,97 @@ impl Default for ExtendedCssRuntimeOptions {
             max_operations: 262_144,
             max_action_targets: 65_536,
             max_depth: 32,
+            profile: None,
+        }
+    }
+}
+
+/// Selector-list predicate semantics for one procedural runtime product.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ExtendedCssBranchMode {
+    /// One selector-list branch must match.
+    Any,
+    /// Every selector-list branch must match.
+    All,
+}
+
+/// Concrete runtime differences that are not representable in source syntax.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ExtendedCssRuntimeProfile {
+    /// Product identity used for runtime behavior.
+    pub product: crate::nodes::ExtendedCssDialect,
+    /// `has()`/conditional selector-list branch behavior.
+    pub branch_mode: ExtendedCssBranchMode,
+    /// Whether `others()` is admitted.
+    pub supports_others: bool,
+    /// Whether `content()` is admitted.
+    pub supports_content: bool,
+    /// Whether attribute observation plans are admitted.
+    pub supports_watch: bool,
+}
+
+impl ExtendedCssRuntimeProfile {
+    /// Resolves default runtime behavior for a typed dialect.
+    #[must_use]
+    pub const fn for_dialect(dialect: crate::nodes::ExtendedCssDialect) -> Self {
+        match dialect {
+            crate::nodes::ExtendedCssDialect::AdGuard => Self {
+                product: dialect,
+                branch_mode: ExtendedCssBranchMode::All,
+                supports_others: false,
+                supports_content: false,
+                supports_watch: false,
+            },
+            crate::nodes::ExtendedCssDialect::UBlockOrigin => Self {
+                product: dialect,
+                branch_mode: ExtendedCssBranchMode::Any,
+                supports_others: true,
+                supports_content: true,
+                supports_watch: true,
+            },
+            crate::nodes::ExtendedCssDialect::AdblockPlus => Self {
+                product: dialect,
+                branch_mode: ExtendedCssBranchMode::Any,
+                supports_others: false,
+                supports_content: false,
+                supports_watch: false,
+            },
+            crate::nodes::ExtendedCssDialect::Brave => Self {
+                product: dialect,
+                branch_mode: ExtendedCssBranchMode::Any,
+                supports_others: false,
+                supports_content: false,
+                supports_watch: false,
+            },
+            crate::nodes::ExtendedCssDialect::WBlock => Self {
+                product: dialect,
+                branch_mode: ExtendedCssBranchMode::Any,
+                supports_others: true,
+                supports_content: true,
+                supports_watch: true,
+            },
+            crate::nodes::ExtendedCssDialect::Safari | crate::nodes::ExtendedCssDialect::Common => {
+                Self {
+                    product: dialect,
+                    branch_mode: ExtendedCssBranchMode::Any,
+                    supports_others: false,
+                    supports_content: false,
+                    supports_watch: false,
+                }
+            }
+        }
+    }
+
+    /// Returns the admitted uBOL profile, whose runtime omits `content()`.
+    #[must_use]
+    pub const fn ublock_lite() -> Self {
+        Self {
+            product: crate::nodes::ExtendedCssDialect::UBlockOrigin,
+            branch_mode: ExtendedCssBranchMode::Any,
+            supports_others: true,
+            supports_content: false,
+            supports_watch: true,
         }
     }
 }
@@ -271,6 +365,15 @@ pub trait ExtendedCssDomAdapter {
         ))
     }
 
+    /// Returns siblings other than the supplied node.
+    fn sibling_nodes(&self, node: Self::Node) -> Result<Vec<Self::Node>, ExtendedCssRuntimeError> {
+        let _ = node;
+        Err(ExtendedCssRuntimeError::unsupported(
+            ExtendedCssRuntimeNeed::Dom,
+            "host sibling traversal is unavailable",
+        ))
+    }
+
     /// Evaluates an XPath relative to one node.
     fn xpath(
         &self,
@@ -320,6 +423,18 @@ pub trait ExtendedCssDomAdapter {
     }
 }
 
+/// Explicit action application boundary for hosts that opt into mutation.
+pub trait ExtendedCssActionAdapter: ExtendedCssDomAdapter {
+    /// Applies one planned action to one stable host node.
+    ///
+    /// Implementations own transaction/rollback semantics.
+    fn apply_action(
+        &mut self,
+        node: Self::Node,
+        action: &ExtendedCssAction,
+    ) -> Result<(), ExtendedCssRuntimeError>;
+}
+
 /// One explicit mutation/style action and its planned target nodes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExtendedCssActionPlan<N> {
@@ -329,6 +444,17 @@ pub struct ExtendedCssActionPlan<N> {
     pub nodes: Vec<N>,
 }
 
+/// One explicit attribute-observation plan produced by `watch-attr`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExtendedCssObservationPlan<N> {
+    /// Original watch operator.
+    pub operator: crate::nodes::ExtendedCssOperator,
+    /// Stable nodes to observe.
+    pub nodes: Vec<N>,
+    /// Attribute names, or an empty list for all attributes.
+    pub attributes: Vec<String>,
+}
+
 /// Bounded result of evaluating a structured extended-CSS rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ExtendedCssRuntimeResult<N> {
@@ -336,6 +462,8 @@ pub struct ExtendedCssRuntimeResult<N> {
     pub matches: Vec<N>,
     /// Ordered action plans; the evaluator itself never mutates the host.
     pub actions: Vec<ExtendedCssActionPlan<N>>,
+    /// Ordered host observation plans.
+    pub observations: Vec<ExtendedCssObservationPlan<N>>,
     /// Number of host/evaluation operations performed.
     pub operations: usize,
 }
@@ -358,5 +486,43 @@ impl ExtendedCssRuntime {
         options: &ExtendedCssRuntimeOptions,
     ) -> Result<ExtendedCssRuntimeResult<A::Node>, ExtendedCssRuntimeError> {
         evaluate_extended_css_rule(rule, adapter, options)
+    }
+
+    /// Applies previously planned actions through an explicit mutable host.
+    ///
+    /// Application is not transactional: an earlier host mutation may remain
+    /// if a later node or action fails.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed capacity or host error after the first failed action.
+    pub fn apply_actions<A: ExtendedCssActionAdapter>(
+        &self,
+        adapter: &mut A,
+        plans: &[ExtendedCssActionPlan<A::Node>],
+        options: &ExtendedCssRuntimeOptions,
+    ) -> Result<usize, ExtendedCssRuntimeError> {
+        let targets = plans.iter().try_fold(0_usize, |total, plan| {
+            total.checked_add(plan.nodes.len()).ok_or_else(|| {
+                ExtendedCssRuntimeError::new(
+                    ExtendedCssRuntimeErrorKind::CapacityExceeded,
+                    "runtime action-target count overflowed",
+                )
+            })
+        })?;
+        if targets > options.max_action_targets {
+            return Err(ExtendedCssRuntimeError::new(
+                ExtendedCssRuntimeErrorKind::CapacityExceeded,
+                "runtime action-target limit exceeded",
+            ));
+        }
+        let mut applied = 0;
+        for plan in plans {
+            for node in &plan.nodes {
+                adapter.apply_action(*node, &plan.action)?;
+                applied += 1;
+            }
+        }
+        Ok(applied)
     }
 }
