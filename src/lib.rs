@@ -67,8 +67,11 @@ pub use nodes::{
     SyntaxFlags, Value, ValueKind,
 };
 pub use parser::{
-    FilterListParseOptions, FilterListPipeline, FilterListScanner, ParseErrorHandler, ParseMode,
-    ParseOptions, ParserCapacity, ParserOptions, RuleKind, RuleParserPipeline, ScannedRuleInfo,
+    ExtendedCssParseOptions, ExtendedCssParser, ExtendedCssParserCapacity, FilterListParseOptions,
+    FilterListPipeline, FilterListScanner, MAX_EXTENDED_CSS_BRANCH_CAPACITY,
+    MAX_EXTENDED_CSS_DEPTH_CAPACITY, MAX_EXTENDED_CSS_NODE_CAPACITY,
+    MAX_EXTENDED_CSS_SOURCE_CAPACITY, ParseErrorHandler, ParseMode, ParseOptions, ParserCapacity,
+    ParserOptions, RuleKind, RuleParserPipeline, ScannedRuleInfo,
 };
 pub use parser::{
     parse_app_list, parse_domain_list, parse_method_list, parse_modifier, parse_stealth_option_list,
