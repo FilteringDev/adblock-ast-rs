@@ -319,6 +319,14 @@ operator as runtime-unavailable even though both compilers can produce a
 procedural model. The uBOL Gitlink is verified at the exact child commit before
 its adapter runs.
 
+ABP and Brave evidence is intentionally split. ABP first observes filter
+admission and separately invokes the `ElemHideEmulation` runtime parser, so an
+accepted `#?#` rule can still become a runtime-invalid selector. Brave uses an
+isolated temporary Rust helper linked to the exact `adblock-rust` path and
+serializes its typed cosmetic operator/action model. Generic procedural rules,
+ABP aliases, inline remove/style actions, and unsupported uBO operators remain
+adapter-specific observations rather than a common success bit.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:

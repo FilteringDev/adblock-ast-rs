@@ -45,6 +45,9 @@ protected tag is pushed.
 - Add exact uBlock/uBOL parser/compiler and runtime-map observations, including
   native-`:has` normalization and the uBOL `content()` runtime boundary, with
   an exact verified uBOL Gitlink.
+- Add separate ABP admission/runtime parser and Brave typed-model oracle
+  corpora, exact ABP/Brave source pins, GitLab runner-temp staging, and an
+  isolated temporary Rust worker for Brave.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.

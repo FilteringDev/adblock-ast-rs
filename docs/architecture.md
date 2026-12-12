@@ -28,6 +28,14 @@ tasks. This preserves the observed fact that `content()` compiles for both
 parser paths but is absent from uBOL's runtime map. The uBOL child `uBlock`
 Gitlink is verified rather than implicitly downloaded.
 
+ABP retains two facts: `Filter.fromText` admission and
+`ElemHideEmulation.parseSelector` runtime validation. Brave's adapter instead
+builds a temporary worker against the exact `adblock-rust` path and serializes
+its typed `CosmeticFilterOperator`/action enums. Neither adapter translates its
+observation into a universal result. GitLab ABP materialization follows the
+existing exact-clone exception while the same clean, exact-blob, runner-temp,
+and manifest-only environment rules still apply.
+
 The public API follows the conceptual AGTree v5 split:
 
 ```text
