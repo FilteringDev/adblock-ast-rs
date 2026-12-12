@@ -28,6 +28,10 @@ protected tag is pushed.
   AdGuard, uBO/uBOL, ABP, wBlock, and Safari-limited targets, with exact
   feature-query checks, custom overrides, target validation, and fail-closed
   lossy-operator diagnostics.
+- Add a dependency-free bounded extended-CSS runtime evaluator and
+  `ExtendedCssDomAdapter` contract for native selector, DOM, regex, CSS,
+  XPath, media, path, shadow, and ancestor host capabilities with explicit
+  action plans and typed host/capacity errors.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.
