@@ -21,6 +21,13 @@ ExtendedCss application controller. Its observations therefore describe
 parser acceptance, AST aliases/actions, canonical selector shape, and analysis
 errors rather than DOM matching.
 
+The uBO adapters stay at the compiler/analysis boundary. MV2 and uBOL share
+the pinned `AstFilterParser`, but uBOL supplies `nativeCssHas: true`; analysis
+then reads the exact admitted runtime operator map without executing DOM
+tasks. This preserves the observed fact that `content()` compiles for both
+parser paths but is absent from uBOL's runtime map. The uBOL child `uBlock`
+Gitlink is verified rather than implicitly downloaded.
+
 The public API follows the conceptual AGTree v5 split:
 
 ```text

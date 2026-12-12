@@ -20,3 +20,48 @@ blobs = [
     { kind = "code-entry", path = "src/selector/parser.ts", sha = "c6b1880b7971ed31240891f7f1d0337122416d2e" },
     { kind = "code-entry", path = "src/selector/nodes.ts", sha = "ae1fabff7ebf38aba259047a96b9fc062c11f215" },
 ]
+
+[[source]]
+key = "ubo-extended-css"
+provider = "github"
+repository = "gorhill/uBlock"
+checkout = "https://github.com/gorhill/uBlock"
+environment = "ADBLOCK_AST_EXTCSS_UBO_ROOT"
+adapter = "ubo-extended-css"
+commit = "fbdfcc85242bd5b2113e1da0c6b3a21135a02b4c"
+snapshot = "2026-12-12"
+runtime = "node"
+runtime_version = "26.14.0"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "Pinned uBlock Origin cosmetic parser/compiler and MV2 runtime operator behavior"
+blobs = [
+    { kind = "license", path = "LICENSE.txt", sha = "5e1c8e218d28dd1ff6451be169a0670119787225" },
+    { kind = "manifest", path = "package.json", sha = "456b526f2b96772b02c6b501f29e459e53ad72ad" },
+    { kind = "code-entry", path = "src/js/static-filtering-parser.js", sha = "6bb4e13e7aaaaa7809aed19b54d1c111bf64f619" },
+    { kind = "code-entry", path = "src/js/contentscript-extra.js", sha = "482cb62e54a025efb36dec885f465555b412a35a" },
+]
+
+[[source]]
+key = "ubol-extended-css"
+provider = "github"
+repository = "uBlockOrigin/uBOL-home"
+checkout = "https://github.com/uBlockOrigin/uBOL-home"
+environment = "ADBLOCK_AST_EXTCSS_UBOL_ROOT"
+adapter = "ubol-extended-css"
+commit = "7c0382c42a09636051e67ddabfd5bee616a29296"
+snapshot = "2026-12-12"
+runtime = "node"
+runtime_version = "26.14.0"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "Pinned uBOL cosmetic compiler and procedural runtime operator behavior"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7" },
+    { kind = "manifest", path = "package.json", sha = "415006f92830686ba5e552a951aa62eca923245e" },
+    { kind = "code-entry", path = "chromium/js/offscreen/compile-filters.js", sha = "0a4b792a81a58e9b347ecb12e4863485d97da767" },
+    { kind = "code-entry", path = "chromium/js/scripting/css-procedural-api.js", sha = "040eafdc89540ff1bcfd2c1effa62a622f80b771" },
+]
+submodules = [
+    { path = "uBlock", provider = "github", repository = "gorhill/uBlock", checkout = "https://github.com/gorhill/uBlock", commit = "25949b66a46f3ffffe70986cf77c4f1d3529b8b3" },
+]

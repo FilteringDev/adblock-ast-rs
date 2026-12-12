@@ -259,6 +259,17 @@ python3 tools/extended_css_oracle.py \
   --adapter adguard-extended-css=tools/extended-css-oracle-adapters/adguard.mjs
 ```
 
+uBO/uBOL observations use distinct roots and adapters:
+
+```sh
+ADBLOCK_AST_EXTCSS_UBO_ROOT=/outside/uBlock \
+ADBLOCK_AST_EXTCSS_UBOL_ROOT=/outside/uBOL-home \
+python3 tools/extended_css_oracle.py \
+  --fixtures tools/fixtures/extended-css-oracles-ubo.jsonl \
+  --adapter ubo-extended-css=tools/extended-css-oracle-adapters/ubo.mjs \
+  --adapter ubol-extended-css=tools/extended-css-oracle-adapters/ubol.mjs
+```
+
 The extended-CSS workflow materializes source only through exact pinned
 `actions/checkout` steps, moves each checkout into `RUNNER_TEMP`, and passes
 paths only through the manifest-declared environment variable. Normal builds
