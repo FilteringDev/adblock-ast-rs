@@ -93,6 +93,10 @@ pub enum SyntaxFeature {
     Redirect(Box<str>),
     /// A selector grammar or extension family.
     SelectorDialect(SelectorDialect),
+    /// A named extended-CSS procedural operator.
+    ExtendedCssOperator(Box<str>),
+    /// A named extended-CSS final action.
+    ExtendedCssAction(Box<str>),
     /// A JSONPath expression dialect.
     JsonPathDialect(JsonPathDialect),
     /// A syntax construct that additionally requires trust.
@@ -136,6 +140,18 @@ impl SyntaxFeature {
         Self::SelectorDialect(dialect)
     }
 
+    /// Creates an extended-CSS operator feature.
+    #[must_use]
+    pub fn extended_css_operator(name: impl Into<Box<str>>) -> Self {
+        Self::ExtendedCssOperator(name.into())
+    }
+
+    /// Creates an extended-CSS action feature.
+    #[must_use]
+    pub fn extended_css_action(name: impl Into<Box<str>>) -> Self {
+        Self::ExtendedCssAction(name.into())
+    }
+
     /// Creates a JSONPath-dialect feature.
     #[must_use]
     pub const fn json_path_dialect(dialect: JsonPathDialect) -> Self {
@@ -158,6 +174,8 @@ impl SyntaxFeature {
             Self::ScriptletInjection(_) => SyntaxFeatureCategory::ScriptletInjection,
             Self::Redirect(_) => SyntaxFeatureCategory::Redirect,
             Self::SelectorDialect(_) => SyntaxFeatureCategory::SelectorDialect,
+            Self::ExtendedCssOperator(_) => SyntaxFeatureCategory::ExtendedCssOperator,
+            Self::ExtendedCssAction(_) => SyntaxFeatureCategory::ExtendedCssAction,
             Self::JsonPathDialect(_) => SyntaxFeatureCategory::JsonPathDialect,
             Self::TrustGatedSyntax(_) => SyntaxFeatureCategory::TrustGatedSyntax,
         }
@@ -179,6 +197,10 @@ impl fmt::Display for SyntaxFeature {
             Self::ScriptletInjection(name) => write!(formatter, "scriptlet-injection:{name}"),
             Self::Redirect(name) => write!(formatter, "redirect:{name}"),
             Self::SelectorDialect(dialect) => write!(formatter, "selector-dialect:{dialect:?}"),
+            Self::ExtendedCssOperator(name) => {
+                write!(formatter, "extended-css-operator:{name}")
+            }
+            Self::ExtendedCssAction(name) => write!(formatter, "extended-css-action:{name}"),
             Self::JsonPathDialect(dialect) => write!(formatter, "jsonpath-dialect:{dialect:?}"),
             Self::TrustGatedSyntax(syntax) => match syntax {
                 TrustGatedSyntax::Scriptlet(name) => {
@@ -211,6 +233,10 @@ pub enum SyntaxFeatureCategory {
     Redirect,
     /// Selector grammar.
     SelectorDialect,
+    /// Extended-CSS procedural operator.
+    ExtendedCssOperator,
+    /// Extended-CSS final action.
+    ExtendedCssAction,
     /// JSONPath grammar.
     JsonPathDialect,
     /// Trust-gated syntax.

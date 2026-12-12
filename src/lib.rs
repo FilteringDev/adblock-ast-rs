@@ -33,6 +33,7 @@ pub mod version;
 pub mod walker;
 
 pub use compatibility_tables::{
+    ExtendedCssArgumentShape, ExtendedCssCapability, ExtendedCssPlacement, ExtendedCssRuntimeNeed,
     FeatureCategory, FeatureSupport, FeatureSupportResult, Platform, PlatformDefinition,
     PlatformDefinitionError, PlatformExpressionError, PlatformExpressionEvaluator,
     PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition, PlatformQuery,
