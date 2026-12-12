@@ -250,6 +250,15 @@ python3 tools/extended_css_oracle.py \
 tools/run-with-extended-css-oracles.sh <optional-debug-command>
 ```
 
+For a verified AdGuard source root, the first focused corpus is:
+
+```sh
+ADBLOCK_AST_EXTCSS_ADGUARD_ROOT=/outside/ExtendedCss \
+python3 tools/extended_css_oracle.py \
+  --fixtures tools/fixtures/extended-css-oracles-adguard.jsonl \
+  --adapter adguard-extended-css=tools/extended-css-oracle-adapters/adguard.mjs
+```
+
 The extended-CSS workflow materializes source only through exact pinned
 `actions/checkout` steps, moves each checkout into `RUNNER_TEMP`, and passes
 paths only through the manifest-declared environment variable. Normal builds
