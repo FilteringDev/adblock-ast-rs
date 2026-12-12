@@ -50,7 +50,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented; additive extended-CSS selector parser composes cosmetic envelopes with ordered native/procedural components |
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented; structured extended-CSS generation shares native selector and cosmetic-envelope serializers |
 | Raw and AST conversion | `converter` | Owned rule/filter-list conversion to concrete supported platforms, including bounded one-to-many scriptlet results |
-| Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier and scriptlet contracts, trust, and conservative JSONPath diagnostics implemented |
+| Compatibility validation | `validator` | Read-only rule/filter-list validation, modifier/scriptlet contracts, selector syntax, trust, and conservative JSONPath diagnostics implemented; extended-CSS operator/action rows are now registry-queryable |
 | Regex context and static profile descriptors | `regex` | Dependency-free contexts, dialects, capabilities, policies, and configurable profiles implemented |
 | Regex syntax extraction and classification | `validator::regex` | Dependency-free context extraction, byte spans, structural diagnostics, ordered profile classification, and audited procedural-argument extraction implemented |
 | Modifier, redirect, and scriptlet support data | `compatibility_tables` | Generated static metadata, provenance, platforms, and query APIs implemented |
@@ -105,6 +105,14 @@ generators, while rendering typed procedural arguments and action ordering
 from the new owned model. Body-level media/declarations are routed through the
 existing CSS-injection generator, whereas inline procedural actions remain in
 the extended selector stream.
+
+`compatibility_tables::extended_css` is the closed-world contract for the
+operator/action vocabulary. Each canonical row records accepted aliases,
+argument shape, required/empty argument state, placement, and host runtime
+needs. Product dialect support and explicit removal remain separate from the
+syntactic parser. `SyntaxFeature::ExtendedCssOperator` and
+`ExtendedCssAction` allow concrete/custom platform registries to inherit or
+override support independently from generic selector-dialect admission.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete

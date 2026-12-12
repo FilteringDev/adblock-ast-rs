@@ -16,6 +16,7 @@
 //! support rather than fabricating a fallback.
 
 mod catalog;
+mod extended_css;
 #[rustfmt::skip]
 mod generated;
 mod masks;
@@ -27,6 +28,12 @@ mod tables;
 use catalog::reserved_platform_availability;
 
 pub use catalog::{PlatformAvailability, PlatformDescriptor, SpecificPlatform};
+pub use extended_css::{
+    ExtendedCssArgumentShape, ExtendedCssCapability, ExtendedCssPlacement, ExtendedCssRuntimeNeed,
+    extended_css_action, extended_css_action_by_kind, extended_css_action_support,
+    extended_css_operator, extended_css_operator_by_kind, extended_css_operator_support,
+    extended_css_platform_dialect, normalize_extended_css_operator_name,
+};
 pub use masks::{GenericPlatform, PlatformMask, parse_platform_mask};
 pub use models::{
     ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRecord,
