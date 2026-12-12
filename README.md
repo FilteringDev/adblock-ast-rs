@@ -500,6 +500,13 @@ ABP action bodies are mapped only when all selector branches agree, modifiers
 use the existing cosmetic bridges, and unsupported or lossy target operators
 return typed `UnsupportedExtendedCss` errors.
 
+`ExtendedCssRuntime` evaluates the typed model through an
+`ExtendedCssDomAdapter`. The crate does not embed a browser, selector engine,
+regex engine, XPath engine, or mutation loop. Hosts advertise exact
+capabilities and own stable node handles; the evaluator bounds candidates,
+operations, actions, and nesting, then returns matched nodes plus explicit
+mutation/style action plans without mutating the host.
+
 ## Comment parsing and generation
 
 ```rust
