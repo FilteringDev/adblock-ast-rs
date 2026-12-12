@@ -244,6 +244,8 @@ pub enum ConversionErrorKind {
     UnsupportedRegex,
     /// A modifier cannot be represented compatibly.
     IncompatibleModifier,
+    /// A procedural selector/action has no proven target representation.
+    UnsupportedExtendedCss,
     /// A JSON path cannot be represented or converted.
     UnsupportedJsonPath,
     /// Conversion options are incompatible or otherwise invalid.
