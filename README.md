@@ -476,6 +476,12 @@ selector into native CSS segments and ordered procedural components. It keeps
 unknown functional pseudos, regex/literal patterns, nested selectors, argument
 spans, and exact spelling. Direct parsing is strict; independent capacity
 limits bound source bytes, selector branches, semantic nodes, and nesting.
+`ExtendedCssGenerator` serializes the same semantic values, including typed
+nested selector/pattern/name/value arguments, final actions, uBlock
+`matches-media`/`style`/`remove`, and AdGuard braced injection. Existing raw
+lexemes are diagnostic/fidelity context, not an override for generated
+semantics; impossible action placement and malformed values return typed
+generation errors.
 
 ## Comment parsing and generation
 

@@ -9,6 +9,12 @@ pub(crate) fn generate_selector_list(list: &SelectorList) -> Result<String, Gene
     generate_selector_list_with_context(list, false)
 }
 
+pub(crate) fn generate_relative_selector_list(
+    list: &SelectorList,
+) -> Result<String, GenerationError> {
+    generate_selector_list_with_context(list, true)
+}
+
 fn generate_selector_list_with_context(
     list: &SelectorList,
     allow_relative: bool,
