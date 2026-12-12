@@ -385,7 +385,7 @@ def _parse_oracle_source(value: object, index: int) -> OracleSourceSpec:
     license_name = _require_string(value, "license", context)
     if license_name not in ORACLE_LICENSES:
         raise ManifestError(
-            f"{context}: regex oracle sources must declare a supported GPL-3.0 license"
+            f"{context}: oracle sources must declare a supported behavior-only license"
         )
     admitted_use = _require_string(value, "admitted_use", context)
     if admitted_use != "behavior-only":
