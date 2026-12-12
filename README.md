@@ -445,6 +445,14 @@ otherwise the retained raw/default selector is used. AdGuard CSS keeps media,
 selector, declarations, and removal state separately for compact generation,
 while uBlock action pseudos are normalized without parsing a full selector AST.
 
+Extended cosmetic values can also be constructed with the additive
+`ExtendedCssRule` model. It retains source spans and raw spelling while
+representing selector branches, native CSS segments, procedural operators,
+arguments, and final actions as owned nodes. This first layer is independent
+of existing cosmetic struct layouts, so existing raw element/CSS rule behavior
+remains source-compatible while parser and analyzer integrations are added in
+separate APIs.
+
 ## Comment parsing and generation
 
 ```rust
