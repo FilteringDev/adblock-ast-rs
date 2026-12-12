@@ -101,12 +101,30 @@ jobs:
           persist-credentials: false
           submodules: false
 
+      - name: Check out wBlock oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: 0xCUB3/wBlock
+          ref: c199f159f723e4851a53287511fb8a25b6b38173
+          path: reference-stage/wblock-extended-css
+          persist-credentials: false
+          submodules: false
+
+      - name: Check out SafariConverterLib oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/SafariConverterLib
+          ref: 44a3ba4a78f8fa6876e307b8aef3e2ae481f71b8
+          path: reference-stage/safari-extended-css
+          persist-credentials: false
+          submodules: false
+
       - name: Isolate oracle checkouts
         shell: bash
         run: |
           destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"
           mkdir -p "$destination"
-          for source in adguard-extended-css ubo-extended-css ubol-extended-css abp-extended-css brave-extended-css; do
+          for source in adguard-extended-css ubo-extended-css ubol-extended-css abp-extended-css brave-extended-css wblock-extended-css safari-extended-css; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
@@ -115,6 +133,8 @@ jobs:
           echo "ADBLOCK_AST_EXTCSS_UBOL_ROOT=$destination/ubol-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_ABP_ROOT=$destination/abp-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_BRAVE_ROOT=$destination/brave-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_WBLOCK_ROOT=$destination/wblock-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_SAFARI_ROOT=$destination/safari-extended-css" >> "$GITHUB_ENV"
 
       - name: Materialize exact submodules
         shell: bash
@@ -135,6 +155,11 @@ jobs:
       - name: Install pinned Brave Rust runtime
         shell: bash
         run: rustup toolchain install 1.100.1 --profile minimal --no-self-update
+
+      - name: Set up pinned Swift runtime
+        uses: swift-actions/setup-swift@682457186b71c25a884c45c06f859febbe259240 # v2.3.0
+        with:
+          swift-version: 6.4.3
 
       - name: Check extended CSS oracle workflow pins
         working-directory: project
@@ -160,3 +185,7 @@ jobs:
       - name: Run pinned ABP and Brave parse and analysis observations
         working-directory: project
         run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-abp-brave.jsonl --adapter abp-extended-css=tools/extended-css-oracle-adapters/abp.mjs --adapter brave-extended-css=tools/extended-css-oracle-adapters/brave.py --report "$RUNNER_TEMP/extended-css-oracle-abp-brave.jsonl"
+
+      - name: Run pinned wBlock and Safari boundary observations
+        working-directory: project
+        run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-wblock-safari.jsonl --adapter wblock-extended-css=tools/extended-css-oracle-adapters/wblock.py --adapter safari-extended-css=tools/extended-css-oracle-adapters/safari.py --report "$RUNNER_TEMP/extended-css-oracle-wblock-safari.jsonl"
