@@ -1,0 +1,96 @@
+name: Extended CSS oracle conformance
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "tools/**"
+      - ".github/workflows/extended-css-oracle-conformance.yml"
+      - "README.md"
+      - "CONTRIBUTING.md"
+      - "CHANGELOG.md"
+      - "docs/architecture.md"
+  schedule:
+    - cron: "17 6 * * 4"
+
+permissions:
+  contents: read
+
+jobs:
+  extended-css-oracle-smoke:
+    name: Extended CSS oracle tooling smoke
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Check extended CSS oracle contracts
+        working-directory: project
+        run: |
+          python3 tools/reference_check.py check-repository
+          python3 tools/reference_check.py check-oracle-sources --manifest tools/extended-css-oracle-sources.toml
+          python3 tools/extended_css_reference.py check-workflow --manifest tools/extended-css-oracle-sources.toml --workflow .github/workflows/extended-css-oracle-conformance.yml
+          python3 tools/reference_check.py check-package
+          python3 -m unittest discover -s tools/tests -p "test_*.py"
+
+      - name: Run extended CSS protocol smoke corpus
+        working-directory: project
+        run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles.jsonl --adapter fixture-self=tools/tests/fakes/extended_css_oracle_adapter.py --report "$RUNNER_TEMP/extended-css-oracle-smoke.jsonl"
+
+  extended-css-oracle-conformance:
+    name: Pinned behavior-only extended CSS references
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: project
+          persist-credentials: false
+
+      - name: Set up pinned Node.js runtime
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: 26.14.0
+
+      - name: Check out AdGuard ExtendedCss oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/ExtendedCss
+          ref: 02e7e5db5888560ba46265777f517a025bba2f2d
+          path: reference-stage/adguard-extended-css
+          persist-credentials: false
+          submodules: false
+
+      - name: Isolate oracle checkouts
+        shell: bash
+        run: |
+          destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"
+          mkdir -p "$destination"
+          for source in adguard-extended-css; do
+            mv "reference-stage/$source" "$destination/$source"
+          done
+          rmdir reference-stage
+          echo "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT=$destination/adguard-extended-css" >> "$GITHUB_ENV"
+
+      - name: Check extended CSS oracle source contract
+        working-directory: project
+        run: python3 tools/reference_check.py check-oracle-sources --manifest tools/extended-css-oracle-sources.toml
+
+      - name: Verify extended CSS oracle pins
+        working-directory: project
+        run: python3 tools/reference_check.py verify-oracle-sources --manifest tools/extended-css-oracle-sources.toml
+
+      - name: Check extended CSS oracle workflow pins
+        working-directory: project
+        run: python3 tools/extended_css_reference.py check-workflow --manifest tools/extended-css-oracle-sources.toml --workflow .github/workflows/extended-css-oracle-conformance.yml
+
+      - name: Run extended CSS protocol smoke corpus
+        working-directory: project
+        run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles.jsonl --adapter fixture-self=tools/tests/fakes/extended_css_oracle_adapter.py --report "$RUNNER_TEMP/extended-css-oracle-fake.jsonl"

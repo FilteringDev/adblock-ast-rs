@@ -1,0 +1,119 @@
+"""Tests for the bounded extended-CSS oracle contract."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+
+TOOLS_DIRECTORY = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = TOOLS_DIRECTORY.parent
+if str(TOOLS_DIRECTORY) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIRECTORY))
+
+import extended_css_oracle  # noqa: E402
+import extended_css_reference  # noqa: E402
+import reference_check  # noqa: E402
+
+
+CORPUS = TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles.jsonl"
+FAKE_ADAPTER = (
+    Path(__file__).resolve().parent
+    / "fakes"
+    / "extended_css_oracle_adapter.py"
+)
+MANIFEST = TOOLS_DIRECTORY / "extended-css-oracle-sources.toml"
+WORKFLOW = (
+    PROJECT_ROOT
+    / ".github"
+    / "workflows"
+    / "extended-css-oracle-conformance.yml"
+)
+
+
+class ExtendedCssOracleTest(unittest.TestCase):
+    def adapters(self) -> dict[str, extended_css_oracle.AdapterExecutable]:
+        return extended_css_oracle.parse_adapters(
+            [f"fixture-self={FAKE_ADAPTER.as_posix()}"]
+        )
+
+    def test_contract_corpus_runs_through_all_stages(self) -> None:
+        fixtures = extended_css_oracle.load_fixtures(CORPUS)
+        reports = extended_css_oracle.run_fixtures(fixtures, self.adapters())
+
+        self.assertEqual(
+            {fixture.stage for fixture in fixtures},
+            {"recognize", "parse", "normalize", "analyze"},
+        )
+        self.assertEqual(len(reports), len(fixtures))
+        self.assertTrue(all(report["status"] == "matched" for report in reports))
+
+    def test_observation_and_fixture_shapes_are_bounded_and_exact(self) -> None:
+        fixture_value = json.loads(CORPUS.read_text(encoding="utf-8").splitlines()[0])
+        with self.assertRaises(extended_css_oracle.ExtendedCssOracleError):
+            extended_css_oracle.parse_fixture(
+                {**fixture_value, "unexpected": True},
+                1,
+            )
+        with self.assertRaises(extended_css_oracle.ExtendedCssOracleError):
+            extended_css_oracle.parse_fixture(
+                {**fixture_value, "stage": "execute"},
+                1,
+            )
+        with self.assertRaises(extended_css_oracle.ExtendedCssOracleError):
+            extended_css_oracle.validate_observation(
+                {"accepted": False},
+                "fixture 1",
+            )
+        self.assertEqual(
+            extended_css_oracle.validate_observation(
+                {"accepted": True, "operators": ["has-text"]},
+                "fixture 1",
+            ),
+            {"accepted": True, "operators": ["has-text"]},
+        )
+
+    def test_mismatch_is_reported_as_an_oracle_failure(self) -> None:
+        fixture = replace(
+            extended_css_oracle.load_fixtures(CORPUS)[0],
+            expected={"accepted": False, "reason": "intentional mismatch"},
+        )
+        with self.assertRaises(extended_css_oracle.ExtendedCssOracleError):
+            extended_css_oracle.run_fixtures([fixture], self.adapters())
+
+    def test_report_is_bounded_jsonl(self) -> None:
+        fixtures = extended_css_oracle.load_fixtures(CORPUS)
+        reports = extended_css_oracle.run_fixtures(fixtures, self.adapters())
+        with tempfile.TemporaryDirectory(
+            prefix="extended-css-report-",
+            dir=Path(__file__).resolve().parent,
+        ) as temporary:
+            report = Path(temporary) / "report.jsonl"
+            extended_css_oracle.write_report(report, reports)
+            rows = [
+                json.loads(line)
+                for line in report.read_text(encoding="utf-8").splitlines()
+            ]
+            self.assertEqual(len(rows), len(fixtures))
+            self.assertTrue(all(row["status"] == "matched" for row in rows))
+
+    def test_manifest_and_checkout_workflow_are_exact_and_isolated(self) -> None:
+        sources = reference_check.load_oracle_manifest(MANIFEST)
+        self.assertEqual([source.key for source in sources], ["adguard-extended-css"])
+        self.assertEqual(
+            sources[0].environment,
+            "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT",
+        )
+        checked = extended_css_reference.check_workflow(MANIFEST, WORKFLOW)
+        self.assertEqual(checked, sources)
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"', workflow)
+        self.assertIn("persist-credentials: false", workflow)
+
+
+if __name__ == "__main__":
+    unittest.main()
