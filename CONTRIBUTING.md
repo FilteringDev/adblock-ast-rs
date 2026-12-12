@@ -232,6 +232,31 @@ bash tools/run-with-regex-oracles.sh <optional-debug-command>
 python3 -m unittest discover -s tools/tests -p "test_*.py"
 ```
 
+Extended-CSS behavior-only evidence uses the separate
+`tools/extended-css-oracle-sources.toml` contract. Set only the explicitly
+named roots from that manifest and run:
+
+```sh
+python3 tools/reference_check.py check-oracle-sources \
+  --manifest tools/extended-css-oracle-sources.toml
+python3 tools/reference_check.py verify-oracle-sources \
+  --manifest tools/extended-css-oracle-sources.toml
+python3 tools/extended_css_reference.py check-workflow \
+  --manifest tools/extended-css-oracle-sources.toml \
+  --workflow .github/workflows/extended-css-oracle-conformance.yml
+python3 tools/extended_css_oracle.py \
+  --fixtures tools/fixtures/extended-css-oracles.jsonl \
+  --adapter fixture-self=tools/tests/fakes/extended_css_oracle_adapter.py
+tools/run-with-extended-css-oracles.sh <optional-debug-command>
+```
+
+The extended-CSS workflow materializes source only through exact pinned
+`actions/checkout` steps, moves each checkout into `RUNNER_TEMP`, and passes
+paths only through the manifest-declared environment variable. Normal builds
+and tests must pass with every such variable unset. This contract admits
+parse/normalization/analysis observations only; browser execution and
+compatibility data copying remain separate decisions.
+
 The stdlib-only `tools/regex_oracle.py` protocol consumes bounded UTF-8 JSONL.
 Every fixture has exactly `schema`, `id`, `case`, `adapter`, `stage`, `context`,
 `input`, `subjects`, `options`, and `expected`. Stage is `recognize`, `compile`,
