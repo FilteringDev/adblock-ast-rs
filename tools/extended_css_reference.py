@@ -149,7 +149,9 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
             version = step.get("node-version")
             if version:
                 node_versions.add(version)
-    if len(checkouts) != 2 + len(sources):
+    github_sources = [source for source in sources if source.provider == "github"]
+    gitlab_sources = [source for source in sources if source.provider == "gitlab"]
+    if len(checkouts) != 2 + len(github_sources):
         raise ExtendedCssWorkflowError(
             "workflow must contain two project and one checkout per source"
         )
@@ -160,7 +162,9 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
         raise ExtendedCssWorkflowError(
             "workflow must check project into two isolated 'project' paths"
         )
-    expected_by_repository = {source.repository: source for source in sources}
+    expected_by_repository = {
+        source.repository: source for source in github_sources
+    }
     seen: set[str] = set()
     for step in checkouts:
         repository = step.get("repository")
@@ -182,6 +186,20 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
             )
     if seen != set(expected_by_repository):
         raise ExtendedCssWorkflowError("one or more admitted sources are not checked out")
+    stripped = {line.strip() for line in lines}
+    for source in gitlab_sources:
+        clone = (
+            f'git clone --no-checkout --filter=blob:none '
+            f'"{source.checkout}" "reference-stage/{source.key}"'
+        )
+        checkout = (
+            f'git -C "reference-stage/{source.key}" '
+            f'checkout --detach {source.commit}'
+        )
+        if clone not in stripped or checkout not in stripped:
+            raise ExtendedCssWorkflowError(
+                f"GitLab source {source.repository!r} lacks exact materialization"
+            )
 
     manifest_node_versions = {
         version
@@ -212,9 +230,9 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
     for required in required_text:
         if required not in workflow:
             raise ExtendedCssWorkflowError(f"workflow is missing required text: {required}")
-    if "git clone" in workflow or "git checkout --detach" in workflow:
+    if "git checkout --detach" in workflow and not gitlab_sources:
         raise ExtendedCssWorkflowError(
-            "admitted oracle materialization must use actions/checkout"
+            "non-GitLab materialization must use actions/checkout"
         )
     source_loop = "for source in " + " ".join(source.key for source in sources) + "; do"
     if (

@@ -23,7 +23,7 @@ REPOSITORY_PATTERN = re.compile(
     r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)+\Z"
 )
 ORACLE_BLOB_KINDS = frozenset({"license", "manifest", "code-entry"})
-ORACLE_LICENSES = frozenset({"GPL-3.0", "GPL-3.0-or-later"})
+ORACLE_LICENSES = frozenset({"GPL-3.0", "GPL-3.0-or-later", "MPL-2.0"})
 ORACLE_ADAPTER_PATTERN = re.compile(r"[a-z0-9._-]+\Z")
 ORACLE_SOURCE_FIELDS = frozenset(
     {

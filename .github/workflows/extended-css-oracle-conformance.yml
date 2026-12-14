@@ -86,18 +86,35 @@ jobs:
           persist-credentials: false
           submodules: false
 
+      - name: Materialize Adblock Plus oracle
+        shell: bash
+        run: |
+          git clone --no-checkout --filter=blob:none "https://gitlab.com/eyeo/browser-extensions-and-premium/extensions/extensions" "reference-stage/abp-extended-css"
+          git -C "reference-stage/abp-extended-css" checkout --detach afe25905e6d38622e86eb649f464b54593ccc9de
+
+      - name: Check out Brave adblock-rust oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: brave/adblock-rust
+          ref: 9e7edab16beed5069557f75aad530205e16d0867
+          path: reference-stage/brave-extended-css
+          persist-credentials: false
+          submodules: false
+
       - name: Isolate oracle checkouts
         shell: bash
         run: |
           destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"
           mkdir -p "$destination"
-          for source in adguard-extended-css ubo-extended-css ubol-extended-css; do
+          for source in adguard-extended-css ubo-extended-css ubol-extended-css abp-extended-css brave-extended-css; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
           echo "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT=$destination/adguard-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_UBO_ROOT=$destination/ubo-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_UBOL_ROOT=$destination/ubol-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_ABP_ROOT=$destination/abp-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_BRAVE_ROOT=$destination/brave-extended-css" >> "$GITHUB_ENV"
 
       - name: Materialize exact submodules
         shell: bash
@@ -115,6 +132,10 @@ jobs:
         shell: bash
         run: npm exec --yes --package=pnpm@10.33.4 -- pnpm --dir "$ADBLOCK_AST_EXTCSS_ADGUARD_ROOT" install --frozen-lockfile --ignore-scripts
 
+      - name: Install pinned Brave Rust runtime
+        shell: bash
+        run: rustup toolchain install 1.100.1 --profile minimal --no-self-update
+
       - name: Check extended CSS oracle workflow pins
         working-directory: project
         run: python3 tools/extended_css_reference.py check-workflow --manifest tools/extended-css-oracle-sources.toml --workflow .github/workflows/extended-css-oracle-conformance.yml
@@ -130,3 +151,12 @@ jobs:
       - name: Run pinned uBO and uBOL parse and runtime observations
         working-directory: project
         run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-ubo.jsonl --adapter ubo-extended-css=tools/extended-css-oracle-adapters/ubo.mjs --adapter ubol-extended-css=tools/extended-css-oracle-adapters/ubol.mjs --report "$RUNNER_TEMP/extended-css-oracle-ubo.jsonl"
+
+      - name: Switch to pinned ABP Node.js runtime
+        uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version: 24.24.0
+
+      - name: Run pinned ABP and Brave parse and analysis observations
+        working-directory: project
+        run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-abp-brave.jsonl --adapter abp-extended-css=tools/extended-css-oracle-adapters/abp.mjs --adapter brave-extended-css=tools/extended-css-oracle-adapters/brave.py --report "$RUNNER_TEMP/extended-css-oracle-abp-brave.jsonl"

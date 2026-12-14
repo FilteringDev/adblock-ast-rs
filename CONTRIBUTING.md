@@ -270,6 +270,22 @@ python3 tools/extended_css_oracle.py \
   --adapter ubol-extended-css=tools/extended-css-oracle-adapters/ubol.mjs
 ```
 
+ABP and Brave use separate pinned roots:
+
+```sh
+ADBLOCK_AST_EXTCSS_ABP_ROOT=/outside/extensions \
+ADBLOCK_AST_EXTCSS_BRAVE_ROOT=/outside/adblock-rust \
+python3 tools/extended_css_oracle.py \
+  --fixtures tools/fixtures/extended-css-oracles-abp-brave.jsonl \
+  --adapter abp-extended-css=tools/extended-css-oracle-adapters/abp.mjs \
+  --adapter brave-extended-css=tools/extended-css-oracle-adapters/brave.py
+```
+
+The Brave adapter builds a temporary helper under `RUNNER_TEMP`; it never
+writes the Cargo manifest or worker into the admitted checkout. The GitLab ABP
+source remains an exact clean, shallow-free checkout moved into `RUNNER_TEMP`
+before its path variable is exposed.
+
 The extended-CSS workflow materializes source only through exact pinned
 `actions/checkout` steps, moves each checkout into `RUNNER_TEMP`, and passes
 paths only through the manifest-declared environment variable. Normal builds

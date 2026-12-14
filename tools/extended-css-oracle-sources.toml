@@ -65,3 +65,44 @@ blobs = [
 submodules = [
     { path = "uBlock", provider = "github", repository = "gorhill/uBlock", checkout = "https://github.com/gorhill/uBlock", commit = "25949b66a46f3ffffe70986cf77c4f1d3529b8b3" },
 ]
+
+[[source]]
+key = "abp-extended-css"
+provider = "gitlab"
+repository = "eyeo/browser-extensions-and-premium/extensions/extensions"
+checkout = "https://gitlab.com/eyeo/browser-extensions-and-premium/extensions/extensions"
+environment = "ADBLOCK_AST_EXTCSS_ABP_ROOT"
+adapter = "abp-extended-css"
+commit = "afe25905e6d38622e86eb649f464b54593ccc9de"
+snapshot = "2026-12-12"
+runtime = "node"
+runtime_version = "24.24.0"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "Pinned Adblock Plus filter admission and elemhide-emulation procedural parser behavior"
+blobs = [
+    { kind = "license", path = "COPYING", sha = "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7" },
+    { kind = "manifest", path = "core/sdk/adblockpluscore/package.json", sha = "9b2150eeb55d4fceb5dfa8c0a455a540850a5209" },
+    { kind = "code-entry", path = "core/sdk/adblockpluscore/lib/filterClasses.js", sha = "4ebd07eb8cec37507f719ea810d5fb8108bb3ba0" },
+    { kind = "code-entry", path = "core/sdk/adblockpluscore/lib/content/elemHideEmulation.js", sha = "d871e93a495f3c96bc3f2e237cefe057e2d4a3de" },
+]
+
+[[source]]
+key = "brave-extended-css"
+provider = "github"
+repository = "brave/adblock-rust"
+checkout = "https://github.com/brave/adblock-rust"
+environment = "ADBLOCK_AST_EXTCSS_BRAVE_ROOT"
+adapter = "brave-extended-css"
+commit = "9e7edab16beed5069557f75aad530205e16d0867"
+snapshot = "2026-12-12"
+runtime = "rust"
+runtime_version = "1.100.1"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Pinned Brave typed cosmetic selector/operator and action parser behavior"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
+    { kind = "manifest", path = "Cargo.toml", sha = "e25b7092852e6b829e821964b39daf9d20d466c4" },
+    { kind = "code-entry", path = "src/filters/cosmetic.rs", sha = "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0" },
+]
