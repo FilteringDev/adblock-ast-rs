@@ -390,6 +390,158 @@ impl Error for DiffPathAnalysisError {
     }
 }
 
+/// A machine-readable classification of a differential-patch parse failure.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DiffPatchParseErrorKind {
+    /// Parser bounds were exceeded.
+    CapacityOverflow,
+    /// A directive record is malformed.
+    InvalidDirective,
+    /// A directive field is malformed or has an invalid value.
+    InvalidField,
+    /// A recognized directive field occurs more than once.
+    DuplicateField,
+    /// A directive has no unique `lines` field.
+    MissingLines,
+    /// An RCS edit command is malformed.
+    InvalidCommand,
+    /// An RCS edit has an invalid or overflowing line/operation count.
+    InvalidCount,
+    /// An add command lacks the declared payload records.
+    TruncatedPayload,
+    /// The input attempted to use a bare carriage return as record framing.
+    InvalidLineEnding,
+    /// A directive's declared framing does not match the available block.
+    InvalidFraming,
+}
+
+/// A differential-patch parse failure with optional source context.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffPatchParseError {
+    kind: DiffPatchParseErrorKind,
+    message: String,
+    span: Option<SourceSpan>,
+}
+
+impl DiffPatchParseError {
+    /// Creates a patch parse error without a source range.
+    #[must_use]
+    pub fn new(kind: DiffPatchParseErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            span: None,
+        }
+    }
+
+    /// Creates a patch parse error associated with a source range.
+    #[must_use]
+    pub fn at(kind: DiffPatchParseErrorKind, message: impl Into<String>, span: SourceSpan) -> Self {
+        Self::new(kind, message).with_span(span)
+    }
+
+    /// Associates this error with a source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Returns the machine-readable failure classification.
+    #[must_use]
+    pub const fn kind(&self) -> DiffPatchParseErrorKind {
+        self.kind
+    }
+
+    /// Returns the human-readable diagnostic.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Returns the associated source range, when available.
+    #[must_use]
+    pub const fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+}
+
+impl fmt::Display for DiffPatchParseError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        display_diagnostic(formatter, &self.message, self.span)
+    }
+}
+
+impl Error for DiffPatchParseError {}
+
+/// A machine-readable classification of a differential-patch generation failure.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DiffPatchGenerationErrorKind {
+    /// The patch contains an inapplicable or invalid block.
+    InvalidBlock,
+    /// A directive cannot be represented.
+    InvalidDirective,
+    /// An RCS operation cannot be represented.
+    InvalidEdit,
+    /// Generation would exceed an admitted output bound.
+    CapacityOverflow,
+}
+
+/// A failure to serialize an owned differential-patch AST.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffPatchGenerationError {
+    kind: DiffPatchGenerationErrorKind,
+    message: String,
+    span: Option<SourceSpan>,
+}
+
+impl DiffPatchGenerationError {
+    /// Creates a patch generation error without a source range.
+    #[must_use]
+    pub fn new(kind: DiffPatchGenerationErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            span: None,
+        }
+    }
+
+    /// Associates a source range with this generation error.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Returns the machine-readable failure classification.
+    #[must_use]
+    pub const fn kind(&self) -> DiffPatchGenerationErrorKind {
+        self.kind
+    }
+
+    /// Returns the human-readable diagnostic.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Returns the associated source range, when available.
+    #[must_use]
+    pub const fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+}
+
+impl fmt::Display for DiffPatchGenerationError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        display_diagnostic(formatter, &self.message, self.span)
+    }
+}
+
+impl Error for DiffPatchGenerationError {}
+
 /// A machine-readable classification of a conversion failure.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
