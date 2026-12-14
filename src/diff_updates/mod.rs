@@ -21,12 +21,14 @@
 //! | more than one `#` | rejected |
 //!
 //! Patch parsing is inspection-only: it preserves RCS operations, exact
-//! payload line framing, ordered directive fields, and source facts without
-//! applying edits or calculating digest values. Transport, URL joining,
-//! downloads, digest calculation, patch generation from snapshots, and
-//! application are intentionally outside this responsibility.
+//! payload line framing, ordered directive fields, and source facts. The
+//! digest layer calculates and verifies exact caller-owned byte buffers from
+//! typed directive expectations. Transport, URL joining, downloads, patch
+//! generation from snapshots, and application are intentionally outside this
+//! responsibility.
 
 mod analysis;
+mod digest;
 mod model;
 mod patch_generator;
 mod patch_model;
@@ -34,11 +36,16 @@ mod patch_parser;
 mod path;
 
 pub use crate::errors::{
-    DiffPatchGenerationError, DiffPatchGenerationErrorKind, DiffPatchParseError,
-    DiffPatchParseErrorKind, DiffPathAnalysisError, DiffPathAnalysisErrorKind, DiffPathError,
-    DiffPathErrorKind,
+    DiffDigestError, DiffDigestErrorKind, DiffPatchGenerationError, DiffPatchGenerationErrorKind,
+    DiffPatchParseError, DiffPatchParseErrorKind, DiffPathAnalysisError, DiffPathAnalysisErrorKind,
+    DiffPathError, DiffPathErrorKind,
 };
 pub use analysis::{analyze_filter_list, analyze_filter_list_at};
+pub use digest::{
+    DiffDigest, DiffDigestComparison, DiffDigestExpectations, DiffDigestHexCase,
+    DiffDigestVerification, calculate_diff_digest, parse_diff_digest_expectations,
+    verify_diff_digests,
+};
 pub use model::{DiffPath, DiffPathAnalysis, DiffPathSource, DiffPathState, DiffResolution};
 pub use patch_generator::{DiffPatchGenerateOptions, DiffPatchGenerator, RcsDiffGenerator};
 pub use patch_model::{

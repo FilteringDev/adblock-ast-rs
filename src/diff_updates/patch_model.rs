@@ -99,6 +99,7 @@ impl DiffField {
                     && !name.contains(':')
                     && !name.bytes().any(|byte| byte.is_ascii_whitespace())
                     && !value.bytes().any(|byte| byte.is_ascii_whitespace())
+                    && !matches!(name.as_str(), "name" | "checksum" | "lines" | "sha256")
             }
             Self::Invalid { .. } => false,
         }
@@ -223,26 +224,35 @@ impl DiffDirective {
         if values.next().is_none() { value } else { None }
     }
 
-    pub(crate) fn is_structurally_valid(&self, body_lines: usize) -> bool {
+    pub(crate) fn has_valid_fields(&self) -> bool {
         let mut recognized = [0; 4];
-        for record in &self.fields {
+        for (index, record) in self.fields.iter().enumerate() {
             if !record.field().is_valid() {
                 return false;
             }
-            let index = match record.field() {
+            let recognized_index = match record.field() {
                 DiffField::Name(_) => 0,
                 DiffField::Checksum(_) => 1,
                 DiffField::Lines(_) => 2,
-                DiffField::Sha256(_) => 3,
+                DiffField::Sha256(_) => {
+                    if index + 1 != self.fields.len() {
+                        return false;
+                    }
+                    3
+                }
                 DiffField::Unknown { .. } => continue,
                 DiffField::Invalid { .. } => return false,
             };
-            recognized[index] += 1;
-            if recognized[index] > 1 {
+            recognized[recognized_index] += 1;
+            if recognized[recognized_index] > 1 {
                 return false;
             }
         }
-        recognized[2] == 1 && self.lines() == Some(body_lines)
+        recognized[2] == 1
+    }
+
+    pub(crate) fn is_structurally_valid(&self, body_lines: usize) -> bool {
+        self.has_valid_fields() && self.lines() == Some(body_lines)
     }
 
     pub(crate) fn from_parts(

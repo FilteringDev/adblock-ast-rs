@@ -429,6 +429,19 @@ impl<'a> Parser<'a> {
                 self.source(field_start, field_start + part.len()),
             ));
         }
+        if fields.iter().enumerate().any(|(index, field)| {
+            matches!(field.field(), DiffField::Sha256(_)) && index + 1 != fields.len()
+        }) {
+            self.report_directive(
+                self.error(
+                    DiffPatchParseErrorKind::InvalidField,
+                    "diff sha256 field must be the final directive field",
+                    record.content_start,
+                    record.content_end,
+                ),
+                &mut diagnostics,
+            )?;
+        }
         let lines = if fields
             .iter()
             .filter(|record| matches!(record.field(), DiffField::Lines(_)))
