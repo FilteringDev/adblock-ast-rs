@@ -60,7 +60,7 @@ crate root
   ├── RuleGenerator / FilterListGenerator
   ├── RuleConverter / RawRuleConverter / FilterListConverter
   ├── RuleValidator / ModifierValidator
-  ├── diff_updates (`Diff-Path` metadata and RCS patch inspection)
+  ├── diff_updates (`Diff-Path` metadata, RCS patching, and exact digests)
   ├── Platform / PlatformGroup / PlatformRegistry
   ├── owned AST vocabulary
   └── walker
@@ -97,7 +97,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
-| Differential-update metadata, patches, and digests | `diff_updates` | Synchronous `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/generation, structural summaries, and pure-Rust exact-byte SHA-1/SHA-256 verification implemented; snapshot diffing, transport, and application are intentionally separate later boundaries |
+| Differential-update metadata, patches, digests, and application | `diff_updates` | Synchronous `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/serialization, structural summaries, pure-Rust exact-byte SHA-1/SHA-256 verification, and transactional byte-faithful RCS application implemented; snapshot diffing and transport remain separate later boundaries |
 | AST traversal | `walker` | Read-only depth-first walk/find API implemented |
 | Public parser/generator facades | `parser`, `generator` | AGTree v5-style pipeline/generator types implemented |
 | Platform and capability definitions | `compatibility_tables` | Built-in/custom immutable registry and per-feature support implemented |
@@ -206,10 +206,26 @@ recognized-field errors; tolerant parsing retains block/record diagnostics and
 marks affected blocks inapplicable. Patch generation serializes this owned AST
 and optionally reuses exact raw input, but it is not snapshot diffing.
 
-Digest values are retained syntax only. This layer does not calculate or
-verify `checksum`/`sha256`, apply edits, resolve/join URLs, perform I/O, invoke
-processes, or schedule updates. Those concerns remain separate responsibilities
-with no implicit feature or dependency boundary.
+Application is a separate ownership boundary inside the same module. It first
+requires a completely applicable parsed AST and validates duplicate names,
+directives, original-coordinate monotonicity, ranges, and configured resource,
+input, output, line, and edit capacities. Each candidate is assembled into a
+private owned byte buffer. Base LF, CRLF, CR, final unterminated bytes, and
+non-UTF-8 bytes are copied verbatim; payload records contribute only their
+exact parsed text and EOL. A checked signed moving offset maps original RCS
+coordinates to the evolving output. `dN C` deletes original lines beginning at
+`N`; `aN C` inserts after original line `N`, including the admitted zero
+position at the start.
+
+Digest expectations are parsed only after structural candidate construction.
+Every present `checksum` and `sha256` is compared against the
+exact candidate bytes and every comparison must match. Unsigned blocks have an
+empty verification. `AppliedDiff` therefore contains one owned output and its
+verification, but is returned only after the candidate succeeds. Named batch
+selection is exact, duplicate patch or installed names fail, absent resources
+are ignored, and a failed matched resource discards every local candidate in
+the transaction. No patch application parses filter rules or resolves, joins,
+downloads, reads, writes, or schedules anything.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete

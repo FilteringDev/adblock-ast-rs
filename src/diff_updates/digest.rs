@@ -307,7 +307,7 @@ impl DiffDigestComparison {
 }
 
 /// Typed result of checking every digest advertised by a directive.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct DiffDigestVerification {
     comparisons: Vec<DiffDigestComparison>,
 }

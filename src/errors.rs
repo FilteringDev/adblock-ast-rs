@@ -5,6 +5,10 @@ use std::fmt;
 
 use crate::nodes::SourceSpan;
 
+mod diff_apply;
+
+pub use diff_apply::{DiffApplyDigestMismatch, DiffApplyError, DiffApplyErrorKind};
+
 /// An invalid half-open UTF-8 byte range.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SourceSpanError {
