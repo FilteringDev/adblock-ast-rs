@@ -637,6 +637,37 @@ trailing commas). Generation emits compact JSON syntax without wrapper braces.
 JSON5 comments and uncommon escape forms are currently reported as typed syntax
 errors rather than interpreted.
 
+## Differential-update metadata
+
+`Diff-Path` is recognized as filter-list metadata and can be strictly analyzed
+without a transport or patch dependency:
+
+```rust
+use adblock_ast::FilterListPipeline;
+use adblock_ast::diff_updates::analyze_filter_list_at;
+
+let list = FilterListPipeline::default().parse(
+    "! Diff-Path: ../patches/list-m-28334180-60.patch#list1\n",
+)?;
+let analysis = analyze_filter_list_at(&list, 1_700_054_400)?;
+assert!(analysis.is_expired());
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`DiffPath` retains the explicit or implicit `h|m|s` resolution, checked epoch
+time and positive expiration, optional fragment resource selector, and any
+retained raw/header/rule/part spans. Missing metadata is a typed analysis
+state; invalid values and duplicate `Diff-Path` comments are errors. The
+fragment-free relative reference is exposed independently from the resource
+name.
+
+The admitted path contract permits ordinary ASCII directories, root-relative
+`/`, plus `./` and `../`, but rejects protocol-relative `//host` references,
+schemes, backslashes, percent encoding, queries, Unicode, whitespace/control
+bytes, and repeated fragments. Patch names use `[a-zA-Z0-9_.]{1,64}` and resource names
+use `[a-zA-Z0-9-_]{1,64}`. This layer performs no URL joining, download,
+patch parsing, digesting, or patch application.
+
 ## Network and hosts parsing and generation
 
 ```rust

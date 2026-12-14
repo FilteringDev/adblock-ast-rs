@@ -754,6 +754,7 @@ pub(super) fn canonical_metadata_header(header: &str) -> Option<&'static str> {
     [
         ("Checksum", "Checksum"),
         ("Description", "Description"),
+        ("Diff-Path", "Diff-Path"),
         ("Expires", "Expires"),
         ("Homepage", "Homepage"),
         ("Last Modified", "Last Modified"),

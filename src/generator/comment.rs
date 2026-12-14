@@ -566,6 +566,7 @@ fn is_known_header(header: &str) -> bool {
     [
         "Checksum",
         "Description",
+        "Diff-Path",
         "Expires",
         "Homepage",
         "Last Modified",
