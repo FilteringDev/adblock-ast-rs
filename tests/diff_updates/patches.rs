@@ -38,7 +38,7 @@ fn parses_bare_unsigned_rcs_and_consumes_add_payload_by_count() {
 #[test]
 fn parses_directives_batches_unknown_fields_and_digest_spelling() {
     let input = format!(
-        "diff name:list1 checksum:{CHECKSUM} future:value sha256:{SHA256} lines:4\r\n\
+        "diff name:list1 checksum:{CHECKSUM} future:value lines:4 sha256:{SHA256}\r\n\
 d2 1\r\n\
 a2 2\r\n\
 diff name:payload\r\n\

@@ -542,6 +542,58 @@ impl fmt::Display for DiffPatchGenerationError {
 
 impl Error for DiffPatchGenerationError {}
 
+/// A machine-readable classification of differential-patch digest failure.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DiffDigestErrorKind {
+    /// An expected digest does not have the algorithm's fixed hexadecimal length.
+    InvalidLength,
+    /// An expected digest contains a non-hexadecimal character.
+    InvalidHex,
+    /// A directive advertises the same digest algorithm more than once.
+    DuplicateField,
+    /// A tolerant-invalid directive record cannot define a digest expectation.
+    InvalidField,
+}
+
+/// A failure to parse or construct differential-patch digest expectations.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffDigestError {
+    kind: DiffDigestErrorKind,
+    message: String,
+}
+
+impl DiffDigestError {
+    /// Creates a digest error.
+    #[must_use]
+    pub fn new(kind: DiffDigestErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+        }
+    }
+
+    /// Returns the machine-readable failure classification.
+    #[must_use]
+    pub const fn kind(&self) -> DiffDigestErrorKind {
+        self.kind
+    }
+
+    /// Returns the human-readable diagnostic.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+}
+
+impl fmt::Display for DiffDigestError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+impl Error for DiffDigestError {}
+
 /// A machine-readable classification of a conversion failure.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

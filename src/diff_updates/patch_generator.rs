@@ -1,7 +1,7 @@
 use crate::errors::{DiffPatchGenerationError, DiffPatchGenerationErrorKind};
 
 use super::patch_model::{
-    DiffBlock, DiffDirective, DiffLineEnding, DiffPatch, RcsEdit, RcsEditKind,
+    DiffBlock, DiffDirective, DiffField, DiffLineEnding, DiffPatch, RcsEdit, RcsEditKind,
 };
 
 /// Bounded differential-patch generation options.
@@ -151,14 +151,32 @@ fn generate_directive(
     options: &DiffPatchGenerateOptions,
 ) -> Result<(), DiffPatchGenerationError> {
     append(output, "diff", options)?;
-    for field in directive.fields() {
-        let semantic = field.field();
-        append(output, " ", options)?;
-        append(output, semantic.name(), options)?;
-        append(output, ":", options)?;
-        append(output, &semantic.value(), options)?;
+    for field in directive
+        .fields()
+        .iter()
+        .filter(|field| !matches!(field.field(), DiffField::Sha256(_)))
+    {
+        generate_field(output, field.field(), options)?;
+    }
+    for field in directive
+        .fields()
+        .iter()
+        .filter(|field| matches!(field.field(), DiffField::Sha256(_)))
+    {
+        generate_field(output, field.field(), options)?;
     }
     append(output, "\n", options)
+}
+
+fn generate_field(
+    output: &mut String,
+    field: &DiffField,
+    options: &DiffPatchGenerateOptions,
+) -> Result<(), DiffPatchGenerationError> {
+    append(output, " ", options)?;
+    append(output, field.name(), options)?;
+    append(output, ":", options)?;
+    append(output, &field.value(), options)
 }
 
 fn generate_edit(

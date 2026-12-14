@@ -97,7 +97,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
-| Differential-update metadata and patch inspection | `diff_updates` | Dependency-free `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/generation, and structural summaries implemented; digest verification, snapshot diffing, transport, and application are intentionally separate later boundaries |
+| Differential-update metadata, patches, and digests | `diff_updates` | Synchronous `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/generation, structural summaries, and pure-Rust exact-byte SHA-1/SHA-256 verification implemented; snapshot diffing, transport, and application are intentionally separate later boundaries |
 | AST traversal | `walker` | Read-only depth-first walk/find API implemented |
 | Public parser/generator facades | `parser`, `generator` | AGTree v5-style pipeline/generator types implemented |
 | Platform and capability definitions | `compatibility_tables` | Built-in/custom immutable registry and per-feature support implemented |

@@ -665,8 +665,8 @@ The admitted path contract permits ordinary ASCII directories, root-relative
 `/`, plus `./` and `../`, but rejects protocol-relative `//host` references,
 schemes, backslashes, percent encoding, queries, Unicode, whitespace/control
 bytes, and repeated fragments. Patch names use `[a-zA-Z0-9_.]{1,64}` and resource names
-use `[a-zA-Z0-9-_]{1,64}`. This layer performs no URL joining, download,
-digesting, or patch application.
+use `[a-zA-Z0-9-_]{1,64}`. The metadata path layer performs no URL joining,
+download, digesting, or patch application.
 
 RCS patch files can also be parsed and inspected without applying them:
 
@@ -694,11 +694,32 @@ mistaken for patch control syntax. Bare CR is not record framing.
 Strict mode rejects duplicate recognized `name`, `checksum`, `lines`, and
 `sha256` fields. Tolerant mode retains invalid blocks/records, reports
 diagnostics through an optional callback, and marks them inapplicable.
-`checksum` and `sha256` are parsed field values only at this layer: no hash is
-calculated or checked. `DiffPatchGenerator` serializes constructed or parsed
-AST values and can preserve complete retained raw text; it does not generate a
-patch from snapshots. No patch is applied, and no URL, process, filesystem, or
-network operation is performed.
+`checksum` is SHA-1 and `sha256` is SHA-256; typed expectations accept either
+hexadecimal casing, but the candidate bytes are never normalized:
+
+```rust
+use adblock_ast::diff_updates::{parse_diff_patch, verify_diff_digests};
+
+let directive = parse_diff_patch(
+    "diff checksum:a9993e364706816aba3e25717850c26c9cd0d89d lines:0 \
+sha256:BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD\n",
+)?;
+let verification = verify_diff_digests(
+    directive.blocks()[0].directive().unwrap(),
+    b"abc",
+)?;
+assert!(verification.is_match());
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Every advertised algorithm must match. A directive with no advertised digest
+produces no comparisons and is not a match; `has_expectations` distinguishes
+that representable state. `DiffDigest` also calculates individual exact-byte
+values, encodes lowercase/uppercase hex, and constructs verified `checksum` or
+`sha256` directive fields. `DiffPatchGenerator`
+serializes constructed or parsed AST values and can preserve complete retained
+raw text; it does not generate a patch from snapshots. No patch is applied,
+and no URL, process, filesystem, or network operation is performed.
 
 ## Network and hosts parsing and generation
 
