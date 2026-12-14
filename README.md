@@ -718,7 +718,46 @@ that representable state. `DiffDigest` also calculates individual exact-byte
 values, encodes lowercase/uppercase hex, and constructs verified `checksum` or
 `sha256` directive fields. `DiffPatchGenerator`
 serializes constructed or parsed AST values and can preserve complete retained
-raw text; it does not generate a patch from snapshots.
+raw text. `generate_bytes` is the exact-byte form for payloads that are not
+UTF-8; the string form reports a typed generation error rather than replacing
+bytes.
+
+An RCS patch can also be generated directly from exact snapshots without
+invoking a host command:
+
+```rust
+use adblock_ast::diff_updates::{
+    DiffPatchApplier, DiffPatchDigestConfig, DiffPatchGenerateOptions,
+    DiffPatchGenerator,
+};
+
+let options = DiffPatchGenerateOptions::default()
+    .with_digests(DiffPatchDigestConfig::Sha1AndSha256)
+    .with_max_internal_work(1_000_000);
+let patch = DiffPatchGenerator::between_with_options(
+    b"one\nold\n",
+    b"one\nnew",
+    None,
+    &options,
+)?;
+assert_eq!(DiffPatchApplier::apply(b"one\nold\n", &patch)?.bytes(), b"one\nnew");
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Snapshot generation uses a deterministic bounded line-oriented Hirschberg/LCS
+edit script in original RCS coordinates. LF, CRLF, bare CR, unterminated
+records, and non-UTF-8 bytes participate in exact equality. The generator
+combines contiguous edits, emits `dN C` then `aN C`, computes `lines` from
+actual body LF framing, and supports none, SHA-1, or dual SHA-1/SHA-256
+digests; a SHA-256-only configuration is not representable. Equal snapshots
+produce one controlled empty unsigned block by default, or an explicit
+zero-line directive under `DiffPatchEqualPolicy::Directive`.
+
+`DiffPatchGenerateOptions` bounds source/target bytes, logical lines, edit
+count, internal work, and serialized output. A returned AST has already been
+self-applied through PR 4's exact transactional applier, with advertised
+digests and exact target equality checked before public return. No shell,
+external `diff`, filesystem, or operating-system behavior is involved.
 
 Parsed RCS edits are applied transactionally to caller-owned bytes:
 

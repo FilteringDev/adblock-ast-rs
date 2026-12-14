@@ -3,24 +3,7 @@ use crate::errors::{DiffPatchGenerationError, DiffPatchGenerationErrorKind};
 use super::patch_model::{
     DiffBlock, DiffDirective, DiffField, DiffLineEnding, DiffPatch, RcsEdit, RcsEditKind,
 };
-
-/// Bounded differential-patch generation options.
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub struct DiffPatchGenerateOptions {
-    /// Reuse exact retained patch/record raw text where available.
-    pub preserve_raw: bool,
-    /// Maximum generated UTF-8 bytes.
-    pub max_output_bytes: usize,
-}
-
-impl Default for DiffPatchGenerateOptions {
-    fn default() -> Self {
-        Self {
-            preserve_raw: false,
-            max_output_bytes: 16 * 1024 * 1024,
-        }
-    }
-}
+use super::snapshot::DiffPatchGenerateOptions;
 
 /// Serializer for one sequence of RCS edit commands.
 #[derive(Copy, Clone, Debug, Default)]
@@ -38,6 +21,15 @@ impl RcsDiffGenerator {
         Self::generate_with_options(edits, &DiffPatchGenerateOptions::default())
     }
 
+    /// Generates an exact RCS byte body.
+    ///
+    /// # Errors
+    ///
+    /// See [`generate`](Self::generate).
+    pub fn generate_bytes(edits: &[RcsEdit]) -> Result<Vec<u8>, DiffPatchGenerationError> {
+        Self::generate_bytes_with_options(edits, &DiffPatchGenerateOptions::default())
+    }
+
     /// Generates an RCS body with an explicit output bound.
     ///
     /// # Errors
@@ -47,7 +39,19 @@ impl RcsDiffGenerator {
         edits: &[RcsEdit],
         options: &DiffPatchGenerateOptions,
     ) -> Result<String, DiffPatchGenerationError> {
-        let mut output = String::new();
+        bytes_to_string(Self::generate_bytes_with_options(edits, options)?)
+    }
+
+    /// Generates an exact RCS byte body with an explicit output bound.
+    ///
+    /// # Errors
+    ///
+    /// See [`generate`](Self::generate).
+    pub fn generate_bytes_with_options(
+        edits: &[RcsEdit],
+        options: &DiffPatchGenerateOptions,
+    ) -> Result<Vec<u8>, DiffPatchGenerationError> {
+        let mut output = Vec::new();
         for (index, edit) in edits.iter().enumerate() {
             generate_edit(&mut output, edit, index + 1 == edits.len(), options)?;
         }
@@ -81,7 +85,7 @@ impl DiffPatchGenerator {
             patch,
             &DiffPatchGenerateOptions {
                 preserve_raw: true,
-                max_output_bytes: DiffPatchGenerateOptions::default().max_output_bytes,
+                ..DiffPatchGenerateOptions::default()
             },
         )
     }
@@ -95,6 +99,27 @@ impl DiffPatchGenerator {
         patch: &DiffPatch,
         options: &DiffPatchGenerateOptions,
     ) -> Result<String, DiffPatchGenerationError> {
+        bytes_to_string(Self::generate_bytes_with_options(patch, options)?)
+    }
+
+    /// Generates a complete patch as exact bytes.
+    ///
+    /// # Errors
+    ///
+    /// See [`generate`](Self::generate).
+    pub fn generate_bytes(patch: &DiffPatch) -> Result<Vec<u8>, DiffPatchGenerationError> {
+        Self::generate_bytes_with_options(patch, &DiffPatchGenerateOptions::default())
+    }
+
+    /// Generates complete exact patch bytes with caller-selected bounds.
+    ///
+    /// # Errors
+    ///
+    /// See [`generate`](Self::generate).
+    pub fn generate_bytes_with_options(
+        patch: &DiffPatch,
+        options: &DiffPatchGenerateOptions,
+    ) -> Result<Vec<u8>, DiffPatchGenerationError> {
         if !patch.is_applicable() {
             return Err(error(
                 DiffPatchGenerationErrorKind::InvalidBlock,
@@ -105,9 +130,9 @@ impl DiffPatchGenerator {
             && let Some(raw) = &patch.source().raw
         {
             ensure_output_limit(raw.len(), options)?;
-            return Ok(raw.clone());
+            return Ok(raw.as_bytes().to_vec());
         }
-        let mut output = String::new();
+        let mut output = Vec::new();
         for block in patch.blocks() {
             if block.directive().is_none() && patch.blocks().len() != 1 {
                 return Err(error(
@@ -122,35 +147,30 @@ impl DiffPatchGenerator {
 }
 
 fn generate_block(
-    output: &mut String,
+    output: &mut Vec<u8>,
     block: &DiffBlock,
     options: &DiffPatchGenerateOptions,
 ) -> Result<(), DiffPatchGenerationError> {
     if block.directive().is_none() {
-        return RcsDiffGenerator::generate_with_options(block.edits(), options).map(|body| {
-            output.push_str(&body);
-            Ok(())
-        })?;
+        let body = RcsDiffGenerator::generate_bytes_with_options(block.edits(), options)?;
+        return append(output, &body, options);
     }
     let directive = block.directive().expect("checked directive presence");
-    let body = RcsDiffGenerator::generate_with_options(block.edits(), options)?;
+    let body = RcsDiffGenerator::generate_bytes_with_options(block.edits(), options)?;
     validate_directive(
         directive,
-        body.as_bytes()
-            .iter()
-            .filter(|byte| **byte == b'\n')
-            .count(),
+        body.iter().filter(|byte| **byte == b'\n').count(),
     )?;
     generate_directive(output, directive, options)?;
     append(output, &body, options)
 }
 
 fn generate_directive(
-    output: &mut String,
+    output: &mut Vec<u8>,
     directive: &DiffDirective,
     options: &DiffPatchGenerateOptions,
 ) -> Result<(), DiffPatchGenerationError> {
-    append(output, "diff", options)?;
+    append(output, b"diff", options)?;
     for field in directive
         .fields()
         .iter()
@@ -165,22 +185,22 @@ fn generate_directive(
     {
         generate_field(output, field.field(), options)?;
     }
-    append(output, "\n", options)
+    append(output, b"\n", options)
 }
 
 fn generate_field(
-    output: &mut String,
+    output: &mut Vec<u8>,
     field: &DiffField,
     options: &DiffPatchGenerateOptions,
 ) -> Result<(), DiffPatchGenerationError> {
-    append(output, " ", options)?;
-    append(output, field.name(), options)?;
-    append(output, ":", options)?;
-    append(output, &field.value(), options)
+    append(output, b" ", options)?;
+    append(output, field.name().as_bytes(), options)?;
+    append(output, b":", options)?;
+    append(output, field.value().as_bytes(), options)
 }
 
 fn generate_edit(
-    output: &mut String,
+    output: &mut Vec<u8>,
     edit: &RcsEdit,
     final_edit: bool,
     options: &DiffPatchGenerateOptions,
@@ -197,16 +217,17 @@ fn generate_edit(
     };
     append(
         output,
-        &format!(
+        format!(
             "{marker}{} {}{}",
             edit.position(),
             edit.count(),
             edit.line_ending().as_str()
-        ),
+        )
+        .as_bytes(),
         options,
     )?;
     for (index, payload) in edit.payload().iter().enumerate() {
-        if payload.text().contains('\n') {
+        if payload.bytes().contains(&b'\n') {
             return Err(error(
                 DiffPatchGenerationErrorKind::InvalidEdit,
                 "RCS payload records cannot contain embedded LF bytes",
@@ -220,8 +241,8 @@ fn generate_edit(
                 "unterminated add payload must be the final RCS payload record",
             ));
         }
-        append(output, payload.text(), options)?;
-        append(output, payload.line_ending().as_str(), options)?;
+        append(output, payload.bytes(), options)?;
+        append(output, payload.line_ending().as_str().as_bytes(), options)?;
     }
     Ok(())
 }
@@ -240,8 +261,8 @@ fn validate_directive(
 }
 
 fn append(
-    output: &mut String,
-    text: &str,
+    output: &mut Vec<u8>,
+    text: &[u8],
     options: &DiffPatchGenerateOptions,
 ) -> Result<(), DiffPatchGenerationError> {
     let requested = output.len().checked_add(text.len()).ok_or_else(|| {
@@ -251,8 +272,17 @@ fn append(
         )
     })?;
     ensure_output_limit(requested, options)?;
-    output.push_str(text);
+    output.extend_from_slice(text);
     Ok(())
+}
+
+fn bytes_to_string(bytes: Vec<u8>) -> Result<String, DiffPatchGenerationError> {
+    String::from_utf8(bytes).map_err(|_| {
+        error(
+            DiffPatchGenerationErrorKind::InvalidInput,
+            "generated patch contains non-UTF-8 payload bytes; use generate_bytes",
+        )
+    })
 }
 
 fn ensure_output_limit(

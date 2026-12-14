@@ -272,6 +272,7 @@ impl DiffDirective {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DiffPayloadLine {
     text: String,
+    exact_bytes: Vec<u8>,
     line_ending: DiffLineEnding,
     source: DiffPatchSource,
 }
@@ -280,8 +281,25 @@ impl DiffPayloadLine {
     /// Constructs a payload record with exact target line-ending semantics.
     #[must_use]
     pub fn new(text: impl Into<String>, line_ending: DiffLineEnding) -> Self {
+        let text = text.into();
         Self {
-            text: text.into(),
+            exact_bytes: text.as_bytes().to_vec(),
+            text,
+            line_ending,
+            source: DiffPatchSource::default(),
+        }
+    }
+
+    /// Constructs a payload record from exact bytes and patch framing.
+    ///
+    /// [`text`](Self::text) is lossy for non-UTF-8 input; application and
+    /// byte generation use [`bytes`](Self::bytes) instead.
+    #[must_use]
+    pub fn from_bytes(bytes: impl Into<Vec<u8>>, line_ending: DiffLineEnding) -> Self {
+        let bytes = bytes.into();
+        Self {
+            text: String::from_utf8_lossy(&bytes).into_owned(),
+            exact_bytes: bytes,
             line_ending,
             source: DiffPatchSource::default(),
         }
@@ -291,6 +309,12 @@ impl DiffPayloadLine {
     #[must_use]
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// Returns the exact payload bytes excluding the represented line ending.
+    #[must_use]
+    pub fn bytes(&self) -> &[u8] {
+        &self.exact_bytes
     }
 
     /// Returns the exact payload line ending.
@@ -311,6 +335,7 @@ impl DiffPayloadLine {
         source: DiffPatchSource,
     ) -> Self {
         Self {
+            exact_bytes: text.as_bytes().to_vec(),
             text,
             line_ending,
             source,
@@ -416,7 +441,7 @@ impl RcsEdit {
             return false;
         }
         self.payload.iter().enumerate().all(|(index, payload)| {
-            !payload.text().contains('\n')
+            !payload.bytes().contains(&b'\n')
                 && (payload.line_ending() != DiffLineEnding::Unterminated
                     || (final_edit && index + 1 == self.payload.len()))
         })
