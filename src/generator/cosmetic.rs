@@ -32,7 +32,7 @@ pub fn generate_cosmetic_rule(rule: &CosmeticRule) -> Result<String, GenerationE
     }
 }
 
-fn generate_element_rule(rule: &ElementHidingRule) -> Result<String, GenerationError> {
+pub(super) fn generate_element_rule(rule: &ElementHidingRule) -> Result<String, GenerationError> {
     ensure_pattern_syntax(
         rule.metadata.syntax,
         rule.modifiers.as_ref(),
@@ -62,7 +62,7 @@ fn generate_element_rule(rule: &ElementHidingRule) -> Result<String, GenerationE
     Ok(output)
 }
 
-fn generate_css_rule(rule: &CssInjectionRule) -> Result<String, GenerationError> {
+pub(super) fn generate_css_rule(rule: &CssInjectionRule) -> Result<String, GenerationError> {
     ensure_pattern_syntax(
         rule.metadata.syntax,
         rule.modifiers.as_ref(),

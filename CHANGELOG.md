@@ -15,6 +15,9 @@ protected tag is pushed.
   native/procedural selector chains, aliases, typed argument shapes, nested
   selectors, source spans, raw retention, and independent depth/node/branch
   capacities.
+- Add `ExtendedCssGenerator` and complete-rule generation from structured
+  selectors, operators, typed arguments, actions, media, and declarations,
+  including invalid-model diagnostics and parse/generate fidelity tests.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.
