@@ -42,8 +42,8 @@ pub use compatibility_tables::{
     SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
 };
 pub use converter::{
-    ConversionOptions, ConversionResult, FilterListConverter, RawFilterListConverter,
-    RawRuleConverter, RuleConverter,
+    ConversionOptions, ConversionResult, ExtendedCssConversionResult, ExtendedCssConverter,
+    FilterListConverter, RawFilterListConverter, RawRuleConverter, RuleConverter,
 };
 pub use errors::{
     CapacityOverflowError, CapacityRegion, ConversionError, ConversionErrorKind, GenerationError,

@@ -24,6 +24,10 @@ protected tag is pushed.
 - Add `ExtendedCssValidator` for typed operator/action shape, arity, nesting,
   placement, dialect/platform support, numeric range, body consistency, and
   typed procedural-regex validation without reparsing source text.
+- Add `ExtendedCssConverter` for explicit alias/body/action conversion between
+  AdGuard, uBO/uBOL, ABP, wBlock, and Safari-limited targets, with exact
+  feature-query checks, custom overrides, target validation, and fail-closed
+  lossy-operator diagnostics.
 - Initialize the Rust library scaffold for a future AGTree implementation.
 - Pin Rust 1.100.1 and add Linux x86_64/AArch64 repository and toolchain CI.
 - Add contributor, agent, architecture, and security documentation.

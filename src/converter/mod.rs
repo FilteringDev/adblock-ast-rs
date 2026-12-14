@@ -30,6 +30,7 @@
 //! access, or parser round trip is performed.
 
 mod cosmetic;
+mod extended_css;
 mod network;
 mod orchestration;
 mod pipeline;
@@ -37,6 +38,9 @@ mod raw;
 mod scriptlet;
 mod shared;
 
+pub use extended_css::{
+    ExtendedCssConversionResult, ExtendedCssConverter, convert_extended_css_rule,
+};
 pub use orchestration::{
     ConversionOptions, FilterListConversionResult, RuleConversionResult, convert_filter_list,
     convert_rule,

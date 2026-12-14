@@ -283,14 +283,16 @@ fn validate_operator(
         );
         return;
     };
-    validate_source_dialect(
-        capability,
-        dialect,
-        "operator",
-        &operator.name.value,
-        operator.span,
-        result,
-    );
+    if options.target.is_built_in() {
+        validate_source_dialect(
+            capability,
+            dialect,
+            "operator",
+            &operator.name.value,
+            operator.span,
+            result,
+        );
+    }
     validate_registry_feature(
         options,
         SyntaxFeature::extended_css_operator(operator.name.value.as_str()),
@@ -354,14 +356,16 @@ fn validate_action(
         );
         return;
     };
-    validate_source_dialect(
-        capability,
-        dialect,
-        "action",
-        &action.name.value,
-        action.span,
-        result,
-    );
+    if options.target.is_built_in() {
+        validate_source_dialect(
+            capability,
+            dialect,
+            "action",
+            &action.name.value,
+            action.span,
+            result,
+        );
+    }
     validate_registry_feature(
         options,
         SyntaxFeature::extended_css_action(action.name.value.as_str()),

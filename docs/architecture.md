@@ -122,6 +122,15 @@ catalog. Typed regex arguments are analyzed with the selected procedural
 profile from a slash literal assembled from the semantic pattern, avoiding
 the old hard-coded full-selector scan as the authority.
 
+`ExtendedCssConverter` is intentionally additive to the existing `Rule`
+converter because the standalone extended model does not change existing
+`CosmeticRule` layouts. It converts nested operator arguments recursively,
+queries exact target feature tags, normalizes only catalogued spellings, and
+bridges uBO actions to/from braced AdGuard/ABP declaration bodies only when
+every selector branch carries the same action. The converted value is
+validated and generated before return; unavailable, unknown, or lossy target
+facts fail closed.
+
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
 platform inherits one registered base and can override independently tagged

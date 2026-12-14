@@ -412,6 +412,15 @@ fn ensure_element_separator(rule: &ElementHidingRule) -> Result<(), GenerationEr
             true,
             CosmeticRuleSeparator::ElementHidingException
                 | CosmeticRuleSeparator::ExtendedCssElementHidingException,
+        ) | (
+            AdblockSyntax::AdblockPlus,
+            false,
+            CosmeticRuleSeparator::ElementHiding | CosmeticRuleSeparator::ExtendedCssElementHiding
+        ) | (
+            AdblockSyntax::AdblockPlus,
+            true,
+            CosmeticRuleSeparator::ElementHidingException
+                | CosmeticRuleSeparator::ExtendedCssElementHidingException
         )
     );
     if separator_matches {
