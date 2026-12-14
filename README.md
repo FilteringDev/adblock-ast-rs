@@ -312,6 +312,13 @@ recognition, AST operator/action extraction, canonicalization, and invalid
 action/style analysis without applying selectors to a page or invoking
 scriptlets.
 
+The uBO layer observes the pinned MV2 `AstFilterParser` and the uBOL parser
+with `nativeCssHas: true`. Its analysis stage separately inspects the exact
+runtime operator maps: uBO exposes `content()`, while uBOL records that
+operator as runtime-unavailable even though both compilers can produce a
+procedural model. The uBOL Gitlink is verified at the exact child commit before
+its adapter runs.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:
