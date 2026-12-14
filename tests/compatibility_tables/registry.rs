@@ -354,6 +354,38 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
             Err(PlatformQueryError::UndefinedSupport { .. })
         ));
     }
+
+    for platform in [
+        S::FirefoxOsLinux,
+        S::FirefoxOsWindows,
+        S::FirefoxOsMacos,
+        S::FirefoxOsAndroid,
+    ] {
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::rule_family(RuleFamily::Network),)
+                .expect("Firefox ETP network support"),
+            FeatureSupport::Supported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::rule_family(RuleFamily::Cosmetic),)
+                .expect("Firefox ETP cosmetic boundary"),
+            FeatureSupport::Unsupported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::redirect("noop.js"))
+                .expect("Firefox no-resource redirect boundary"),
+            FeatureSupport::Unsupported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::scriptlet_injection("set-constant"),)
+                .expect("Firefox no-resource scriptlet boundary"),
+            FeatureSupport::Unsupported
+        );
+    }
 }
 
 #[test]
@@ -566,6 +598,10 @@ fn runtime_catalog_names_cannot_be_registered_as_custom_names() {
         "brave_os_macos",
         "brave_os_android",
         "brave_os_ios",
+        "firefox_os_linux",
+        "firefox_os_windows",
+        "firefox_os_macos",
+        "firefox_os_android",
         "adg_ext_chromium_mv3",
         "adg_ext_mv3",
         "ubo_ext_chromium_mv3",
@@ -579,6 +615,8 @@ fn runtime_catalog_names_cannot_be_registered_as_custom_names() {
         "brave_desktop_any",
         "brave_mobile_any",
         "brave_any",
+        "firefox_desktop_any",
+        "firefox_any",
         "mv3_any",
         "all_available_builtins",
         "all_known_builtins",

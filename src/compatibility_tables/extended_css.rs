@@ -1,4 +1,6 @@
-use crate::nodes::{ExtendedCssActionKind, ExtendedCssDialect, ExtendedCssOperatorKind};
+use crate::nodes::{
+    AdblockProduct, ExtendedCssActionKind, ExtendedCssDialect, ExtendedCssOperatorKind,
+};
 
 use super::{FeatureSupport, SpecificPlatform};
 
@@ -590,6 +592,10 @@ pub const fn extended_css_platform_dialect(platform: SpecificPlatform) -> Extend
         | SpecificPlatform::BraveOsMacos
         | SpecificPlatform::BraveOsAndroid
         | SpecificPlatform::BraveOsIos => ExtendedCssDialect::Brave,
+        SpecificPlatform::FirefoxOsLinux
+        | SpecificPlatform::FirefoxOsWindows
+        | SpecificPlatform::FirefoxOsMacos
+        | SpecificPlatform::FirefoxOsAndroid => ExtendedCssDialect::UBlockOrigin,
         SpecificPlatform::WblockCbMacos
         | SpecificPlatform::WblockCbIos
         | SpecificPlatform::WblockCbIpados
@@ -605,6 +611,9 @@ fn extended_css_support(
     platform: SpecificPlatform,
     capability: Option<&ExtendedCssCapability>,
 ) -> FeatureSupport {
+    if platform.product() == AdblockProduct::Firefox {
+        return FeatureSupport::Unsupported;
+    }
     let Some(capability) = capability else {
         return FeatureSupport::Unknown;
     };

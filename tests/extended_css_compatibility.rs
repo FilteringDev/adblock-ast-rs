@@ -171,11 +171,38 @@ fn built_in_platform_support_handles_runtime_content_blocker_and_unavailable_tar
             FeatureSupport::Unsupported
         );
     }
+    for platform in [
+        SpecificPlatform::FirefoxOsLinux,
+        SpecificPlatform::FirefoxOsWindows,
+        SpecificPlatform::FirefoxOsMacos,
+        SpecificPlatform::FirefoxOsAndroid,
+    ] {
+        assert_eq!(
+            extended_css_platform_dialect(platform),
+            ExtendedCssDialect::UBlockOrigin
+        );
+        assert_eq!(
+            extended_css_operator_support(platform, "has-text"),
+            FeatureSupport::Unsupported
+        );
+    }
 }
 
 #[test]
 fn registry_support_and_custom_overrides_use_extended_css_feature_tags() {
     let base = PlatformRegistry::builder().build().unwrap();
+    for platform in [
+        Platform::FirefoxOsLinux,
+        Platform::FirefoxOsWindows,
+        Platform::FirefoxOsMacos,
+        Platform::FirefoxOsAndroid,
+    ] {
+        assert_eq!(
+            base.concrete_support(platform, SyntaxFeature::extended_css_operator("has-text"),)
+                .unwrap(),
+            FeatureSupport::Unsupported
+        );
+    }
     assert_eq!(
         base.concrete_support(
             Platform::UboExtChrome,

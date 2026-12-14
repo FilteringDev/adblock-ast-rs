@@ -17,6 +17,8 @@ use adblock_ast::compatibility_tables::{
 };
 use adblock_ast::nodes::{AdblockProduct, AdblockSyntax};
 use adblock_ast::regex::{RegexContext, RegexProfile};
+#[path = "compatibility_tables/consumer_catalog.rs"]
+mod consumer_catalog;
 #[path = "compatibility_tables/generated_catalog.rs"]
 mod generated_catalog;
 #[path = "compatibility_tables/generated_tables.rs"]
