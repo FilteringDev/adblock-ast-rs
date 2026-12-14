@@ -5,6 +5,7 @@
 
 mod comments;
 mod cosmetic;
+mod extended_css;
 mod network;
 mod primitives;
 mod rules;
@@ -19,6 +20,12 @@ pub use cosmetic::{
     CosmeticRule, CosmeticRuleSeparator, CssInjectionRule, CssInjectionRuleBody, ElementHidingRule,
     ElementHidingRuleBody, HtmlFilteringRule, HtmlFilteringRuleBody, JsInjectionRule,
     ScriptletInjectionRule, ScriptletInjectionRuleBody,
+};
+pub use extended_css::{
+    ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument, ExtendedCssArgumentValue,
+    ExtendedCssDialect, ExtendedCssOperator, ExtendedCssOperatorKind, ExtendedCssPattern,
+    ExtendedCssPatternKind, ExtendedCssRule, ExtendedCssRuleBody, ExtendedCssSelector,
+    ExtendedCssSelectorComponent, ExtendedCssSelectorList,
 };
 pub use network::{
     App, AppList, BasicNetworkRule, Domain, DomainList, DomainListSeparator, HostRule,

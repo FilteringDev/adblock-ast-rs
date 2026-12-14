@@ -45,7 +45,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 
 | AGTree responsibility | Rust ownership | Initial scope |
 | --- | --- | --- |
-| AST node definitions | `nodes` | Owned rule/comment/cosmetic/scriptlet/network/host contracts implemented |
+| AST node definitions | `nodes` | Owned rule/comment/cosmetic/scriptlet/network/host contracts implemented; source-aware extended-CSS rule/operator/action/argument model added independently of existing raw cosmetic bodies |
 | AST mutation and helpers | internal `ast_utils` | Shared converted-rule source clearing implemented |
 | Rules, comments, cosmetic rules, network rules, and filter-list parsing | `parser` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
 | Rule and filter-list generation | `generator` | Comment/raw cosmetic/scriptlet/network/host/empty/invalid slice implemented |
@@ -83,6 +83,13 @@ tokenizer -> parser -> nodes
 Converters should transform AST values instead of embedding another parser.
 Validators consume AST values plus compatibility data. Lower-level utility
 modules must not depend on a higher-level parser or converter.
+
+The additive `ExtendedCssRule` wrapper keeps existing public cosmetic struct
+layouts unchanged. Its ordered selector components alternate existing native
+selector ASTs with typed procedural operators and final actions. Unknown
+spellings remain owned source values until a parser or compatibility layer
+admits their semantic meaning, and nested arguments remain visible to the
+walker through `ExtendedCssArgument`.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
