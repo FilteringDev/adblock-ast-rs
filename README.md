@@ -453,6 +453,30 @@ of existing cosmetic struct layouts, so existing raw element/CSS rule behavior
 remains source-compatible while parser and analyzer integrations are added in
 separate APIs.
 
+The structured values can be parsed through a separate additive entry point:
+
+```rust
+use adblock_ast::{
+    ExtendedCssOperatorKind, ExtendedCssParser, ExtendedCssSelectorComponent,
+};
+
+let rule = ExtendedCssParser.parse(
+    "example.org#?#.ad:has-text(/Sponsored/i):upward(2)",
+)?;
+let operator = match &rule.body.selector.children[0].components[1] {
+    ExtendedCssSelectorComponent::Operator(operator) => operator,
+    _ => unreachable!(),
+};
+assert_eq!(operator.kind, Some(ExtendedCssOperatorKind::Contains));
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`ExtendedCssParser` first recognizes the cosmetic envelope and then parses its
+selector into native CSS segments and ordered procedural components. It keeps
+unknown functional pseudos, regex/literal patterns, nested selectors, argument
+spans, and exact spelling. Direct parsing is strict; independent capacity
+limits bound source bytes, selector branches, semantic nodes, and nesting.
+
 ## Comment parsing and generation
 
 ```rust

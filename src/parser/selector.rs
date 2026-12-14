@@ -18,6 +18,16 @@ pub(super) fn parse_selector_list(
     parse_selector_list_with_context(input, start, end, options, offsetter, false)
 }
 
+pub(super) fn parse_relative_selector_list(
+    input: &str,
+    start: usize,
+    end: usize,
+    options: &ParserOptions,
+    offsetter: Offsetter,
+) -> Result<SelectorList, ParseError> {
+    parse_selector_list_with_context(input, start, end, options, offsetter, true)
+}
+
 fn parse_selector_list_with_context(
     input: &str,
     start: usize,

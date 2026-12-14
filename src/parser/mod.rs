@@ -8,6 +8,7 @@
 
 mod comment;
 mod cosmetic;
+mod extended_css;
 mod filter_list;
 mod network;
 mod options;
@@ -19,6 +20,11 @@ mod selector;
 
 pub use comment::parse_comment_rule;
 pub use cosmetic::{parse_cosmetic_rule, parse_cosmetic_rule_at};
+pub use extended_css::{
+    ExtendedCssParseOptions, ExtendedCssParser, ExtendedCssParserCapacity,
+    MAX_EXTENDED_CSS_BRANCH_CAPACITY, MAX_EXTENDED_CSS_DEPTH_CAPACITY,
+    MAX_EXTENDED_CSS_NODE_CAPACITY, MAX_EXTENDED_CSS_SOURCE_CAPACITY,
+};
 pub use filter_list::{parse_filter_list, parse_filter_list_at};
 pub use network::{parse_host_rule, parse_network_rule};
 pub use options::ParserOptions as ParseOptions;

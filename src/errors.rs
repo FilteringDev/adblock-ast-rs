@@ -76,6 +76,14 @@ pub enum CapacityRegion {
     Domains,
     /// Scriptlet body values.
     ScriptletBody,
+    /// Extended-CSS source bytes.
+    ExtendedCssSource,
+    /// Extended-CSS semantic nodes.
+    ExtendedCssNodes,
+    /// Extended-CSS selector-list branches.
+    ExtendedCssBranches,
+    /// Extended-CSS nested selector depth.
+    ExtendedCssDepth,
 }
 
 /// A parser capacity request that cannot be satisfied.
