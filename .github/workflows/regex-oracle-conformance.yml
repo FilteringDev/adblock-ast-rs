@@ -150,6 +150,15 @@ jobs:
           persist-credentials: false
           submodules: false
 
+      - name: Check out Firefox oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mozilla-firefox/firefox
+          ref: bf2ea7000c1c2e28e75b0c9935a78f24705d3150
+          path: reference-stage/firefox
+          persist-credentials: false
+          submodules: false
+
       - name: Materialize GitLab oracles
         shell: bash
         run: |
@@ -163,7 +172,7 @@ jobs:
         run: |
           destination="$RUNNER_TEMP/adblock-ast-regex-oracles"
           mkdir -p "$destination"
-          for source in ubo ubol tsurlfilter urlfilter safari-converter abp-extensions abp2dnr wblock brave-core adblock-rust adblock-resources; do
+          for source in ubo ubol tsurlfilter urlfilter safari-converter abp-extensions abp2dnr wblock brave-core adblock-rust adblock-resources firefox; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
@@ -179,6 +188,7 @@ jobs:
             echo "ADBLOCK_AST_BRAVE_CORE_ROOT=$destination/brave-core"
             echo "ADBLOCK_AST_ADBLOCK_RUST_ROOT=$destination/adblock-rust"
             echo "ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT=$destination/adblock-resources"
+            echo "ADBLOCK_AST_FIREFOX_ROOT=$destination/firefox"
           } >> "$GITHUB_ENV"
 
       - name: Materialize exact submodules
@@ -232,9 +242,17 @@ jobs:
         shell: bash
         run: rustup toolchain install 1.100.1 --profile minimal --no-self-update
 
+      - name: Install pinned Firefox Rust runtime
+        shell: bash
+        run: rustup toolchain install 1.95.0 --profile minimal --no-self-update
+
       - name: Run pinned Brave engine, resource, and iOS conversion observations
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-brave.jsonl --startup-timeout 300 --case-timeout 20 --adapter brave=tools/regex-oracle-adapters/brave.py --report "$RUNNER_TEMP/regex-oracle-brave.jsonl"
+
+      - name: Run pinned Firefox ETP observations
+        working-directory: project
+        run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-firefox.jsonl --startup-timeout 300 --case-timeout 20 --adapter firefox=tools/regex-oracle-adapters/firefox.py --report "$RUNNER_TEMP/regex-oracle-firefox.jsonl"
 
       - name: Switch to pinned ABP Node.js runtime
         uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
