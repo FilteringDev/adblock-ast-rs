@@ -19,6 +19,7 @@
 mod ast_utils;
 pub mod compatibility_tables;
 pub mod converter;
+pub mod diff_updates;
 pub mod errors;
 pub mod extended_css_runtime;
 pub mod generator;

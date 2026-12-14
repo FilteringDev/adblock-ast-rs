@@ -1,0 +1,55 @@
+//! Dependency-free parsing and analysis of filter-list differential metadata.
+//!
+//! [`DiffPath`] models the `Diff-Path` filename contract and retains optional
+//! source facts. [`analyze_filter_list`] selects exactly zero or one metadata
+//! comment from the shared AST; malformed selected values and duplicate
+//! headers are typed failures.
+//!
+//! The admitted relative-reference policy is deliberately narrower than a
+//! general URI parser:
+//!
+//! | Input class | Policy |
+//! | --- | --- |
+//! | ordinary ASCII path segments | allowed with letters, digits, `.`, `_`, `-`, and `~` |
+//! | `./` and `../` segments | allowed |
+//! | leading `/` root-relative path | allowed |
+//! | protocol-relative `//host` | rejected |
+//! | URI scheme or other `:` | rejected |
+//! | backslash, percent escape, or query | rejected |
+//! | Unicode, spaces, and control bytes | rejected |
+//! | more than one `#` | rejected |
+//!
+//! Transport, URL joining, downloads, patch parsing, and application are
+//! outside this responsibility.
+
+mod analysis;
+mod model;
+mod path;
+
+pub use crate::errors::{
+    DiffPathAnalysisError, DiffPathAnalysisErrorKind, DiffPathError, DiffPathErrorKind,
+};
+pub use analysis::{analyze_filter_list, analyze_filter_list_at};
+pub use model::{DiffPath, DiffPathAnalysis, DiffPathSource, DiffPathState, DiffResolution};
+pub use path::DiffPathParser;
+
+/// Strictly parses a standalone `Diff-Path` metadata value.
+///
+/// # Errors
+///
+/// Returns [`DiffPathError`] when the value violates the documented contract.
+pub fn parse_diff_path(value: impl AsRef<str>) -> Result<DiffPath, DiffPathError> {
+    DiffPathParser::parse(value)
+}
+
+/// Strictly parses a standalone value with absolute source offsets.
+///
+/// # Errors
+///
+/// Returns [`DiffPathError`] when syntax or the source offset is invalid.
+pub fn parse_diff_path_at(
+    value: impl AsRef<str>,
+    base_offset: usize,
+) -> Result<DiffPath, DiffPathError> {
+    DiffPathParser::parse_at(value, base_offset)
+}

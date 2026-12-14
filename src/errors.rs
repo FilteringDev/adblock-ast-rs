@@ -230,6 +230,166 @@ impl Error for ParseError {
     }
 }
 
+/// A machine-readable classification of a `Diff-Path` failure.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DiffPathErrorKind {
+    /// The metadata header is not `Diff-Path`.
+    InvalidHeader,
+    /// The relative reference violates the admitted path policy.
+    InvalidReference,
+    /// The patch filename does not follow the required filename grammar.
+    InvalidFilename,
+    /// The patch name is empty or contains a byte outside its allow-list.
+    InvalidPatchName,
+    /// The timestamp is not an unsigned decimal integer.
+    InvalidTimestamp,
+    /// Converting the timestamp to seconds overflowed.
+    TimestampOverflow,
+    /// The expiration is not a positive unsigned decimal integer.
+    InvalidExpiration,
+    /// Converting the expiration to seconds or computing expiry overflowed.
+    ExpirationOverflow,
+    /// The optional fragment resource name violates its allow-list.
+    InvalidResourceName,
+}
+
+/// A strict `Diff-Path` validation failure with optional source context.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffPathError {
+    kind: DiffPathErrorKind,
+    message: String,
+    span: Option<SourceSpan>,
+}
+
+impl DiffPathError {
+    /// Creates a `Diff-Path` error without a source range.
+    #[must_use]
+    pub fn new(kind: DiffPathErrorKind, message: impl Into<String>) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            span: None,
+        }
+    }
+
+    /// Creates a `Diff-Path` error associated with a source range.
+    #[must_use]
+    pub fn at(kind: DiffPathErrorKind, message: impl Into<String>, span: SourceSpan) -> Self {
+        Self::new(kind, message).with_span(span)
+    }
+
+    /// Associates this error with a source range.
+    #[must_use]
+    pub const fn with_span(mut self, span: SourceSpan) -> Self {
+        self.span = Some(span);
+        self
+    }
+
+    /// Returns the machine-readable failure classification.
+    #[must_use]
+    pub const fn kind(&self) -> DiffPathErrorKind {
+        self.kind
+    }
+
+    /// Returns the human-readable diagnostic.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Returns the associated source range, when available.
+    #[must_use]
+    pub const fn span(&self) -> Option<SourceSpan> {
+        self.span
+    }
+}
+
+impl fmt::Display for DiffPathError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        display_diagnostic(formatter, &self.message, self.span)
+    }
+}
+
+impl Error for DiffPathError {}
+
+/// A machine-readable classification of filter-list `Diff-Path` analysis failure.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum DiffPathAnalysisErrorKind {
+    /// The selected metadata value is not a valid `Diff-Path`.
+    InvalidPath,
+    /// More than one `Diff-Path` metadata comment is present.
+    DuplicateMetadata,
+}
+
+/// A failure to select or validate `Diff-Path` metadata in a filter list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DiffPathAnalysisError {
+    kind: DiffPathAnalysisErrorKind,
+    message: String,
+    spans: Vec<Option<SourceSpan>>,
+    path: Option<DiffPathError>,
+}
+
+impl DiffPathAnalysisError {
+    /// Returns the machine-readable failure classification.
+    #[must_use]
+    pub const fn kind(&self) -> DiffPathAnalysisErrorKind {
+        self.kind
+    }
+
+    /// Returns the human-readable diagnostic.
+    #[must_use]
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// Returns each offending metadata rule's retained source range.
+    #[must_use]
+    pub fn spans(&self) -> &[Option<SourceSpan>] {
+        &self.spans
+    }
+
+    /// Returns the underlying strict path failure, when applicable.
+    #[must_use]
+    pub const fn path_error(&self) -> Option<&DiffPathError> {
+        self.path.as_ref()
+    }
+
+    pub(crate) fn invalid_path(path: DiffPathError) -> Self {
+        Self {
+            kind: DiffPathAnalysisErrorKind::InvalidPath,
+            message: path.to_string(),
+            spans: path.span().into_iter().map(Some).collect(),
+            path: Some(path),
+        }
+    }
+
+    pub(crate) fn duplicate_metadata(spans: Vec<Option<SourceSpan>>) -> Self {
+        Self {
+            kind: DiffPathAnalysisErrorKind::DuplicateMetadata,
+            message: format!("filter list contains {} Diff-Path headers", spans.len()),
+            spans,
+            path: None,
+        }
+    }
+}
+
+impl fmt::Display for DiffPathAnalysisError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+
+impl Error for DiffPathAnalysisError {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        self.path
+            .as_ref()
+            .map(|error| error as &(dyn Error + 'static))
+    }
+}
+
 /// A machine-readable classification of a conversion failure.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]

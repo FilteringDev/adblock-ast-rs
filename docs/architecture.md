@@ -60,6 +60,7 @@ crate root
   ├── RuleGenerator / FilterListGenerator
   ├── RuleConverter / RawRuleConverter / FilterListConverter
   ├── RuleValidator / ModifierValidator
+  ├── diff_updates (`Diff-Path` metadata analysis)
   ├── Platform / PlatformGroup / PlatformRegistry
   ├── owned AST vocabulary
   └── walker
@@ -96,6 +97,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
+| Differential-update metadata | `diff_updates` | Dependency-free `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, and expiry analysis implemented; transport and patch operations are intentionally separate |
 | AST traversal | `walker` | Read-only depth-first walk/find API implemented |
 | Public parser/generator facades | `parser`, `generator` | AGTree v5-style pipeline/generator types implemented |
 | Platform and capability definitions | `compatibility_tables` | Built-in/custom immutable registry and per-feature support implemented |
@@ -185,6 +187,15 @@ parser dialect. `watch-attr` produces an `ExtendedCssObservationPlan`, and
 `ExtendedCssActionAdapter` performs any explicit mutation after planning.
 Application is deliberately host-owned and records only bounded before/after
 attempts; the evaluator supplies no hidden DOM observer or rollback claim.
+
+`diff_updates` is an additive consumer of stable `FilterList` metadata rather
+than a new rule family or asynchronous pipeline stage. Its parser validates
+only the admitted relative-reference and patch-filename grammar, while its
+analysis selects zero or one `Diff-Path` header and computes checked expiry
+facts when a caller supplies time. Exact header, rule, value, component spans,
+and raw metadata remain available independently of generation. URL joining,
+I/O, patch framing, digesting, application, and scheduling remain outside this
+module so it has no feature or dependency boundary.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
