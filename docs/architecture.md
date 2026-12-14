@@ -60,7 +60,7 @@ crate root
   ├── RuleGenerator / FilterListGenerator
   ├── RuleConverter / RawRuleConverter / FilterListConverter
   ├── RuleValidator / ModifierValidator
-  ├── diff_updates (`Diff-Path` metadata analysis)
+  ├── diff_updates (`Diff-Path` metadata and RCS patch inspection)
   ├── Platform / PlatformGroup / PlatformRegistry
   ├── owned AST vocabulary
   └── walker
@@ -97,7 +97,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
-| Differential-update metadata | `diff_updates` | Dependency-free `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, and expiry analysis implemented; transport and patch operations are intentionally separate |
+| Differential-update metadata and patch inspection | `diff_updates` | Dependency-free `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/generation, and structural summaries implemented; digest verification, snapshot diffing, transport, and application are intentionally separate later boundaries |
 | AST traversal | `walker` | Read-only depth-first walk/find API implemented |
 | Public parser/generator facades | `parser`, `generator` | AGTree v5-style pipeline/generator types implemented |
 | Platform and capability definitions | `compatibility_tables` | Built-in/custom immutable registry and per-feature support implemented |
@@ -193,9 +193,23 @@ than a new rule family or asynchronous pipeline stage. Its parser validates
 only the admitted relative-reference and patch-filename grammar, while its
 analysis selects zero or one `Diff-Path` header and computes checked expiry
 facts when a caller supplies time. Exact header, rule, value, component spans,
-and raw metadata remain available independently of generation. URL joining,
-I/O, patch framing, digesting, application, and scheduling remain outside this
-module so it has no feature or dependency boundary.
+and raw metadata remain available independently of generation.
+
+The same responsibility separately owns RCS wire inspection. Bare patches
+have one unsigned block; directive-framed blocks retain the ordered known and
+unknown fields needed for forward-compatible generation. A directive's
+`lines` field is an LF-byte count and is the only batch-boundary authority.
+Add commands consume exactly their declared payload count, including records
+that resemble `a`, `d`, or `diff`, and a required final unterminated payload is
+retained explicitly. Strict parsing fails on framing, operation, or duplicate
+recognized-field errors; tolerant parsing retains block/record diagnostics and
+marks affected blocks inapplicable. Patch generation serializes this owned AST
+and optionally reuses exact raw input, but it is not snapshot diffing.
+
+Digest values are retained syntax only. This layer does not calculate or
+verify `checksum`/`sha256`, apply edits, resolve/join URLs, perform I/O, invoke
+processes, or schedule updates. Those concerns remain separate responsibilities
+with no implicit feature or dependency boundary.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete

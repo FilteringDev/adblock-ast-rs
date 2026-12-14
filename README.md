@@ -666,7 +666,39 @@ The admitted path contract permits ordinary ASCII directories, root-relative
 schemes, backslashes, percent encoding, queries, Unicode, whitespace/control
 bytes, and repeated fragments. Patch names use `[a-zA-Z0-9_.]{1,64}` and resource names
 use `[a-zA-Z0-9-_]{1,64}`. This layer performs no URL joining, download,
-patch parsing, digesting, or patch application.
+digesting, or patch application.
+
+RCS patch files can also be parsed and inspected without applying them:
+
+```rust
+use adblock_ast::diff_updates::parse_diff_patch;
+
+let patch = parse_diff_patch(
+    "diff checksum:0123456789012345678901234567890123456789 lines:2\n\
+     a0 1\n||example.org^\n",
+)?;
+let analysis = patch.analysis();
+assert_eq!(analysis.added_line_count(), 1);
+assert!(analysis.is_validation_ready());
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+`DiffPatchParser` supports bare unsigned RCS patches, optional `diff` fields,
+and named batch blocks. It retains directive fields in wire order (including
+unknown extension fields), exact payload line endings, final unterminated
+payloads, byte spans, and optional raw records. A directive's `lines` value is
+the LF count framing its body; add payload is consumed by the declared
+operation count, so payload that starts with `a`, `d`, or `diff` is never
+mistaken for patch control syntax. Bare CR is not record framing.
+
+Strict mode rejects duplicate recognized `name`, `checksum`, `lines`, and
+`sha256` fields. Tolerant mode retains invalid blocks/records, reports
+diagnostics through an optional callback, and marks them inapplicable.
+`checksum` and `sha256` are parsed field values only at this layer: no hash is
+calculated or checked. `DiffPatchGenerator` serializes constructed or parsed
+AST values and can preserve complete retained raw text; it does not generate a
+patch from snapshots. No patch is applied, and no URL, process, filesystem, or
+network operation is performed.
 
 ## Network and hosts parsing and generation
 

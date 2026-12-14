@@ -1,4 +1,5 @@
-//! Dependency-free parsing and analysis of filter-list differential metadata.
+//! Dependency-free parsing, generation, and analysis of filter-list
+//! differential updates.
 //!
 //! [`DiffPath`] models the `Diff-Path` filename contract and retains optional
 //! source facts. [`analyze_filter_list`] selects exactly zero or one metadata
@@ -19,18 +20,35 @@
 //! | Unicode, spaces, and control bytes | rejected |
 //! | more than one `#` | rejected |
 //!
-//! Transport, URL joining, downloads, patch parsing, and application are
-//! outside this responsibility.
+//! Patch parsing is inspection-only: it preserves RCS operations, exact
+//! payload line framing, ordered directive fields, and source facts without
+//! applying edits or calculating digest values. Transport, URL joining,
+//! downloads, digest calculation, patch generation from snapshots, and
+//! application are intentionally outside this responsibility.
 
 mod analysis;
 mod model;
+mod patch_generator;
+mod patch_model;
+mod patch_parser;
 mod path;
 
 pub use crate::errors::{
-    DiffPathAnalysisError, DiffPathAnalysisErrorKind, DiffPathError, DiffPathErrorKind,
+    DiffPatchGenerationError, DiffPatchGenerationErrorKind, DiffPatchParseError,
+    DiffPatchParseErrorKind, DiffPathAnalysisError, DiffPathAnalysisErrorKind, DiffPathError,
+    DiffPathErrorKind,
 };
 pub use analysis::{analyze_filter_list, analyze_filter_list_at};
 pub use model::{DiffPath, DiffPathAnalysis, DiffPathSource, DiffPathState, DiffResolution};
+pub use patch_generator::{DiffPatchGenerateOptions, DiffPatchGenerator, RcsDiffGenerator};
+pub use patch_model::{
+    DiffBlock, DiffDigestAlgorithm, DiffDirective, DiffField, DiffFieldRecord, DiffInvalidRecord,
+    DiffLineEnding, DiffPatch, DiffPatchAnalysis, DiffPatchSource, DiffPayloadLine, RcsEdit,
+    RcsEditKind,
+};
+pub use patch_parser::{
+    DiffPatchParseErrorHandler, DiffPatchParseMode, DiffPatchParseOptions, DiffPatchParser,
+};
 pub use path::DiffPathParser;
 
 /// Strictly parses a standalone `Diff-Path` metadata value.
@@ -52,4 +70,42 @@ pub fn parse_diff_path_at(
     base_offset: usize,
 ) -> Result<DiffPath, DiffPathError> {
     DiffPathParser::parse_at(value, base_offset)
+}
+
+/// Strictly parses a dependency-free differential patch.
+///
+/// # Errors
+///
+/// Returns [`DiffPatchParseError`] for malformed directives, operations, or
+/// framing.
+pub fn parse_diff_patch(input: impl AsRef<str>) -> Result<DiffPatch, DiffPatchParseError> {
+    DiffPatchParser::parse(input)
+}
+
+/// Strictly parses a differential patch with absolute byte offsets.
+///
+/// # Errors
+///
+/// Returns [`DiffPatchParseError`] for malformed syntax or offset overflow.
+pub fn parse_diff_patch_at(
+    input: impl AsRef<str>,
+    base_offset: usize,
+) -> Result<DiffPatch, DiffPatchParseError> {
+    DiffPatchParser::parse_at(input, base_offset)
+}
+
+/// Generates a canonical differential patch without applying it.
+///
+/// # Errors
+///
+/// Returns [`DiffPatchGenerationError`] for invalid or retained-invalid AST
+/// values and admitted output-limit overflow.
+pub fn generate_diff_patch(patch: &DiffPatch) -> Result<String, DiffPatchGenerationError> {
+    DiffPatchGenerator::generate(patch)
+}
+
+/// Summarizes a parsed patch without applying edits or calculating digests.
+#[must_use]
+pub fn analyze_diff_patch(patch: &DiffPatch) -> DiffPatchAnalysis {
+    patch.analysis()
 }
