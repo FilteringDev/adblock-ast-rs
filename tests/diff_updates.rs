@@ -1,3 +1,5 @@
+#[path = "diff_updates/apply.rs"]
+mod apply;
 #[path = "diff_updates/digests.rs"]
 mod digests;
 #[path = "diff_updates/metadata.rs"]

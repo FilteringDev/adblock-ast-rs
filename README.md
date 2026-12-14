@@ -718,8 +718,47 @@ that representable state. `DiffDigest` also calculates individual exact-byte
 values, encodes lowercase/uppercase hex, and constructs verified `checksum` or
 `sha256` directive fields. `DiffPatchGenerator`
 serializes constructed or parsed AST values and can preserve complete retained
-raw text; it does not generate a patch from snapshots. No patch is applied,
-and no URL, process, filesystem, or network operation is performed.
+raw text; it does not generate a patch from snapshots.
+
+Parsed RCS edits are applied transactionally to caller-owned bytes:
+
+```rust
+use adblock_ast::diff_updates::{DiffPatchApplier, parse_diff_patch};
+
+let patch = parse_diff_patch(
+    "d2 1\na2 1\n||replacement.example^\n",
+)?;
+let applied = DiffPatchApplier::apply(
+    b"||one.example^\n||old.example^\n||three.example^\n",
+    &patch,
+)?;
+assert_eq!(
+    applied.bytes(),
+    b"||one.example^\n||replacement.example^\n||three.example^\n",
+);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+Positions remain 1-based in the original source: `dN C` deletes `C` original
+lines beginning at `N`, and `aN C` inserts its payload after original line
+`N`. `N=0` is valid only for insertion at the start. Multiple commands use a
+checked moving offset and must advance monotonically. Retained base bytes and
+LF, CRLF, or CR endings remain exact, including final unterminated data and
+non-UTF-8 bytes. Added records retain their parsed payload and line ending.
+
+`DiffPatchApplier::apply` accepts a sole unnamed or unsigned block.
+`apply_named` selects one exact `name`, while `apply_batch` applies every
+installed named resource that matches a unique block. Duplicate patch or
+installed names are errors; no-match is explicit; unmatched resources are
+ignored; and no owned batch result is returned if any matched structure,
+candidate digest, range, or bound fails. Any present `checksum` and/or
+`sha256` is verified over the exact candidate output before `AppliedDiff` is
+released. A bare or directed block with no digest remains an unsigned
+transaction.
+
+`DiffPatchApplyOptions` independently bounds base bytes, output bytes, edit
+count, base/output lines, and batch resources. The apply layer performs no
+filter parsing, URL joining, download, process, filesystem, or network I/O.
 
 ## Network and hosts parsing and generation
 

@@ -20,14 +20,16 @@
 //! | Unicode, spaces, and control bytes | rejected |
 //! | more than one `#` | rejected |
 //!
-//! Patch parsing is inspection-only: it preserves RCS operations, exact
-//! payload line framing, ordered directive fields, and source facts. The
-//! digest layer calculates and verifies exact caller-owned byte buffers from
-//! typed directive expectations. Transport, URL joining, downloads, patch
-//! generation from snapshots, and application are intentionally outside this
-//! responsibility.
+//! Patch parsing preserves RCS operations, exact payload line framing, ordered
+//! directive fields, and source facts. The digest layer calculates and
+//! verifies exact caller-owned byte buffers from typed directive expectations.
+//! [`DiffPatchApplier`] transactionally applies parsed operations to byte
+//! buffers while retaining base line endings and added payload framing.
+//! Transport, URL joining, downloads, and patch generation from snapshots are
+//! intentionally outside this responsibility.
 
 mod analysis;
+mod apply;
 mod digest;
 mod model;
 mod patch_generator;
@@ -36,11 +38,13 @@ mod patch_parser;
 mod path;
 
 pub use crate::errors::{
-    DiffDigestError, DiffDigestErrorKind, DiffPatchGenerationError, DiffPatchGenerationErrorKind,
+    DiffApplyDigestMismatch, DiffApplyError, DiffApplyErrorKind, DiffDigestError,
+    DiffDigestErrorKind, DiffPatchGenerationError, DiffPatchGenerationErrorKind,
     DiffPatchParseError, DiffPatchParseErrorKind, DiffPathAnalysisError, DiffPathAnalysisErrorKind,
     DiffPathError, DiffPathErrorKind,
 };
 pub use analysis::{analyze_filter_list, analyze_filter_list_at};
+pub use apply::{AppliedDiff, DiffApplyResource, DiffPatchApplier, DiffPatchApplyOptions};
 pub use digest::{
     DiffDigest, DiffDigestComparison, DiffDigestExpectations, DiffDigestHexCase,
     DiffDigestVerification, calculate_diff_digest, parse_diff_digest_expectations,
@@ -115,4 +119,44 @@ pub fn generate_diff_patch(patch: &DiffPatch) -> Result<String, DiffPatchGenerat
 #[must_use]
 pub fn analyze_diff_patch(patch: &DiffPatch) -> DiffPatchAnalysis {
     patch.analysis()
+}
+
+/// Transactionally applies a sole unnamed or unsigned patch with default bounds.
+///
+/// # Errors
+///
+/// Returns [`DiffApplyError`] for invalid structure, coordinates, capacities,
+/// or any advertised digest.
+pub fn apply_diff_patch(
+    base: impl AsRef<[u8]>,
+    patch: &DiffPatch,
+) -> Result<AppliedDiff, DiffApplyError> {
+    DiffPatchApplier::apply(base, patch)
+}
+
+/// Transactionally applies one exact named patch block with default bounds.
+///
+/// # Errors
+///
+/// Returns [`DiffApplyError`] for no match, invalid batch names, structure,
+/// coordinates, capacities, or any advertised digest.
+pub fn apply_named_diff_patch(
+    base: impl AsRef<[u8]>,
+    patch: &DiffPatch,
+    resource_name: &str,
+) -> Result<AppliedDiff, DiffApplyError> {
+    DiffPatchApplier::apply_named(base, patch, resource_name)
+}
+
+/// Atomically applies every installed resource that matches a patch block.
+///
+/// # Errors
+///
+/// Returns [`DiffApplyError`] with no owned results when the patch has invalid
+/// structure, duplicate names, no match, or any matched candidate fails.
+pub fn apply_diff_patch_batch(
+    patch: &DiffPatch,
+    resources: &[DiffApplyResource<'_>],
+) -> Result<Vec<AppliedDiff>, DiffApplyError> {
+    DiffPatchApplier::apply_batch(patch, resources)
 }
