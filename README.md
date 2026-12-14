@@ -483,6 +483,13 @@ lexemes are diagnostic/fidelity context, not an override for generated
 semantics; impossible action placement and malformed values return typed
 generation errors.
 
+Extended-CSS compatibility is queried independently from selector parsing:
+`SyntaxFeature::extended_css_operator(...)` and
+`SyntaxFeature::extended_css_action(...)` resolve concrete or custom platform
+support through `PlatformRegistry`. The catalog distinguishes aliases,
+argument shape, final-action placement, host runtime needs, unsupported
+targets, and explicitly removed syntax such as AdGuard `if-not`.
+
 ## Comment parsing and generation
 
 ```rust

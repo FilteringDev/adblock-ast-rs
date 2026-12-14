@@ -401,6 +401,12 @@ pub(super) fn built_in_support(
         SyntaxFeature::ScriptletInjection(name) => table_support(scriptlets(), name, platform),
         SyntaxFeature::CosmeticModifier(name) => cosmetic_modifier_support(platform, name),
         SyntaxFeature::SelectorDialect(dialect) => selector_dialect_support(platform, *dialect),
+        SyntaxFeature::ExtendedCssOperator(name) => {
+            crate::compatibility_tables::extended_css_operator_support(platform, name)
+        }
+        SyntaxFeature::ExtendedCssAction(name) => {
+            crate::compatibility_tables::extended_css_action_support(platform, name)
+        }
         SyntaxFeature::JsonPathDialect(dialect) => json_path_dialect_support(platform, *dialect),
         SyntaxFeature::TrustGatedSyntax(syntax) => trust_gated_support(platform, syntax),
     }
