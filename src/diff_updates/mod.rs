@@ -26,8 +26,11 @@
 //! [`DiffPatchApplier`] transactionally applies parsed operations to byte
 //! buffers while retaining base line endings and added payload framing.
 //! [`DiffPatchGenerator::between`] uses a bounded portable line edit script,
-//! then self-applies and exact-verifies every generated patch. Transport, URL
-//! joining, and downloads are intentionally outside this responsibility.
+//! then self-applies and exact-verifies every generated patch.
+//! [`DiffUpdateProcessor`] composes these primitives as a synchronous
+//! request/response state machine. It canonicalizes the admitted relative URL
+//! references, emits immutable fetch plans, and owns only transaction state;
+//! callers retain transport, process execution, and clock ownership.
 
 mod analysis;
 mod apply;
@@ -37,13 +40,16 @@ mod patch_generator;
 mod patch_model;
 mod patch_parser;
 mod path;
+mod processor;
 mod snapshot;
+mod url;
 
 pub use crate::errors::{
     DiffApplyDigestMismatch, DiffApplyError, DiffApplyErrorKind, DiffDigestError,
     DiffDigestErrorKind, DiffPatchGenerationError, DiffPatchGenerationErrorKind,
     DiffPatchParseError, DiffPatchParseErrorKind, DiffPathAnalysisError, DiffPathAnalysisErrorKind,
-    DiffPathError, DiffPathErrorKind,
+    DiffPathError, DiffPathErrorKind, DiffUpdateError, DiffUpdateErrorKind, DiffUpdateErrorSource,
+    DiffUpdateTransportError, DiffUpdateTransportErrorKind,
 };
 pub use analysis::{analyze_filter_list, analyze_filter_list_at};
 pub use apply::{AppliedDiff, DiffApplyResource, DiffPatchApplier, DiffPatchApplyOptions};
@@ -63,6 +69,12 @@ pub use patch_parser::{
     DiffPatchParseErrorHandler, DiffPatchParseMode, DiffPatchParseOptions, DiffPatchParser,
 };
 pub use path::DiffPathParser;
+pub use processor::{
+    DEFAULT_DIFF_UPDATE_CHAIN_LIMIT, DiffUpdateCompletionKind, DiffUpdateFailure,
+    DiffUpdateFetchPlan, DiffUpdateFetchResponse, DiffUpdateOptions, DiffUpdateProcessor,
+    DiffUpdateResource, DiffUpdateResult, DiffUpdateSchedule, DiffUpdateScheduleKind,
+    DiffUpdateStep, MIN_DIFF_UPDATE_RETRY_SECONDS,
+};
 pub use snapshot::{DiffPatchDigestConfig, DiffPatchEqualPolicy, DiffPatchGenerateOptions};
 
 /// Strictly parses a standalone `Diff-Path` metadata value.

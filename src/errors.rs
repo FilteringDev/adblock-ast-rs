@@ -6,8 +6,13 @@ use std::fmt;
 use crate::nodes::SourceSpan;
 
 mod diff_apply;
+mod diff_update;
 
 pub use diff_apply::{DiffApplyDigestMismatch, DiffApplyError, DiffApplyErrorKind};
+pub use diff_update::{
+    DiffUpdateError, DiffUpdateErrorKind, DiffUpdateErrorSource, DiffUpdateTransportError,
+    DiffUpdateTransportErrorKind,
+};
 
 /// An invalid half-open UTF-8 byte range.
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -8,3 +8,5 @@ mod generate;
 mod metadata;
 #[path = "diff_updates/patches.rs"]
 mod patches;
+#[path = "diff_updates/processor.rs"]
+mod processor;

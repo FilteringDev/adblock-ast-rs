@@ -97,7 +97,7 @@ buffer layouts, and operation errors remain typed `Result` values.
 | Categorization and shared lexical primitives | `utils` | Whitespace, escaping, quote/regex search, and split helpers implemented |
 | Syntax, generation, conversion, and validation errors | `errors` | Typed diagnostic contracts implemented |
 | Bounded async stream processing | `pipeline` | Default-feature-gated Tokio pipeline implemented |
-| Differential-update metadata, patches, digests, application, and generation | `diff_updates` | Synchronous `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/serialization, structural summaries, pure-Rust exact-byte SHA-1/SHA-256 verification, transactional byte-faithful RCS application, and bounded deterministic exact-snapshot generation implemented; transport remains a separate later boundary |
+| Differential-update metadata, patches, digests, application, generation, and orchestration | `diff_updates` | Synchronous `Diff-Path` recognition, strict filename/reference validation, source facts, duplicate selection, expiry analysis, bounded RCS patch parsing/serialization, structural summaries, pure-Rust exact-byte SHA-1/SHA-256 verification, transactional byte-faithful RCS application, bounded deterministic exact-snapshot generation, and a transport-agnostic request/response processor implemented |
 | AST traversal | `walker` | Read-only depth-first walk/find API implemented |
 | Public parser/generator facades | `parser`, `generator` | AGTree v5-style pipeline/generator types implemented |
 | Platform and capability definitions | `compatibility_tables` | Built-in/custom immutable registry and per-feature support implemented |
@@ -226,6 +226,32 @@ selection is exact, duplicate patch or installed names fail, absent resources
 are ignored, and a failed matched resource discards every local candidate in
 the transaction. No patch application parses filter rules or resolves, joins,
 downloads, reads, writes, or schedules anything.
+
+`DiffUpdateProcessor` is the only URL-aware composition layer. It admits only
+HTTP(S) installed URLs with an explicit host and rejects caller URL user info,
+queries, fragments, percent escapes, backslashes, Unicode, and ambiguous
+authority forms. A validated `Diff-Path` is resolved against the installed
+resource URL, the resulting path is canonicalized, and the fragment remains a
+separate exact batch selector. The processor deduplicates only identical
+canonical fragment-free fetch URLs and tracks visited canonical URLs and
+depth independently for each logical installed resource.
+
+Processor transitions are synchronous values: poll returns an immutable
+`DiffUpdateFetchPlan`; the caller later supplies
+`DiffUpdateFetchResponse`, its clock, and its persisted `next_full_sync`.
+The response copies the plan's `request_id`; a stale or foreign identity is
+rejected without consuming the active plan.
+There is no trait callback, executor, network client, scheduler, filesystem,
+or process access. Each response batch is parsed, applied, digest-verified,
+and analyzed through the existing filter-list parser before any candidate is
+committed. The updated batch must retain one valid matching `Diff-Path`.
+All chain candidates are held privately and are exposed only at terminal
+success. A 404, empty 200, or 204 rolls back to the complete installed batch
+and schedules no earlier than 30 minutes after caller time. Unexpected
+failures retain their typed root cause and schedule full sync at the
+caller-provided time. Cycles, repeated URLs, per-resource chain bounds,
+timestamp arithmetic overflow, and missing/invalid/duplicate post-patch
+metadata all use the same no-partial-commit fallback.
 
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete

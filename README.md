@@ -668,6 +668,56 @@ bytes, and repeated fragments. Patch names use `[a-zA-Z0-9_.]{1,64}` and resourc
 use `[a-zA-Z0-9-_]{1,64}`. The metadata path layer performs no URL joining,
 download, digesting, or patch application.
 
+The processor adds dependency-free URL resolution for validated `Diff-Path`
+references. It admits `http`/`https` source URLs without user info, query,
+fragment, percent encoding, or backslash; canonicalizes host case, default
+ports, and dot segments; and always resolves on the installed URL's host and
+base directory. The path's fragment remains an exact patch-block selector.
+Identical fragment-free fetch URLs are downloaded once for all matching
+selectors.
+
+`DiffUpdateProcessor` is a synchronous state machine, not an HTTP client:
+
+```rust
+use adblock_ast::diff_updates::{
+    DiffUpdateFetchResponse, DiffUpdateOptions, DiffUpdateProcessor,
+    DiffUpdateResource, DiffUpdateStep,
+};
+
+let installed = DiffUpdateResource::named(
+    "https://example.com/lists/main.txt",
+    "main",
+    b"! Diff-Path: next-s-1700000000-3600.patch#main\n",
+);
+let mut processor =
+    DiffUpdateProcessor::start(vec![installed], DiffUpdateOptions::default());
+let step = processor.poll(1_700_000_100, 1_700_100_000);
+if let DiffUpdateStep::Fetch(plan) = step {
+    // The caller performs this request synchronously or asynchronously.
+    let response = DiffUpdateFetchResponse::not_found(plan.request_id());
+    let next = processor.accept_response(response, 1_700_000_100, 1_700_100_000);
+    assert!(matches!(next, DiffUpdateStep::Complete(_)));
+}
+```
+
+Responses are caller-owned: 404, zero-length 200, and 204 schedule a retry no
+earlier than 30 minutes later. Non-empty 200 bytes are strictly parsed and
+applied as an exact atomic resource batch, every digest is checked against the
+exact candidate bytes, and updated lists must parse and contain one valid
+`Diff-Path`. A chain then emits another fetch plan or schedules at the next
+path's checked expiry. Cycles, repeated canonical URLs, the default limit of
+10 fetches per resource, invalid clocks, malformed data, and caller-reported
+transport failures return a full-sync fallback at the caller's
+`next_full_sync`, retaining the typed root error. Any failed or unavailable
+chain returns the original complete resource snapshots, never partial patch
+state. Every response carries the `request_id` from its fetch plan; stale or
+foreign responses are rejected without consuming the active plan, so the
+correct response can still be submitted.
+
+Filter-list bytes supplied to and produced by this layer are the original
+non-expanded text. The processor does not own preprocessor expansion,
+conversion, validation, filesystem state, executor, or process.
+
 RCS patch files can also be parsed and inspected without applying them:
 
 ```rust
