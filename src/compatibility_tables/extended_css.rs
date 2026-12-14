@@ -585,6 +585,11 @@ pub const fn extended_css_platform_dialect(platform: SpecificPlatform) -> Extend
         | SpecificPlatform::AbpExtOperaMv3
         | SpecificPlatform::AbpExtEdgeMv3
         | SpecificPlatform::AbpExtFirefoxMv3 => ExtendedCssDialect::AdblockPlus,
+        SpecificPlatform::BraveOsLinux
+        | SpecificPlatform::BraveOsWindows
+        | SpecificPlatform::BraveOsMacos
+        | SpecificPlatform::BraveOsAndroid
+        | SpecificPlatform::BraveOsIos => ExtendedCssDialect::Brave,
         SpecificPlatform::WblockCbMacos
         | SpecificPlatform::WblockCbIos
         | SpecificPlatform::WblockCbIpados

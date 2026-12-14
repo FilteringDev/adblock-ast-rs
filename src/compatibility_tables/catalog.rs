@@ -157,6 +157,11 @@ const WBLOCK_ACCEPTED_SYNTAXES: &[AdblockSyntax] = &[
     AdblockSyntax::UBlockOrigin,
     AdblockSyntax::AdblockPlus,
 ];
+const BRAVE_ACCEPTED_SYNTAXES: &[AdblockSyntax] = &[
+    AdblockSyntax::Common,
+    AdblockSyntax::UBlockOrigin,
+    AdblockSyntax::AdblockPlus,
+];
 
 /// A single concrete adblock target.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -241,9 +246,19 @@ pub enum SpecificPlatform {
     WblockExtSafariIpados = (1 << 18) + 19,
     /// wBlock Safari extension for visionOS.
     WblockExtSafariVisionos = (1 << 18) + 20,
+    /// Brave Browser for Linux.
+    BraveOsLinux = (1 << 18) + 21,
+    /// Brave Browser for Windows.
+    BraveOsWindows = (1 << 18) + 22,
+    /// Brave Browser for macOS.
+    BraveOsMacos = (1 << 18) + 23,
+    /// Brave Browser for Android.
+    BraveOsAndroid = (1 << 18) + 24,
+    /// Brave Browser for iOS.
+    BraveOsIos = (1 << 18) + 25,
 }
 
-const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 39] = [
+const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 44] = [
     PlatformDescriptor::new(
         SpecificPlatform::AdgOsWindows,
         "adg_os_windows",
@@ -673,6 +688,61 @@ const SPECIFIC_PLATFORM_DESCRIPTORS: [PlatformDescriptor; 39] = [
         AdblockSyntax::UBlockOrigin,
         true,
     ),
+    PlatformDescriptor::new(
+        SpecificPlatform::BraveOsLinux,
+        "brave_os_linux",
+        AdblockProduct::Brave,
+        SpecificPlatform::UboExtChrome,
+        1 << 10,
+        PlatformAvailability::Available,
+        BRAVE_ACCEPTED_SYNTAXES,
+        AdblockSyntax::UBlockOrigin,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::BraveOsWindows,
+        "brave_os_windows",
+        AdblockProduct::Brave,
+        SpecificPlatform::UboExtChrome,
+        1 << 10,
+        PlatformAvailability::Available,
+        BRAVE_ACCEPTED_SYNTAXES,
+        AdblockSyntax::UBlockOrigin,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::BraveOsMacos,
+        "brave_os_macos",
+        AdblockProduct::Brave,
+        SpecificPlatform::UboExtChrome,
+        1 << 10,
+        PlatformAvailability::Available,
+        BRAVE_ACCEPTED_SYNTAXES,
+        AdblockSyntax::UBlockOrigin,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::BraveOsAndroid,
+        "brave_os_android",
+        AdblockProduct::Brave,
+        SpecificPlatform::UboExtChrome,
+        1 << 10,
+        PlatformAvailability::Available,
+        BRAVE_ACCEPTED_SYNTAXES,
+        AdblockSyntax::UBlockOrigin,
+        false,
+    ),
+    PlatformDescriptor::new(
+        SpecificPlatform::BraveOsIos,
+        "brave_os_ios",
+        AdblockProduct::Brave,
+        SpecificPlatform::UboExtChrome,
+        1 << 10,
+        PlatformAvailability::Available,
+        BRAVE_ACCEPTED_SYNTAXES,
+        AdblockSyntax::UBlockOrigin,
+        false,
+    ),
 ];
 
 const RESERVED_TARGET_NAMES: &[(&str, PlatformAvailability)] = &[];
@@ -745,6 +815,11 @@ impl SpecificPlatform {
         Self::WblockExtSafariIos,
         Self::WblockExtSafariIpados,
         Self::WblockExtSafariVisionos,
+        Self::BraveOsLinux,
+        Self::BraveOsWindows,
+        Self::BraveOsMacos,
+        Self::BraveOsAndroid,
+        Self::BraveOsIos,
     ];
 
     /// Every known target, including unavailable concrete identities.
@@ -788,6 +863,11 @@ impl SpecificPlatform {
         Self::WblockExtSafariIos,
         Self::WblockExtSafariIpados,
         Self::WblockExtSafariVisionos,
+        Self::BraveOsLinux,
+        Self::BraveOsWindows,
+        Self::BraveOsMacos,
+        Self::BraveOsAndroid,
+        Self::BraveOsIos,
     ];
 
     const fn descriptor_index(self) -> usize {
@@ -831,6 +911,11 @@ impl SpecificPlatform {
             Self::WblockExtSafariIos => 36,
             Self::WblockExtSafariIpados => 37,
             Self::WblockExtSafariVisionos => 38,
+            Self::BraveOsLinux => 39,
+            Self::BraveOsWindows => 40,
+            Self::BraveOsMacos => 41,
+            Self::BraveOsAndroid => 42,
+            Self::BraveOsIos => 43,
         }
     }
 

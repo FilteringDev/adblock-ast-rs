@@ -220,6 +220,8 @@ fn built_in_registry_maps_platforms_products_and_generated_support() {
 
 #[test]
 fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
+    use SpecificPlatform as S;
+
     let registry = PlatformRegistry::builtins();
     for platform in [
         SpecificPlatform::AdgExtFirefoxMv3,
@@ -325,6 +327,33 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
         ),
         Err(PlatformQueryError::UndefinedSupport { .. })
     ));
+
+    let registry = PlatformRegistry::builtins();
+    for platform in [
+        S::BraveOsLinux,
+        S::BraveOsWindows,
+        S::BraveOsMacos,
+        S::BraveOsAndroid,
+        S::BraveOsIos,
+    ] {
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::redirect("noop.js"))
+                .expect("Brave uBO resource"),
+            FeatureSupport::Supported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::redirect("blank-js"))
+                .expect("Brave ABP resource"),
+            FeatureSupport::Supported
+        );
+        assert!(matches!(
+            registry
+                .concrete_support(platform, SyntaxFeature::scriptlet_injection("brave-fix.js"),),
+            Err(PlatformQueryError::UndefinedSupport { .. })
+        ));
+    }
 }
 
 #[test]
@@ -532,6 +561,11 @@ fn runtime_catalog_names_cannot_be_registered_as_custom_names() {
         "wblock_ext_safari_ios",
         "wblock_ext_safari_ipados",
         "wblock_ext_safari_visionos",
+        "brave_os_linux",
+        "brave_os_windows",
+        "brave_os_macos",
+        "brave_os_android",
+        "brave_os_ios",
         "adg_ext_chromium_mv3",
         "adg_ext_mv3",
         "ubo_ext_chromium_mv3",
@@ -542,6 +576,9 @@ fn runtime_catalog_names_cannot_be_registered_as_custom_names() {
         "wblock_cb_any",
         "wblock_ext_safari_any",
         "wblock_any",
+        "brave_desktop_any",
+        "brave_mobile_any",
+        "brave_any",
         "mv3_any",
         "all_available_builtins",
         "all_known_builtins",

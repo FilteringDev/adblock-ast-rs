@@ -334,10 +334,12 @@ fn convert_redirect_modifier(
             }
             format!("abp-resource:{}", data.metadata.name)
         }
-        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock => parsed.priority.map_or_else(
-            || data.metadata.name.to_owned(),
-            |priority| format!("{}:{}", data.metadata.name, priority.raw),
-        ),
+        AdblockProduct::UBlockOrigin | AdblockProduct::WBlock | AdblockProduct::Brave => {
+            parsed.priority.map_or_else(
+                || data.metadata.name.to_owned(),
+                |priority| format!("{}:{}", data.metadata.name, priority.raw),
+            )
+        }
         AdblockProduct::AdGuard => data.metadata.name.to_owned(),
     };
     Ok(semantic_modifier(

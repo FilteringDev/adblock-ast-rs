@@ -1,6 +1,6 @@
 use adblock_ast::compatibility_tables::{
     SpecificPlatform, extended_css_action, extended_css_action_support, extended_css_operator,
-    extended_css_operator_by_kind, extended_css_operator_support,
+    extended_css_operator_by_kind, extended_css_operator_support, extended_css_platform_dialect,
 };
 use adblock_ast::{
     ExtendedCssArgumentShape, ExtendedCssDialect, ExtendedCssOperatorKind, ExtendedCssPlacement,
@@ -155,6 +155,22 @@ fn built_in_platform_support_handles_runtime_content_blocker_and_unavailable_tar
         extended_css_operator_support(SpecificPlatform::UboExtChrome, "future"),
         FeatureSupport::Unknown
     );
+    for platform in [
+        SpecificPlatform::BraveOsLinux,
+        SpecificPlatform::BraveOsWindows,
+        SpecificPlatform::BraveOsMacos,
+        SpecificPlatform::BraveOsAndroid,
+        SpecificPlatform::BraveOsIos,
+    ] {
+        assert_eq!(
+            extended_css_platform_dialect(platform),
+            ExtendedCssDialect::Brave
+        );
+        assert_eq!(
+            extended_css_operator_support(platform, "if"),
+            FeatureSupport::Unsupported
+        );
+    }
 }
 
 #[test]
