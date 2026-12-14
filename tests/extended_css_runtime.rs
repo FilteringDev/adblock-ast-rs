@@ -2,9 +2,9 @@ use std::collections::HashMap;
 
 use adblock_ast::nodes::{ExtendedCssActionKind, ExtendedCssDialect, SelectorList, SimpleSelector};
 use adblock_ast::{
-    ExtendedCssDomAdapter, ExtendedCssParser, ExtendedCssRuntime, ExtendedCssRuntimeCapabilities,
-    ExtendedCssRuntimeError, ExtendedCssRuntimeErrorKind, ExtendedCssRuntimeNeed,
-    ExtendedCssRuntimeOptions,
+    ExtendedCssActionAdapter, ExtendedCssDomAdapter, ExtendedCssParser, ExtendedCssRuntime,
+    ExtendedCssRuntimeCapabilities, ExtendedCssRuntimeError, ExtendedCssRuntimeErrorKind,
+    ExtendedCssRuntimeNeed, ExtendedCssRuntimeOptions, ExtendedCssRuntimeProfile,
 };
 
 #[derive(Clone, Debug)]
@@ -26,6 +26,8 @@ struct Fixture {
     media: HashMap<String, bool>,
     capabilities: ExtendedCssRuntimeCapabilities,
     fail_regex: bool,
+    applied: Vec<(usize, String)>,
+    fail_action: bool,
 }
 
 impl Default for Fixture {
@@ -115,6 +117,8 @@ impl Default for Fixture {
             media: HashMap::from([("screen".to_owned(), true), ("print".to_owned(), false)]),
             capabilities: ExtendedCssRuntimeCapabilities::ALL,
             fail_regex: false,
+            applied: Vec::new(),
+            fail_action: false,
         }
     }
 }
@@ -264,6 +268,18 @@ impl ExtendedCssDomAdapter for Fixture {
         Ok(output)
     }
 
+    fn sibling_nodes(&self, node: Self::Node) -> Result<Vec<Self::Node>, ExtendedCssRuntimeError> {
+        let parent = self.nodes[node].parent;
+        Ok(self
+            .nodes
+            .iter()
+            .enumerate()
+            .filter_map(|(index, candidate)| {
+                (index != node && candidate.parent == parent).then_some(index)
+            })
+            .collect())
+    }
+
     fn xpath(
         &self,
         node: Self::Node,
@@ -296,6 +312,20 @@ impl ExtendedCssDomAdapter for Fixture {
 
     fn document_path(&self) -> Result<String, ExtendedCssRuntimeError> {
         Ok(self.path.clone())
+    }
+}
+
+impl ExtendedCssActionAdapter for Fixture {
+    fn apply_action(
+        &mut self,
+        node: Self::Node,
+        action: &adblock_ast::nodes::ExtendedCssAction,
+    ) -> Result<(), ExtendedCssRuntimeError> {
+        if self.fail_action {
+            return Err(ExtendedCssRuntimeError::host("fixture action failure"));
+        }
+        self.applied.push((node, action.name.value.clone()));
+        Ok(())
     }
 }
 
@@ -399,9 +429,15 @@ fn evaluates_path_media_xpath_content_and_shadow_boundaries() {
         [5]
     );
     let content = parse("example.org#?#.host:content(.template-content)");
+    let ubo = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::UBlockOrigin,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
     assert_eq!(
         ExtendedCssRuntime
-            .evaluate(&content, &fixture, &ExtendedCssRuntimeOptions::default())
+            .evaluate(&content, &fixture, &ubo)
             .unwrap()
             .matches,
         [5]
@@ -513,4 +549,106 @@ fn runtime_types_are_send_sync_and_action_nodes_remain_stable() {
         result.actions[0].action.kind,
         Some(ExtendedCssActionKind::Remove)
     ));
+}
+
+#[test]
+fn product_profiles_add_others_and_observation_plans_and_restrict_ubol_content() {
+    let ubo = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::UBlockOrigin,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+    let others = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.ad:others()"),
+            &Fixture::default(),
+            &ubo,
+        )
+        .unwrap();
+    assert_eq!(others.matches, [6]);
+
+    let observed = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.ad:watch-attr(class,data-ad)"),
+            &Fixture::default(),
+            &ubo,
+        )
+        .unwrap();
+    assert_eq!(observed.observations.len(), 1);
+    assert_eq!(observed.observations[0].nodes, [1, 3]);
+    assert_eq!(observed.observations[0].attributes, ["class", "data-ad"]);
+
+    let ubol = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::ublock_lite()),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+    let content_error = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.host:content(.template-content)"),
+            &Fixture::default(),
+            &ubol,
+        )
+        .expect_err("uBOL content runtime is unavailable");
+    assert_eq!(
+        content_error.kind(),
+        ExtendedCssRuntimeErrorKind::UnsupportedCapability
+    );
+}
+
+#[test]
+fn explicit_action_application_is_bounded_and_host_owned() {
+    let mut fixture = Fixture::default();
+    let result = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.ad:remove()"),
+            &fixture,
+            &ExtendedCssRuntimeOptions::default(),
+        )
+        .unwrap();
+    let applied = ExtendedCssRuntime
+        .apply_actions(
+            &mut fixture,
+            &result.actions,
+            &ExtendedCssRuntimeOptions::default(),
+        )
+        .unwrap();
+    assert_eq!(applied, 2);
+    assert_eq!(
+        fixture.applied,
+        [(1, "remove".to_owned()), (3, "remove".to_owned())]
+    );
+
+    let mut bounded = Fixture::default();
+    assert_eq!(
+        ExtendedCssRuntime
+            .apply_actions(
+                &mut bounded,
+                &result.actions,
+                &ExtendedCssRuntimeOptions {
+                    max_action_targets: 1,
+                    ..ExtendedCssRuntimeOptions::default()
+                },
+            )
+            .expect_err("action cap")
+            .kind(),
+        ExtendedCssRuntimeErrorKind::CapacityExceeded
+    );
+    assert!(bounded.applied.is_empty());
+
+    let mut failing = Fixture {
+        fail_action: true,
+        ..Fixture::default()
+    };
+    assert_eq!(
+        ExtendedCssRuntime
+            .apply_actions(
+                &mut failing,
+                &result.actions,
+                &ExtendedCssRuntimeOptions::default(),
+            )
+            .expect_err("host action")
+            .kind(),
+        ExtendedCssRuntimeErrorKind::HostError
+    );
 }

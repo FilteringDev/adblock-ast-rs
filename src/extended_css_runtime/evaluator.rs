@@ -4,14 +4,18 @@ use crate::compatibility_tables::{
 };
 use crate::nodes::{
     ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument, ExtendedCssArgumentValue,
-    ExtendedCssDialect, ExtendedCssOperator, ExtendedCssOperatorKind, ExtendedCssPattern,
-    ExtendedCssPatternKind, ExtendedCssRule, ExtendedCssSelector, ExtendedCssSelectorComponent,
-    ExtendedCssSelectorList, SourceSpan, Value,
+    ExtendedCssOperator, ExtendedCssOperatorKind, ExtendedCssPattern, ExtendedCssRule,
+    ExtendedCssSelector, ExtendedCssSelectorComponent, ExtendedCssSelectorList, SourceSpan, Value,
 };
 
+use super::values::{
+    MatchMode, css_property_argument, integer_argument, matches_inline_pattern, matches_pattern,
+    name_value_argument, pattern_argument, pattern_from_argument, raw_argument, selector_argument,
+};
 use super::{
-    ExtendedCssActionPlan, ExtendedCssDomAdapter, ExtendedCssRuntimeError,
-    ExtendedCssRuntimeErrorKind, ExtendedCssRuntimeOptions, ExtendedCssRuntimeResult,
+    ExtendedCssActionPlan, ExtendedCssDomAdapter, ExtendedCssObservationPlan,
+    ExtendedCssRuntimeError, ExtendedCssRuntimeErrorKind, ExtendedCssRuntimeOptions,
+    ExtendedCssRuntimeProfile, ExtendedCssRuntimeResult,
 };
 
 pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
@@ -20,6 +24,10 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
     options: &ExtendedCssRuntimeOptions,
 ) -> Result<ExtendedCssRuntimeResult<A::Node>, ExtendedCssRuntimeError> {
     let mut budget = Budget::new(options);
+    let profile = options
+        .profile
+        .unwrap_or_else(|| ExtendedCssRuntimeProfile::for_dialect(rule.dialect));
+    let mut observations = Vec::new();
     if let Some(modifiers) = &rule.modifiers {
         for modifier in &modifiers.children {
             if modifier.name.value != "matches-path" {
@@ -51,6 +59,7 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
                 return Ok(ExtendedCssRuntimeResult {
                     matches: Vec::new(),
                     actions: Vec::new(),
+                    observations: Vec::new(),
                     operations: budget.operations,
                 });
             }
@@ -63,6 +72,7 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
             return Ok(ExtendedCssRuntimeResult {
                 matches: Vec::new(),
                 actions: Vec::new(),
+                observations: Vec::new(),
                 operations: budget.operations,
             });
         }
@@ -71,8 +81,16 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
     let mut matches = Vec::new();
     let mut actions = Vec::new();
     for branch in &rule.body.selector.children {
-        let evaluation =
-            evaluate_branch(branch, None, rule.dialect, adapter, options, &mut budget, 0)?;
+        let evaluation = evaluate_branch(
+            branch,
+            None,
+            profile,
+            adapter,
+            options,
+            &mut budget,
+            &mut observations,
+            0,
+        )?;
         extend_unique(&mut matches, evaluation.nodes);
         budget.candidates(matches.len())?;
         if let Some(action) = evaluation.action {
@@ -105,6 +123,7 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
     Ok(ExtendedCssRuntimeResult {
         matches,
         actions,
+        observations,
         operations: budget.operations,
     })
 }
@@ -115,13 +134,15 @@ struct BranchEvaluation<N> {
     action_nodes: Vec<N>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn evaluate_branch<A: ExtendedCssDomAdapter>(
     branch: &ExtendedCssSelector,
     scope: Option<A::Node>,
-    dialect: ExtendedCssDialect,
+    profile: ExtendedCssRuntimeProfile,
     adapter: &A,
     options: &ExtendedCssRuntimeOptions,
     budget: &mut Budget,
+    observations: &mut Vec<ExtendedCssObservationPlan<A::Node>>,
     depth: usize,
 ) -> Result<BranchEvaluation<A::Node>, ExtendedCssRuntimeError> {
     if branch.components.is_empty() {
@@ -160,7 +181,14 @@ fn evaluate_branch<A: ExtendedCssDomAdapter>(
                     .map_or_else(|| adapter.all_nodes(scope), Ok)?;
                 budget.candidates(nodes.len())?;
                 candidates = Some(evaluate_operator(
-                    operator, nodes, dialect, adapter, options, budget, depth,
+                    operator,
+                    nodes,
+                    profile,
+                    adapter,
+                    options,
+                    budget,
+                    observations,
+                    depth,
                 )?);
             }
             ExtendedCssSelectorComponent::Action(candidate_action) => {
@@ -200,13 +228,15 @@ fn evaluate_branch<A: ExtendedCssDomAdapter>(
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn evaluate_operator<A: ExtendedCssDomAdapter>(
     operator: &ExtendedCssOperator,
     candidates: Vec<A::Node>,
-    dialect: ExtendedCssDialect,
+    profile: ExtendedCssRuntimeProfile,
     adapter: &A,
     options: &ExtendedCssRuntimeOptions,
     budget: &mut Budget,
+    observations: &mut Vec<ExtendedCssObservationPlan<A::Node>>,
     depth: usize,
 ) -> Result<Vec<A::Node>, ExtendedCssRuntimeError> {
     let capability = resolve_operator(operator)?;
@@ -232,13 +262,13 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
         | ExtendedCssOperatorKind::Is => {
             let nested = selector_argument(argument, operator.span)?;
             retain_nested_candidates(
-                candidates, nested, false, dialect, adapter, options, budget, depth,
+                candidates, nested, false, profile, adapter, options, budget, depth,
             )
         }
         ExtendedCssOperatorKind::Not | ExtendedCssOperatorKind::IfNot => {
             let nested = selector_argument(argument, operator.span)?;
             retain_nested_candidates(
-                candidates, nested, true, dialect, adapter, options, budget, depth,
+                candidates, nested, true, profile, adapter, options, budget, depth,
             )
         }
         ExtendedCssOperatorKind::Contains => evaluate_text_pattern(
@@ -300,12 +330,39 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
             }
             Ok(output)
         }
-        ExtendedCssOperatorKind::Others => Err(error(
-            ExtendedCssRuntimeErrorKind::UnsupportedCapability,
-            "others() requires the product-specific runtime overlay",
-            operator.span,
-        )),
+        ExtendedCssOperatorKind::Others => {
+            if !profile.supports_others {
+                return Err(error(
+                    ExtendedCssRuntimeErrorKind::UnsupportedCapability,
+                    format!(
+                        "others() is unavailable in {:?} runtime profile",
+                        profile.product
+                    ),
+                    operator.span,
+                ));
+            }
+            let selected = candidates.clone();
+            let mut output = Vec::new();
+            for candidate in candidates {
+                for sibling in adapter.sibling_nodes(candidate)? {
+                    if !selected.contains(&sibling) {
+                        extend_unique(&mut output, [sibling]);
+                    }
+                }
+            }
+            Ok(output)
+        }
         ExtendedCssOperatorKind::Content | ExtendedCssOperatorKind::Shadow => {
+            if kind == ExtendedCssOperatorKind::Content && !profile.supports_content {
+                return Err(error(
+                    ExtendedCssRuntimeErrorKind::UnsupportedCapability,
+                    format!(
+                        "content() is unavailable in {:?} runtime profile",
+                        profile.product
+                    ),
+                    operator.span,
+                ));
+            }
             let nested = selector_argument(argument, operator.span)?;
             let mut output = Vec::new();
             for candidate in candidates {
@@ -318,7 +375,7 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
                     let evaluation = evaluate_selector_list(
                         nested,
                         Some(root),
-                        dialect,
+                        profile,
                         adapter,
                         options,
                         budget,
@@ -339,7 +396,39 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
         ExtendedCssOperatorKind::Upward => {
             evaluate_upward(candidates, argument, adapter, operator.span)
         }
-        ExtendedCssOperatorKind::WatchAttribute => Ok(candidates),
+        ExtendedCssOperatorKind::WatchAttribute => {
+            if !profile.supports_watch {
+                return Err(error(
+                    ExtendedCssRuntimeErrorKind::UnsupportedCapability,
+                    format!(
+                        "watch-attr() is unavailable in {:?} runtime profile",
+                        profile.product
+                    ),
+                    operator.span,
+                ));
+            }
+            let attributes = argument
+                .and_then(|argument| match &argument.value {
+                    ExtendedCssArgumentValue::Raw(value) => Some(
+                        value
+                            .value
+                            .split(',')
+                            .map(str::trim)
+                            .filter(|value| !value.is_empty())
+                            .map(ToOwned::to_owned)
+                            .collect::<Vec<_>>(),
+                    ),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            budget.action_targets(candidates.len())?;
+            observations.push(ExtendedCssObservationPlan {
+                operator: operator.clone(),
+                nodes: candidates.clone(),
+                attributes,
+            });
+            Ok(candidates)
+        }
         ExtendedCssOperatorKind::XPath => {
             let expression = raw_argument(argument, operator.span)?;
             let mut output = Vec::new();
@@ -365,7 +454,7 @@ fn retain_nested_candidates<A: ExtendedCssDomAdapter>(
     candidates: Vec<A::Node>,
     nested: &ExtendedCssSelectorList,
     inverse: bool,
-    dialect: ExtendedCssDialect,
+    profile: ExtendedCssRuntimeProfile,
     adapter: &A,
     options: &ExtendedCssRuntimeOptions,
     budget: &mut Budget,
@@ -377,15 +466,24 @@ fn retain_nested_candidates<A: ExtendedCssDomAdapter>(
             .children
             .iter()
             .map(|branch| {
+                let mut observations = Vec::new();
                 let result = evaluate_branch(
                     branch,
                     Some(candidate),
-                    dialect,
+                    profile,
                     adapter,
                     options,
                     budget,
+                    &mut observations,
                     depth + 1,
                 )?;
+                if !observations.is_empty() {
+                    return Err(error(
+                        ExtendedCssRuntimeErrorKind::InvalidModel,
+                        "nested selector predicate cannot contain observations",
+                        branch.span,
+                    ));
+                }
                 if !result.action_nodes.is_empty() || result.action.is_some() {
                     return Err(error(
                         ExtendedCssRuntimeErrorKind::InvalidModel,
@@ -396,10 +494,9 @@ fn retain_nested_candidates<A: ExtendedCssDomAdapter>(
                 Ok(!result.nodes.is_empty())
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let matched = if dialect == ExtendedCssDialect::AdGuard {
-            branch_matches.iter().all(|matched| *matched)
-        } else {
-            branch_matches.iter().any(|matched| *matched)
+        let matched = match profile.branch_mode {
+            super::ExtendedCssBranchMode::All => branch_matches.iter().all(|matched| *matched),
+            super::ExtendedCssBranchMode::Any => branch_matches.iter().any(|matched| *matched),
         };
         if matched != inverse {
             output.push(candidate);
@@ -411,7 +508,7 @@ fn retain_nested_candidates<A: ExtendedCssDomAdapter>(
 fn evaluate_selector_list<A: ExtendedCssDomAdapter>(
     selector: &ExtendedCssSelectorList,
     scope: Option<A::Node>,
-    dialect: ExtendedCssDialect,
+    profile: ExtendedCssRuntimeProfile,
     adapter: &A,
     options: &ExtendedCssRuntimeOptions,
     budget: &mut Budget,
@@ -420,7 +517,24 @@ fn evaluate_selector_list<A: ExtendedCssDomAdapter>(
     let mut nodes = Vec::new();
     let mut actions = Vec::new();
     for branch in &selector.children {
-        let result = evaluate_branch(branch, scope, dialect, adapter, options, budget, depth)?;
+        let mut observations = Vec::new();
+        let result = evaluate_branch(
+            branch,
+            scope,
+            profile,
+            adapter,
+            options,
+            budget,
+            &mut observations,
+            depth,
+        )?;
+        if !observations.is_empty() {
+            return Err(error(
+                ExtendedCssRuntimeErrorKind::InvalidModel,
+                "nested selectors cannot contain observation operators",
+                branch.span,
+            ));
+        }
         extend_unique(&mut nodes, result.nodes);
         if let Some(action) = result.action {
             actions.push(ExtendedCssActionPlan {
@@ -692,181 +806,6 @@ fn kind_from_name(name: &str) -> Option<ExtendedCssOperatorKind> {
         "empty-trimmed" => ExtendedCssOperatorKind::EmptyTrimmed,
         _ => return None,
     })
-}
-
-fn selector_argument(
-    argument: Option<&ExtendedCssArgument>,
-    span: Option<SourceSpan>,
-) -> Result<&ExtendedCssSelectorList, ExtendedCssRuntimeError> {
-    match argument.map(|argument| &argument.value) {
-        Some(ExtendedCssArgumentValue::Selector(selector)) => Ok(selector),
-        _ => Err(error(
-            ExtendedCssRuntimeErrorKind::InvalidModel,
-            "extended-CSS operator requires a selector argument",
-            span,
-        )),
-    }
-}
-
-fn pattern_argument(
-    argument: Option<&ExtendedCssArgument>,
-    span: Option<SourceSpan>,
-) -> Result<&ExtendedCssPattern, ExtendedCssRuntimeError> {
-    argument
-        .and_then(|argument| match &argument.value {
-            ExtendedCssArgumentValue::Pattern(pattern) => Some(pattern),
-            _ => None,
-        })
-        .ok_or_else(|| {
-            error(
-                ExtendedCssRuntimeErrorKind::InvalidModel,
-                "extended-CSS operator requires a pattern argument",
-                span,
-            )
-        })
-}
-
-fn pattern_from_argument(
-    argument: &ExtendedCssArgument,
-) -> Result<&ExtendedCssPattern, ExtendedCssRuntimeError> {
-    match &argument.value {
-        ExtendedCssArgumentValue::Pattern(pattern) => Ok(pattern),
-        _ => Err(error(
-            ExtendedCssRuntimeErrorKind::InvalidModel,
-            "name/value operator requires a pattern argument",
-            argument.span,
-        )),
-    }
-}
-
-fn name_value_argument(
-    argument: Option<&ExtendedCssArgument>,
-    span: Option<SourceSpan>,
-) -> Result<(&Value<String>, Option<&ExtendedCssArgument>), ExtendedCssRuntimeError> {
-    match argument.map(|argument| &argument.value) {
-        Some(ExtendedCssArgumentValue::NameValue { name, value }) => Ok((name, value.as_deref())),
-        _ => Err(error(
-            ExtendedCssRuntimeErrorKind::InvalidModel,
-            "extended-CSS operator requires a name/value argument",
-            span,
-        )),
-    }
-}
-
-fn css_property_argument(
-    argument: Option<&ExtendedCssArgument>,
-    span: Option<SourceSpan>,
-) -> Result<(&Value<String>, &ExtendedCssPattern), ExtendedCssRuntimeError> {
-    match argument.map(|argument| &argument.value) {
-        Some(ExtendedCssArgumentValue::CssProperty { property, pattern }) => {
-            Ok((property, pattern))
-        }
-        _ => Err(error(
-            ExtendedCssRuntimeErrorKind::InvalidModel,
-            "extended-CSS operator requires a CSS property/pattern argument",
-            span,
-        )),
-    }
-}
-
-fn raw_argument(
-    argument: Option<&ExtendedCssArgument>,
-    span: Option<SourceSpan>,
-) -> Result<String, ExtendedCssRuntimeError> {
-    match argument.map(|argument| &argument.value) {
-        Some(ExtendedCssArgumentValue::Raw(value)) => Ok(value.value.clone()),
-        _ => Err(error(
-            ExtendedCssRuntimeErrorKind::InvalidModel,
-            "extended-CSS operator requires a raw argument",
-            span,
-        )),
-    }
-}
-
-fn integer_argument(
-    argument: Option<&ExtendedCssArgument>,
-    span: Option<SourceSpan>,
-) -> Result<u32, ExtendedCssRuntimeError> {
-    match argument.map(|argument| &argument.value) {
-        Some(ExtendedCssArgumentValue::Integer(value)) => Ok(value.value),
-        _ => Err(error(
-            ExtendedCssRuntimeErrorKind::InvalidModel,
-            "extended-CSS operator requires an integer argument",
-            span,
-        )),
-    }
-}
-
-#[derive(Copy, Clone)]
-enum MatchMode {
-    Contains,
-    Exact,
-}
-
-fn matches_pattern<A: ExtendedCssDomAdapter>(
-    adapter: &A,
-    pattern: &ExtendedCssPattern,
-    subject: &str,
-    mode: MatchMode,
-) -> Result<bool, ExtendedCssRuntimeError> {
-    match pattern.kind {
-        ExtendedCssPatternKind::Regex => adapter.matches_regex(
-            &pattern.value.value,
-            pattern
-                .flags
-                .as_ref()
-                .map_or("", |flags| flags.value.as_str()),
-            subject,
-        ),
-        ExtendedCssPatternKind::Wildcard => Ok(wildcard_matches(&pattern.value.value, subject)),
-        ExtendedCssPatternKind::Literal => Ok(match mode {
-            MatchMode::Contains => subject.contains(&pattern.value.value),
-            MatchMode::Exact => subject == pattern.value.value,
-        }),
-    }
-}
-
-fn matches_inline_pattern<A: ExtendedCssDomAdapter>(
-    adapter: &A,
-    pattern: &str,
-    subject: &str,
-) -> Result<bool, ExtendedCssRuntimeError> {
-    if let Some(rest) = pattern.strip_prefix('/') {
-        let Some(close) = rest.rfind('/') else {
-            return Ok(pattern == subject);
-        };
-        adapter.matches_regex(&rest[..close], &rest[close + 1..], subject)
-    } else if pattern.contains('*') {
-        Ok(wildcard_matches(pattern, subject))
-    } else {
-        Ok(pattern == subject)
-    }
-}
-
-fn wildcard_matches(pattern: &str, subject: &str) -> bool {
-    let parts: Vec<_> = pattern.split('*').collect();
-    if parts.len() == 1 {
-        return pattern == subject;
-    }
-    let mut offset = 0;
-    let anchored_start = !pattern.starts_with('*');
-    let anchored_end = !pattern.ends_with('*');
-    for (index, part) in parts.iter().enumerate() {
-        if part.is_empty() {
-            continue;
-        }
-        let Some(relative) = subject[offset..].find(part) else {
-            return false;
-        };
-        if index == 0 && anchored_start && relative != 0 {
-            return false;
-        }
-        offset += relative + part.len();
-    }
-    !anchored_end
-        || parts
-            .last()
-            .is_none_or(|part| part.is_empty() || subject.ends_with(part))
 }
 
 fn deduplicate<N: Copy + Eq>(nodes: Vec<N>) -> Vec<N> {

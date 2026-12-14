@@ -140,6 +140,14 @@ AdGuard/uBO branch-list differences, and returns action plans instead of
 mutating a host. Product-specific observer/action execution remains in the
 overlay layer rather than being inferred from static parsing.
 
+Runtime profiles are orthogonal to the syntax AST: they select branch-list
+semantics and product-only admission for `others`, `content`, and
+`watch-attr`. uBOL is represented separately from uBlock despite sharing the
+parser dialect. `watch-attr` produces an `ExtendedCssObservationPlan`, and
+`ExtendedCssActionAdapter` performs any explicit mutation after planning.
+Application is deliberately host-owned and records only bounded before/after
+attempts; the evaluator supplies no hidden DOM observer or rollback claim.
+
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
 platform inherits one registered base and can override independently tagged
