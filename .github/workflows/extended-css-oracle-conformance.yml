@@ -87,6 +87,10 @@ jobs:
         working-directory: project
         run: python3 tools/reference_check.py verify-oracle-sources --manifest tools/extended-css-oracle-sources.toml
 
+      - name: Install pinned AdGuard ExtendedCss dependencies
+        shell: bash
+        run: npm exec --yes --package=pnpm@10.33.4 -- pnpm --dir "$ADBLOCK_AST_EXTCSS_ADGUARD_ROOT" install --frozen-lockfile --ignore-scripts
+
       - name: Check extended CSS oracle workflow pins
         working-directory: project
         run: python3 tools/extended_css_reference.py check-workflow --manifest tools/extended-css-oracle-sources.toml --workflow .github/workflows/extended-css-oracle-conformance.yml
@@ -94,3 +98,7 @@ jobs:
       - name: Run extended CSS protocol smoke corpus
         working-directory: project
         run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles.jsonl --adapter fixture-self=tools/tests/fakes/extended_css_oracle_adapter.py --report "$RUNNER_TEMP/extended-css-oracle-fake.jsonl"
+
+      - name: Run pinned AdGuard ExtendedCss parse and analysis observations
+        working-directory: project
+        run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-adguard.jsonl --adapter adguard-extended-css=tools/extended-css-oracle-adapters/adguard.mjs --report "$RUNNER_TEMP/extended-css-oracle-adguard.jsonl"

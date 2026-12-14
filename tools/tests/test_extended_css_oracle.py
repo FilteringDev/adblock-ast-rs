@@ -21,6 +21,9 @@ import reference_check  # noqa: E402
 
 
 CORPUS = TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles.jsonl"
+ADGUARD_CORPUS = (
+    TOOLS_DIRECTORY / "fixtures" / "extended-css-oracles-adguard.jsonl"
+)
 FAKE_ADAPTER = (
     Path(__file__).resolve().parent
     / "fakes"
@@ -51,6 +54,28 @@ class ExtendedCssOracleTest(unittest.TestCase):
         )
         self.assertEqual(len(reports), len(fixtures))
         self.assertTrue(all(report["status"] == "matched" for report in reports))
+
+    def test_adguard_corpus_separates_selector_and_css_rule_stages(self) -> None:
+        fixtures = extended_css_oracle.load_fixtures(ADGUARD_CORPUS)
+        self.assertEqual(
+            {fixture.adapter for fixture in fixtures},
+            {"adguard-extended-css"},
+        )
+        self.assertEqual(
+            {fixture.context for fixture in fixtures},
+            {"selector", "css-rule"},
+        )
+        self.assertEqual(
+            {fixture.stage for fixture in fixtures},
+            {"recognize", "parse", "normalize", "analyze"},
+        )
+        self.assertTrue(
+            (
+                TOOLS_DIRECTORY
+                / "extended-css-oracle-adapters"
+                / "adguard.mjs"
+            ).is_file()
+        )
 
     def test_observation_and_fixture_shapes_are_bounded_and_exact(self) -> None:
         fixture_value = json.loads(CORPUS.read_text(encoding="utf-8").splitlines()[0])
