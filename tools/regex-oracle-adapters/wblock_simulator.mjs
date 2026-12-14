@@ -10,7 +10,7 @@ import {
 installFailureBoundary('wblock-webkit');
 
 const root = requireRoot('ADBLOCK_AST_WBLOCK_ROOT');
-requireHead(root, '7fc549bf2bc6349b73f0ab643f4d5ab77a23540e');
+requireHead(root, '04aa9ceac013a6a7e1b9c481c4f19b59e3f48520');
 
 const { compileRuleList, simulate } = await import(
     pathToFileURL(resolve(
