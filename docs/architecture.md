@@ -288,6 +288,14 @@ local gate for a supplied debug command, while the scheduled/manual
 adapters. Normal Rust builds, tests, and the published package do not depend on
 these roots or on any engine adapter.
 
+Extended-CSS conformance has a separate exact-pin manifest and JSONL stages
+(`recognize`, `parse`, `normalize`, `analyze`). Its checker reuses the common
+clean/blobs/submodule verifier but applies an independent workflow contract:
+source repositories appear only in pinned `actions/checkout` steps, staging is
+moved to `RUNNER_TEMP`, and no checkout or stderr/artifact source is uploaded.
+The parser model and runtime tests remain ordinary Rust tests; oracle output is
+behavior evidence, not a crate dependency or generated compatibility data.
+
 The uBO layer keeps upstream JavaScript loading outside the repository and uses
 only thin entrypoints from the pinned checkouts. The MV2 adapter observes
 parser, compiler, request/domain/header engine, replacement-parser, and stock

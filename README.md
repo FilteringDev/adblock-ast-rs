@@ -283,6 +283,29 @@ The corpus deliberately distinguishes structurally accepted `a{,}` and
 lookaround from later WebKit/runtime rejection. Simulator acceptance is not an
 actual macOS WebKit compilation claim.
 
+## Optional extended-CSS oracle protocol
+
+Extended selector investigations use a separate behavior-only source contract
+in `tools/extended-css-oracle-sources.toml`. Its first admission pins AdGuard
+ExtendedCss by exact commit and selected parser/model/license blobs. Later
+layers add uBO/uBOL, ABP/Brave, wBlock, and Safari-bound observations without
+changing this protocol.
+
+`tools/extended_css_oracle.py` accepts bounded JSONL fixtures with `schema`,
+unique `id`/`case`/`adapter`, a stage (`recognize`, `parse`, `normalize`, or
+`analyze`), `context`, `input`, `options`, and adapter-specific `expected`.
+Accepted responses may include canonical text, operator/action names, and
+issue codes. Rejected responses require a bounded reason. `unsupported`,
+`unavailable`, and valid observation results remain distinct: a missing
+checkout/adapter is tooling unavailability, not an engine outcome.
+
+`tools/run-with-extended-css-oracles.sh` verifies explicitly named roots before
+running an optional local debug command. The scheduled/manual workflow uses
+credential-free pinned `actions/checkout`, moves every checkout to
+`RUNNER_TEMP`, and exposes only root paths through environment variables. No
+source checkout or third-party stderr is uploaded or required by normal Cargo
+commands.
+
 ## Regex conformance matrix
 
 The optional oracle workflow has two modes:
@@ -634,7 +657,7 @@ RUSTDOCFLAGS='-D warnings' cargo doc --no-default-features --no-deps --locked
 | `src/walker.rs` | Implemented read-only AST walk and search API. |
 | `src/tokenizer.rs`, `src/utils.rs` | Implemented borrowed tokenization, line scanning, and shared lexical helpers. |
 | `tests/` | Public API and behavior regression tests. |
-| `tools/` | Stdlib-only reference isolation and regex oracle protocol tooling; excluded from Cargo packages. |
+| `tools/` | Stdlib-only reference isolation and regex/extended-CSS oracle protocol tooling; excluded from Cargo packages. |
 | `docs/architecture.md` | The TypeScript-to-Rust responsibility map and implementation order. |
 | `.github/workflows/` | Required repository and moving-toolchain checks. |
 

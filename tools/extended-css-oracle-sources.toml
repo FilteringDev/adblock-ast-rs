@@ -1,0 +1,22 @@
+schema_version = 1
+
+[[source]]
+key = "adguard-extended-css"
+provider = "github"
+repository = "AdguardTeam/ExtendedCss"
+checkout = "https://github.com/AdguardTeam/ExtendedCss"
+environment = "ADBLOCK_AST_EXTCSS_ADGUARD_ROOT"
+adapter = "adguard-extended-css"
+commit = "02e7e5db5888560ba46265777f517a025bba2f2d"
+snapshot = "2026-12-12"
+runtime = "node"
+runtime_version = "26.14.0"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "Pinned AdGuard ExtendedCss selector recognition, parse, normalization, and action analysis behavior"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "e72bfddabc15be5718a7cc061ac10e47741d8219" },
+    { kind = "manifest", path = "package.json", sha = "4aab2eef693f6a8edf5e6c41f5f788dec9f06682" },
+    { kind = "code-entry", path = "src/selector/parser.ts", sha = "c6b1880b7971ed31240891f7f1d0337122416d2e" },
+    { kind = "code-entry", path = "src/selector/nodes.ts", sha = "ae1fabff7ebf38aba259047a96b9fc062c11f215" },
+]
