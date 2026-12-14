@@ -19,8 +19,7 @@ pub const DEFAULT_DIFF_UPDATE_CHAIN_LIMIT: usize = 10;
 /// One exact, installed filter-list snapshot owned by the caller.
 ///
 /// `resource_name` is the exact `Diff-Path` fragment and patch block name.
-/// Two resources may have the same name when their canonical source URLs
-/// differ.
+/// Two resources may share a name when their canonical source URLs differ.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DiffUpdateResource {
     url: String,
@@ -103,7 +102,6 @@ impl Default for DiffUpdateOptions {
 }
 
 /// The immutable request for one caller-owned fetch operation.
-///
 /// The URL is fragment-free and canonical. Resources sharing an identical URL
 /// are represented by distinct exact fragment selectors in this one plan.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -140,7 +138,7 @@ impl DiffUpdateFetchPlan {
     }
 }
 
-/// A caller-provided response for the currently active fetch plan.
+/// A caller-provided response for the active fetch plan.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DiffUpdateFetchResponse {
     /// A 200 response body. Empty bytes have unavailable/30-minute semantics.
@@ -220,7 +218,7 @@ pub enum DiffUpdateScheduleKind {
     FullSyncFallback,
 }
 
-/// A checked epoch-second scheduling decision.
+/// A checked scheduling decision in epoch seconds.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct DiffUpdateSchedule {
     kind: DiffUpdateScheduleKind,
@@ -354,7 +352,7 @@ enum TerminalState {
     Failed(DiffUpdateFailure),
 }
 
-/// Transport-agnostic synchronous differential-update processor.
+/// Transport-agnostic synchronous update processor.
 ///
 /// Construction performs no I/O. Call [`poll`](Self::poll), execute the
 /// returned fetch plan with any blocking or asynchronous caller, and pass the
