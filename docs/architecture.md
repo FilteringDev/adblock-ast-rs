@@ -131,6 +131,15 @@ every selector branch carries the same action. The converted value is
 validated and generated before return; unavailable, unknown, or lossy target
 facts fail closed.
 
+`extended_css_runtime` is a separate dependency-free semantic boundary. Its
+generic `ExtendedCssDomAdapter` supplies native selector scope, relationships,
+text, attribute/property/CSS values, regex, path/media, XPath, and shadow
+queries behind explicit runtime capability tags. The evaluator consumes only
+typed AST operations, recursively bounds nested selectors, preserves
+AdGuard/uBO branch-list differences, and returns action plans instead of
+mutating a host. Product-specific observer/action execution remains in the
+overlay layer rather than being inferred from static parsing.
+
 `PlatformRegistry` is an immutable, explicitly supplied compatibility layer.
 It has no process-global mutable registration state. A custom concrete
 platform inherits one registered base and can override independently tagged

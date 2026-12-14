@@ -20,6 +20,7 @@ mod ast_utils;
 pub mod compatibility_tables;
 pub mod converter;
 pub mod errors;
+pub mod extended_css_runtime;
 pub mod generator;
 pub mod nodes;
 pub mod parser;
@@ -49,6 +50,11 @@ pub use errors::{
     CapacityOverflowError, CapacityRegion, ConversionError, ConversionErrorKind, GenerationError,
     GenerationErrorKind, ParseError, ParseErrorKind, SourceSpanError, ValidationError,
     ValidationErrorKind,
+};
+pub use extended_css_runtime::{
+    ExtendedCssActionPlan, ExtendedCssDomAdapter, ExtendedCssRuntime,
+    ExtendedCssRuntimeCapabilities, ExtendedCssRuntimeError, ExtendedCssRuntimeErrorKind,
+    ExtendedCssRuntimeOptions, ExtendedCssRuntimeResult,
 };
 pub use generator::{ExtendedCssGenerator, FilterListGenerator, RuleGenerator};
 pub use nodes::{
