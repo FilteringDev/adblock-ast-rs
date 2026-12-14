@@ -286,6 +286,21 @@ writes the Cargo manifest or worker into the admitted checkout. The GitLab ABP
 source remains an exact clean, shallow-free checkout moved into `RUNNER_TEMP`
 before its path variable is exposed.
 
+wBlock and Safari require their independently pinned runtimes:
+
+```sh
+ADBLOCK_AST_EXTCSS_WBLOCK_ROOT=/outside/wBlock \
+ADBLOCK_AST_EXTCSS_SAFARI_ROOT=/outside/SafariConverterLib \
+python3 tools/extended_css_oracle.py \
+  --fixtures tools/fixtures/extended-css-oracles-wblock-safari.jsonl \
+  --adapter wblock-extended-css=tools/extended-css-oracle-adapters/wblock.py \
+  --adapter safari-extended-css=tools/extended-css-oracle-adapters/safari.py
+```
+
+The wBlock adapter builds outside its checkout. The Safari adapter requires
+Swift 6.4.3 and records advanced-rule text; it does not claim WebKit
+compilation, browser installation, or DOM execution.
+
 The extended-CSS workflow materializes source only through exact pinned
 `actions/checkout` steps, moves each checkout into `RUNNER_TEMP`, and passes
 paths only through the manifest-declared environment variable. Normal builds
