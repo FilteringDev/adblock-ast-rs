@@ -491,6 +491,14 @@ pub enum DiffPatchGenerationErrorKind {
     InvalidEdit,
     /// Generation would exceed an admitted output bound.
     CapacityOverflow,
+    /// One generator option is inconsistent or cannot be represented.
+    InvalidConfiguration,
+    /// Snapshot input is invalid for exact RCS line framing.
+    InvalidInput,
+    /// The bounded edit-script work budget was exhausted.
+    WorkLimitExceeded,
+    /// Applying the generated patch did not reproduce the exact target.
+    SelfApplyMismatch,
 }
 
 /// A failure to serialize an owned differential-patch AST.

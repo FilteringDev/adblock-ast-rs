@@ -216,6 +216,7 @@ fn constructs_canonical_directed_ast_and_bounds_generation() {
     let options = DiffPatchGenerateOptions {
         max_output_bytes: 3,
         preserve_raw: false,
+        ..DiffPatchGenerateOptions::default()
     };
     assert!(DiffPatchGenerator::generate_with_options(&patch, &options).is_err());
 }

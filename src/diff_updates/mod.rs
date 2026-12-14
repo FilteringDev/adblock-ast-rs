@@ -25,8 +25,9 @@
 //! verifies exact caller-owned byte buffers from typed directive expectations.
 //! [`DiffPatchApplier`] transactionally applies parsed operations to byte
 //! buffers while retaining base line endings and added payload framing.
-//! Transport, URL joining, downloads, and patch generation from snapshots are
-//! intentionally outside this responsibility.
+//! [`DiffPatchGenerator::between`] uses a bounded portable line edit script,
+//! then self-applies and exact-verifies every generated patch. Transport, URL
+//! joining, and downloads are intentionally outside this responsibility.
 
 mod analysis;
 mod apply;
@@ -36,6 +37,7 @@ mod patch_generator;
 mod patch_model;
 mod patch_parser;
 mod path;
+mod snapshot;
 
 pub use crate::errors::{
     DiffApplyDigestMismatch, DiffApplyError, DiffApplyErrorKind, DiffDigestError,
@@ -51,7 +53,7 @@ pub use digest::{
     verify_diff_digests,
 };
 pub use model::{DiffPath, DiffPathAnalysis, DiffPathSource, DiffPathState, DiffResolution};
-pub use patch_generator::{DiffPatchGenerateOptions, DiffPatchGenerator, RcsDiffGenerator};
+pub use patch_generator::{DiffPatchGenerator, RcsDiffGenerator};
 pub use patch_model::{
     DiffBlock, DiffDigestAlgorithm, DiffDirective, DiffField, DiffFieldRecord, DiffInvalidRecord,
     DiffLineEnding, DiffPatch, DiffPatchAnalysis, DiffPatchSource, DiffPayloadLine, RcsEdit,
@@ -61,6 +63,7 @@ pub use patch_parser::{
     DiffPatchParseErrorHandler, DiffPatchParseMode, DiffPatchParseOptions, DiffPatchParser,
 };
 pub use path::DiffPathParser;
+pub use snapshot::{DiffPatchDigestConfig, DiffPatchEqualPolicy, DiffPatchGenerateOptions};
 
 /// Strictly parses a standalone `Diff-Path` metadata value.
 ///
@@ -113,6 +116,23 @@ pub fn parse_diff_patch_at(
 /// values and admitted output-limit overflow.
 pub fn generate_diff_patch(patch: &DiffPatch) -> Result<String, DiffPatchGenerationError> {
     DiffPatchGenerator::generate(patch)
+}
+
+/// Generates a bounded, exact-byte RCS patch from raw snapshots.
+///
+/// The SHA-1 digest policy is used by default. The returned AST is
+/// self-applied and digest-verified before return.
+///
+/// # Errors
+///
+/// Returns [`DiffPatchGenerationError`] for limits, unrepresentable framing,
+/// invalid names, or failed self-verification.
+pub fn generate_diff_patch_between(
+    source: impl AsRef<[u8]>,
+    target: impl AsRef<[u8]>,
+    name: Option<&str>,
+) -> Result<DiffPatch, DiffPatchGenerationError> {
+    DiffPatchGenerator::between(source, target, name)
 }
 
 /// Summarizes a parsed patch without applying edits or calculating digests.

@@ -640,7 +640,7 @@ fn append_payload(
     payload: &DiffPayloadLine,
     options: &DiffPatchApplyOptions,
 ) -> Result<(), DiffApplyError> {
-    append_bytes(output, payload.text().as_bytes(), options)?;
+    append_bytes(output, payload.bytes(), options)?;
     append_bytes(output, payload.line_ending().as_str().as_bytes(), options)?;
     increment_lines(output_lines, options)
 }
