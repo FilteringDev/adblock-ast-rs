@@ -261,6 +261,20 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
             "--fixtures tools/fixtures/extended-css-oracles.jsonl "
             "--adapter fixture-self=tools/tests/fakes/extended_css_oracle_adapter.py"
         ),
+        (
+            "python3 tools/extended_css_matrix.py "
+            '--report "$RUNNER_TEMP/extended-css-oracle-smoke.jsonl" '
+            '--output "$RUNNER_TEMP/extended-css-matrix-smoke.json"'
+        ),
+        (
+            "python3 tools/extended_css_matrix.py "
+            '--report "$RUNNER_TEMP/extended-css-oracle-fake.jsonl" '
+            '--report "$RUNNER_TEMP/extended-css-oracle-adguard.jsonl" '
+            '--report "$RUNNER_TEMP/extended-css-oracle-ubo.jsonl" '
+            '--report "$RUNNER_TEMP/extended-css-oracle-abp-brave.jsonl" '
+            '--report "$RUNNER_TEMP/extended-css-oracle-wblock-safari.jsonl" '
+            '--output "$RUNNER_TEMP/extended-css-matrix-full.json"'
+        ),
     }
     for required in required_text:
         if required not in workflow:

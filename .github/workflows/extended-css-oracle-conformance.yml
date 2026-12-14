@@ -42,6 +42,10 @@ jobs:
         working-directory: project
         run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles.jsonl --adapter fixture-self=tools/tests/fakes/extended_css_oracle_adapter.py --report "$RUNNER_TEMP/extended-css-oracle-smoke.jsonl"
 
+      - name: Aggregate extended CSS smoke matrix
+        working-directory: project
+        run: python3 tools/extended_css_matrix.py --report "$RUNNER_TEMP/extended-css-oracle-smoke.jsonl" --output "$RUNNER_TEMP/extended-css-matrix-smoke.json"
+
   extended-css-oracle-conformance:
     name: Pinned behavior-only extended CSS references
     if: github.event_name != 'pull_request'
@@ -189,3 +193,7 @@ jobs:
       - name: Run pinned wBlock and Safari boundary observations
         working-directory: project
         run: python3 tools/extended_css_oracle.py --fixtures tools/fixtures/extended-css-oracles-wblock-safari.jsonl --adapter wblock-extended-css=tools/extended-css-oracle-adapters/wblock.py --adapter safari-extended-css=tools/extended-css-oracle-adapters/safari.py --report "$RUNNER_TEMP/extended-css-oracle-wblock-safari.jsonl"
+
+      - name: Aggregate full extended CSS conformance matrix
+        working-directory: project
+        run: python3 tools/extended_css_matrix.py --report "$RUNNER_TEMP/extended-css-oracle-fake.jsonl" --report "$RUNNER_TEMP/extended-css-oracle-adguard.jsonl" --report "$RUNNER_TEMP/extended-css-oracle-ubo.jsonl" --report "$RUNNER_TEMP/extended-css-oracle-abp-brave.jsonl" --report "$RUNNER_TEMP/extended-css-oracle-wblock-safari.jsonl" --output "$RUNNER_TEMP/extended-css-matrix-full.json"

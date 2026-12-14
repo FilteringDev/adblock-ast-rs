@@ -44,6 +44,14 @@ classification into the advanced path, while native Safari rule counts prove
 only the simple conversion boundary. Neither result asserts WebKit compilation
 or browser application.
 
+The final conformance workflow keeps per-product JSONL reports in runner
+temporary storage and aggregates only adapter/stage counts with
+`extended_css_matrix.py`. `observed` means an admitted successful observation,
+`unsupported` means the product explicitly rejected the stage, and
+`unavailable` is reserved for advanced behavior outside the oracle boundary.
+Source paths, raw stderr, third-party code, and individual AST dumps are not
+part of the matrix output.
+
 The public API follows the conceptual AGTree v5 split:
 
 ```text
