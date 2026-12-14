@@ -18,7 +18,44 @@ pub(super) fn validate_regex_input(
     exact_semantic_span: bool,
     result: &mut ValidationResult,
 ) -> bool {
-    let extraction = analyze_regex(input, context, RegexProfile::ecmascript_legacy());
+    validate_regex_input_with_extraction(
+        input,
+        context,
+        context,
+        options,
+        source_span,
+        exact_semantic_span,
+        result,
+    )
+}
+
+pub(super) fn validate_typed_procedural_regex(
+    input: &str,
+    options: &ValidationOptions,
+    source_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) -> bool {
+    validate_regex_input_with_extraction(
+        input,
+        RegexContext::ProceduralSelector,
+        RegexContext::NetworkPattern,
+        options,
+        source_span,
+        true,
+        result,
+    )
+}
+
+fn validate_regex_input_with_extraction(
+    input: &str,
+    context: RegexContext,
+    extraction_context: RegexContext,
+    options: &ValidationOptions,
+    source_span: Option<SourceSpan>,
+    exact_semantic_span: bool,
+    result: &mut ValidationResult,
+) -> bool {
+    let extraction = analyze_regex(input, extraction_context, RegexProfile::ecmascript_legacy());
     if !extraction.is_present() {
         return false;
     }
@@ -82,7 +119,7 @@ pub(super) fn validate_regex_input(
         }
     }
     for (stage_index, stage) in stages.iter().enumerate() {
-        let analysis = analyze_regex(input, context, stage.profile());
+        let analysis = analyze_regex(input, extraction_context, stage.profile());
         if !analysis.is_present() {
             push_regex_error(
                 result,
