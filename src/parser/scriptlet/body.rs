@@ -4,8 +4,8 @@ use crate::nodes::{Parameter, ScriptletInjectionRuleBody};
 use super::super::ParserOptions;
 use super::Offsetter;
 use super::calls::{
-    self as calls, final_closing_parenthesis, make_body, parameter_list, parse_quoted_argument,
-    separator_positions, validate_call_inner_delimiters,
+    self as calls, abp_semicolon_positions, final_closing_parenthesis, make_body, parameter_list,
+    parse_quoted_argument, separator_positions, validate_call_inner_delimiters,
 };
 use super::syntax::trimmed_range;
 
@@ -153,7 +153,7 @@ pub(super) fn parse_abp_body(
         ));
     }
 
-    let semicolons = separator_positions(input, b';', body_start, body_end, false);
+    let semicolons = abp_semicolon_positions(input, body_start, body_end);
     let mut ranges = Vec::new();
     let mut call_start = body_start;
     for semicolon in semicolons {
@@ -162,23 +162,11 @@ pub(super) fn parse_abp_body(
     }
     ranges.push((call_start, body_end));
 
-    if ranges
-        .last()
-        .is_some_and(|(start, end)| trimmed_range(input, *start, *end).0 == *end)
-    {
-        ranges.pop();
-    }
-
     let mut calls = Vec::new();
     for (start, end) in ranges {
         let (call_start, call_end) = trimmed_range(input, start, end);
         if call_start == call_end {
-            return Err(offsetter.error(
-                ParseErrorKind::ExpectedToken,
-                "Adblock Plus snippet body contains an empty call",
-                start,
-                end,
-            ));
+            continue;
         }
         calls.push(calls::parse_abp_call(
             input, call_start, call_end, options, offsetter,

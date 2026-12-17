@@ -189,6 +189,14 @@ fn javascript_runtime() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([javascript_stage(RegexStage::RuntimeJavaScript)])
 }
 
+fn procedural_selector_runtime() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::RuntimeJavaScript,
+        RegexEngine::JavaScript,
+        RegexProfile::procedural_selector(),
+    )])
+}
+
 fn declarative_network() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([
         javascript_stage(RegexStage::SourceJavaScript),
@@ -423,8 +431,8 @@ impl PlatformRegexFamily {
                 | C::MatchesPath
                 | C::JsonPathInline
                 | C::JsonPathNeedle
-                | C::ScriptletArgument
-                | C::ProceduralSelector => javascript_runtime(),
+                | C::ScriptletArgument => javascript_runtime(),
+                C::ProceduralSelector => procedural_selector_runtime(),
                 C::ReplaceValue if firefox => javascript_runtime(),
                 C::HlsValue | C::UrlTransformValue | C::ReplaceValue => {
                     RegexContextBehavior::Unsupported
@@ -432,11 +440,10 @@ impl PlatformRegexFamily {
             },
             Self::UboMv3Extension => match context {
                 C::NetworkPattern => declarative_network(),
-                C::MatchesPath
-                | C::JsonPathInline
-                | C::JsonPathNeedle
-                | C::ScriptletArgument
-                | C::ProceduralSelector => javascript_runtime(),
+                C::MatchesPath | C::JsonPathInline | C::JsonPathNeedle | C::ScriptletArgument => {
+                    javascript_runtime()
+                }
+                C::ProceduralSelector => procedural_selector_runtime(),
                 C::HeaderValue
                 | C::RemoveParamValue
                 | C::ReplaceValue

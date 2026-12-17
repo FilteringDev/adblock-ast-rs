@@ -47,7 +47,10 @@ impl ExtendedCssDialect {
 pub enum ExtendedCssOperatorKind {
     /// Select descendants matching a nested selector or operator chain.
     Has,
-    /// Select candidates matching any nested branch.
+    /// Legacy explicit form for a selector-list union.
+    ///
+    /// Extended-CSS parsers retain `:is(...)` as native CSS instead of
+    /// producing this procedural kind.
     Is,
     /// Exclude candidates matching nested branches.
     Not,
@@ -157,7 +160,11 @@ pub enum ExtendedCssPatternKind {
     Literal,
     /// Slash-delimited regular expression.
     Regex,
-    /// Wildcard-bearing value interpreted by the operator.
+    /// Explicit wildcard or glob value whose semantics are supplied by the model.
+    ///
+    /// Parsers do not infer this kind from `*` in procedural text: a text star
+    /// remains [`Self::Literal`] unless a separate dialect rule commits glob
+    /// syntax.
     Wildcard,
 }
 

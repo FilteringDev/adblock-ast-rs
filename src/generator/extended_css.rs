@@ -332,23 +332,7 @@ fn generate_pattern(pattern: &ExtendedCssPattern) -> Result<String, GenerationEr
                     span,
                 ));
             }
-            let unescaped_slash =
-                pattern
-                    .value
-                    .value
-                    .as_bytes()
-                    .iter()
-                    .enumerate()
-                    .any(|(index, byte)| {
-                        *byte == b'/'
-                            && pattern.value.value.as_bytes()[..index]
-                                .iter()
-                                .rev()
-                                .take_while(|byte| **byte == b'\\')
-                                .count()
-                                % 2
-                                == 0
-                    });
+            let unescaped_slash = has_unescaped_slash_outside_class(&pattern.value.value);
             if unescaped_slash {
                 return Err(error(
                     "regular-expression pattern contains an unescaped slash",
@@ -388,6 +372,22 @@ fn generate_pattern(pattern: &ExtendedCssPattern) -> Result<String, GenerationEr
         }
     }
     Ok(output)
+}
+
+fn has_unescaped_slash_outside_class(input: &str) -> bool {
+    let mut in_class = false;
+    for (index, byte) in input.as_bytes().iter().copied().enumerate() {
+        if crate::utils::is_escaped_at(input, index) {
+            continue;
+        }
+        match (in_class, byte) {
+            (false, b'[') => in_class = true,
+            (true, b']') => in_class = false,
+            (false, b'/') => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn generate_name(

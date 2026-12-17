@@ -10,6 +10,7 @@ use crate::parser::scriptlet::Offsetter;
 use crate::parser::selector::{
     parse_relative_selector_list, parse_selector_list as parse_native_selector_list,
 };
+use crate::utils::has_committed_regex_close;
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub(super) enum PseudoRole {
@@ -275,6 +276,7 @@ fn find_next_known_pseudo(
     let mut quote = None;
     let mut stack = Vec::new();
     let mut regex = false;
+    let mut regex_class = false;
     let mut index = start;
     while index < end {
         let byte = bytes[index];
@@ -290,15 +292,16 @@ fn find_next_known_pseudo(
             continue;
         }
         if regex {
-            if byte == b'/' {
-                regex = false;
-            }
+            advance_regex(byte, &mut regex, &mut regex_class);
             index += 1;
             continue;
         }
         match byte {
             b'\'' | b'"' | b'`' => quote = Some(byte),
-            b'/' if can_start_regex(input, index, start) => regex = true,
+            b'/' if can_start_regex(input, index, start, end) => {
+                regex = true;
+                regex_class = false;
+            }
             b'(' | b'[' | b'{' => stack.push((byte, index)),
             b')' => close_delimiter(b')', b'(', index, &mut stack, offsetter)?,
             b']' => close_delimiter(b']', b'[', index, &mut stack, offsetter)?,
@@ -368,6 +371,7 @@ pub(super) fn matching_close(
     let mut stack = vec![(b'(', open)];
     let mut quote = None;
     let mut regex = false;
+    let mut regex_class = false;
     let mut index = open + 1;
     while index < end {
         let byte = bytes[index];
@@ -383,15 +387,16 @@ pub(super) fn matching_close(
             continue;
         }
         if regex {
-            if byte == b'/' {
-                regex = false;
-            }
+            advance_regex(byte, &mut regex, &mut regex_class);
             index += 1;
             continue;
         }
         match byte {
             b'\'' | b'"' | b'`' => quote = Some(byte),
-            b'/' if can_start_regex(input, index, open + 1) => regex = true,
+            b'/' if can_start_regex(input, index, open + 1, end) => {
+                regex = true;
+                regex_class = false;
+            }
             b'(' | b'[' | b'{' => stack.push((byte, index)),
             b')' | b']' | b'}' => {
                 close_delimiter(byte, matching_open(byte), index, &mut stack, offsetter)?;
@@ -418,6 +423,7 @@ fn split_branches(input: &str, offsetter: Offsetter) -> Result<Vec<(usize, usize
     let mut quote = None;
     let mut stack = Vec::new();
     let mut regex = false;
+    let mut regex_class = false;
     let mut index = 0;
     while index < input.len() {
         let byte = bytes[index];
@@ -433,15 +439,16 @@ fn split_branches(input: &str, offsetter: Offsetter) -> Result<Vec<(usize, usize
             continue;
         }
         if regex {
-            if byte == b'/' {
-                regex = false;
-            }
+            advance_regex(byte, &mut regex, &mut regex_class);
             index += 1;
             continue;
         }
         match byte {
             b'\'' | b'"' | b'`' => quote = Some(byte),
-            b'/' if can_start_regex(input, index, start) => regex = true,
+            b'/' if can_start_regex(input, index, start, input.len()) => {
+                regex = true;
+                regex_class = false;
+            }
             b'(' | b'[' | b'{' => stack.push((byte, index)),
             b')' | b']' | b'}' => {
                 close_delimiter(byte, matching_open(byte), index, &mut stack, offsetter)?
@@ -487,7 +494,6 @@ fn split_branches(input: &str, offsetter: Offsetter) -> Result<Vec<(usize, usize
 fn pseudo_role(name: &str, functional: bool) -> Option<PseudoRole> {
     Some(match name {
         "has" | "-abp-has" => PseudoRole::Operator(Some(ExtendedCssOperatorKind::Has)),
-        "is" => PseudoRole::Operator(Some(ExtendedCssOperatorKind::Is)),
         "not" => PseudoRole::Operator(Some(ExtendedCssOperatorKind::Not)),
         "contains" | "has-text" | "-abp-contains" => {
             PseudoRole::Operator(Some(ExtendedCssOperatorKind::Contains))
@@ -540,6 +546,7 @@ fn is_native_functional_pseudo(name: &str) -> bool {
             | "slotted"
             | "state"
             | "where"
+            | "is"
             | "any"
             | "any-link"
             | "-moz-any"
@@ -606,11 +613,21 @@ fn source_span(
     })
 }
 
-fn can_start_regex(input: &str, index: usize, floor: usize) -> bool {
+fn can_start_regex(input: &str, index: usize, floor: usize, end: usize) -> bool {
     input.as_bytes()[floor..index]
         .iter()
         .rfind(|byte| !byte.is_ascii_whitespace())
         .is_none_or(|byte| matches!(*byte, b'(' | b',' | b'=' | b':'))
+        && has_committed_regex_close(input, index + 1, end)
+}
+
+fn advance_regex(byte: u8, regex: &mut bool, in_class: &mut bool) {
+    match (*in_class, byte) {
+        (false, b'[') => *in_class = true,
+        (true, b']') => *in_class = false,
+        (false, b'/') => *regex = false,
+        _ => {}
+    }
 }
 
 const fn matching_open(close: u8) -> u8 {

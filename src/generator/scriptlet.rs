@@ -283,6 +283,11 @@ fn generate_argument(
     output: &mut String,
 ) -> Result<(), GenerationError> {
     let quote = match argument.quote {
+        _ if matches!(style, ParameterStyle::AdblockPlus)
+            && argument.quote != QuoteKind::Unquoted =>
+        {
+            Some('\'')
+        }
         QuoteKind::Single => Some('\''),
         QuoteKind::Double => Some('"'),
         QuoteKind::Backtick => Some('`'),
@@ -300,10 +305,15 @@ fn generate_argument(
                 .or(rule.metadata.span),
         ));
     }
-
     if let Some(quote) = quote {
-        let escaped = escape_selected_quote(&argument.value, quote);
+        let escaped = if matches!(style, ParameterStyle::AdblockPlus) {
+            escape_abp_argument(&argument.value, true)
+        } else {
+            escape_selected_quote(&argument.value, quote)
+        };
         write!(output, "{quote}{escaped}{quote}").expect("writing to a String cannot fail");
+    } else if matches!(style, ParameterStyle::AdblockPlus) {
+        output.push_str(&escape_abp_argument(&argument.value, false));
     } else {
         let character = match style {
             ParameterStyle::UBlockOrigin => ',',
@@ -313,6 +323,26 @@ fn generate_argument(
         output.push_str(&escape_unescaped_occurrences(&argument.value, character));
     }
     Ok(())
+}
+
+fn escape_abp_argument(input: &str, quoted: bool) -> String {
+    let mut output = String::with_capacity(input.len());
+    for character in input.chars() {
+        match character {
+            '\\' => output.push_str("\\\\"),
+            '\'' => output.push_str("\\'"),
+            '\n' => output.push_str("\\n"),
+            '\r' => output.push_str("\\r"),
+            '\t' => output.push_str("\\t"),
+            ';' if !quoted => output.push_str("\\;"),
+            character if !quoted && character.is_whitespace() => {
+                output.push('\\');
+                output.push(character);
+            }
+            character => output.push(character),
+        }
+    }
+    output
 }
 
 fn escape_selected_quote(input: &str, quote: char) -> String {

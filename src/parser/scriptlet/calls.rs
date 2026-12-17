@@ -16,29 +16,40 @@ pub(super) fn parse_abp_call(
     options: &ParserOptions,
     offsetter: Offsetter,
 ) -> Result<ParameterList, ParseError> {
-    let bytes = input.as_bytes();
     let mut children = Vec::new();
     let mut token_start = None;
-    let mut quote: Option<(u8, usize)> = None;
+    let mut quote_start = None;
+    let mut escaped = false;
     let mut index = start;
 
     while index < end {
-        let byte = bytes[index];
-        if let Some((open_quote, _)) = quote {
-            if byte == open_quote && !is_escaped_at(input, index) {
-                quote = None;
+        let character = input[index..]
+            .chars()
+            .next()
+            .expect("index is a UTF-8 boundary");
+        let next = index + character.len_utf8();
+        if escaped {
+            escaped = false;
+            index = next;
+            continue;
+        }
+        if character == '\\' {
+            token_start.get_or_insert(index);
+            escaped = true;
+            index = next;
+            continue;
+        }
+        if character == '\'' {
+            token_start.get_or_insert(index);
+            if quote_start.is_some() {
+                quote_start = None;
+            } else {
+                quote_start = Some(index);
             }
             index += 1;
             continue;
         }
-        if matches!(byte, b'\'' | b'"' | b'`') && !is_escaped_at(input, index) {
-            token_start.get_or_insert(index);
-            quote = Some((byte, index));
-            index += 1;
-            continue;
-        }
-        let escaped_space = byte == b' ' && is_escaped_at(input, index);
-        if byte.is_ascii_whitespace() && !escaped_space {
+        if character.is_whitespace() && quote_start.is_none() {
             if let Some(parameter_start) = token_start.take() {
                 children.push(Parameter::Value(parse_abp_argument(
                     input,
@@ -51,9 +62,17 @@ pub(super) fn parse_abp_call(
         } else {
             token_start.get_or_insert(index);
         }
-        index += 1;
+        index = next;
     }
-    if let Some((_, open_at)) = quote {
+    if escaped {
+        return Err(offsetter.error(
+            ParseErrorKind::InvalidSyntax,
+            "Adblock Plus snippet escape is incomplete",
+            end.saturating_sub(1),
+            end,
+        ));
+    }
+    if let Some(open_at) = quote_start {
         return Err(offsetter.error(
             ParseErrorKind::UnbalancedDelimiter,
             "Adblock Plus snippet quote is not closed",
@@ -88,7 +107,178 @@ pub(super) fn parse_abp_argument(
     options: &ParserOptions,
     offsetter: Offsetter,
 ) -> Result<ScriptletArgument, ParseError> {
-    parse_quoted_argument(input, start, end, false, Some(' '), options, offsetter)
+    let raw = &input[start..end];
+    let value = decode_abp_argument(raw, start, offsetter)?;
+    let quote = if raw.len() >= 2 && raw.starts_with('\'') && raw.ends_with('\'') {
+        QuoteKind::Single
+    } else {
+        QuoteKind::Unquoted
+    };
+    let mut argument = ScriptletArgument::new(value, quote);
+    if options.include_raw {
+        argument = argument.with_raw(raw);
+    }
+    if options.include_locations {
+        argument = argument.with_span(offsetter.span(start, end)?);
+    }
+    Ok(argument)
+}
+
+fn decode_abp_argument(
+    input: &str,
+    base_offset: usize,
+    offsetter: Offsetter,
+) -> Result<String, ParseError> {
+    let mut output = String::with_capacity(input.len());
+    let mut pending_surrogate = None;
+    let mut index = 0;
+    while index < input.len() {
+        let character = input[index..]
+            .chars()
+            .next()
+            .expect("index is a UTF-8 boundary");
+        let next = index + character.len_utf8();
+        if character == '\'' {
+            index = next;
+            continue;
+        }
+        if character != '\\' {
+            push_abp_character(
+                &mut output,
+                character,
+                &mut pending_surrogate,
+                index,
+                base_offset,
+                offsetter,
+            )?;
+            index = next;
+            continue;
+        }
+        if next >= input.len() {
+            return Err(offsetter.error(
+                ParseErrorKind::InvalidSyntax,
+                "Adblock Plus snippet escape is incomplete",
+                base_offset + index,
+                base_offset + next,
+            ));
+        }
+        let escaped = input[next..]
+            .chars()
+            .next()
+            .expect("escape suffix begins at a UTF-8 boundary");
+        let escaped_end = next + escaped.len_utf8();
+        if escaped == 'u' {
+            let digits_start = escaped_end;
+            let digits_end = digits_start + 4;
+            let digits = input.get(digits_start..digits_end).ok_or_else(|| {
+                offsetter.error(
+                    ParseErrorKind::InvalidSyntax,
+                    "Adblock Plus Unicode escape must contain four hexadecimal digits",
+                    base_offset + index,
+                    base_offset + input.len(),
+                )
+            })?;
+            let code_unit = u16::from_str_radix(digits, 16).map_err(|_| {
+                offsetter.error(
+                    ParseErrorKind::InvalidSyntax,
+                    "Adblock Plus Unicode escape must contain four hexadecimal digits",
+                    base_offset + digits_start,
+                    base_offset + digits_end,
+                )
+            })?;
+            push_abp_code_unit(
+                &mut output,
+                code_unit,
+                &mut pending_surrogate,
+                index,
+                base_offset,
+                offsetter,
+            )?;
+            index = digits_end;
+        } else {
+            let decoded = match escaped {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                other => other,
+            };
+            push_abp_character(
+                &mut output,
+                decoded,
+                &mut pending_surrogate,
+                index,
+                base_offset,
+                offsetter,
+            )?;
+            index = escaped_end;
+        }
+    }
+    if let Some((_, position)) = pending_surrogate {
+        return Err(offsetter.error(
+            ParseErrorKind::InvalidSyntax,
+            "Adblock Plus Unicode surrogate escape is not paired",
+            base_offset + position,
+            base_offset + input.len(),
+        ));
+    }
+    Ok(output)
+}
+
+fn push_abp_character(
+    output: &mut String,
+    character: char,
+    pending_surrogate: &mut Option<(u16, usize)>,
+    position: usize,
+    base_offset: usize,
+    offsetter: Offsetter,
+) -> Result<(), ParseError> {
+    if pending_surrogate.is_some() {
+        return Err(offsetter.error(
+            ParseErrorKind::InvalidSyntax,
+            "Adblock Plus Unicode surrogate escape is not paired",
+            base_offset + pending_surrogate.expect("checked above").1,
+            base_offset + position,
+        ));
+    }
+    output.push(character);
+    Ok(())
+}
+
+fn push_abp_code_unit(
+    output: &mut String,
+    code_unit: u16,
+    pending_surrogate: &mut Option<(u16, usize)>,
+    position: usize,
+    base_offset: usize,
+    offsetter: Offsetter,
+) -> Result<(), ParseError> {
+    if let Some((high, high_position)) = pending_surrogate.take() {
+        if !(0xdc00..=0xdfff).contains(&code_unit) {
+            return Err(offsetter.error(
+                ParseErrorKind::InvalidSyntax,
+                "Adblock Plus Unicode surrogate escape is not paired",
+                base_offset + high_position,
+                base_offset + position + 6,
+            ));
+        }
+        let scalar =
+            0x1_0000 + ((u32::from(high) - 0xd800) << 10) + (u32::from(code_unit) - 0xdc00);
+        output.push(
+            char::from_u32(scalar).expect("paired UTF-16 surrogates produce a Unicode scalar"),
+        );
+    } else if (0xd800..=0xdbff).contains(&code_unit) {
+        *pending_surrogate = Some((code_unit, position));
+    } else if (0xdc00..=0xdfff).contains(&code_unit) {
+        return Err(offsetter.error(
+            ParseErrorKind::InvalidSyntax,
+            "Adblock Plus Unicode low surrogate escape is not preceded by a high surrogate",
+            base_offset + position,
+            base_offset + position + 6,
+        ));
+    } else {
+        output.push(char::from_u32(u32::from(code_unit)).expect("u16 is a Unicode scalar"));
+    }
+    Ok(())
 }
 
 pub(super) fn parse_quoted_argument(
@@ -296,6 +486,29 @@ pub(super) fn separator_positions(
         }
         positions.push(position);
         cursor = position + 1;
+    }
+    positions
+}
+
+pub(super) fn abp_semicolon_positions(input: &str, start: usize, end: usize) -> Vec<usize> {
+    let mut positions = Vec::new();
+    let mut quote = false;
+    for (index, byte) in input
+        .as_bytes()
+        .iter()
+        .copied()
+        .enumerate()
+        .take(end)
+        .skip(start)
+    {
+        if is_escaped_at(input, index) {
+            continue;
+        }
+        match byte {
+            b'\'' => quote = !quote,
+            b';' if !quote => positions.push(index),
+            _ => {}
+        }
     }
     positions
 }

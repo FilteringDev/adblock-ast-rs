@@ -1,6 +1,6 @@
 use adblock_ast::nodes::{
     ExtendedCssActionKind, ExtendedCssArgumentValue, ExtendedCssDialect, ExtendedCssOperatorKind,
-    ExtendedCssPatternKind, ExtendedCssSelectorComponent,
+    ExtendedCssPatternKind, ExtendedCssSelectorComponent, PseudoClassArgument, SimpleSelector,
 };
 use adblock_ast::{
     CapacityRegion, ExtendedCssParseOptions, ExtendedCssParser, ExtendedCssParserCapacity,
@@ -140,6 +140,80 @@ fn parses_aliases_css_property_and_name_value_arguments() {
         components[4],
         ExtendedCssSelectorComponent::Operator(ref upward)
             if upward.kind == Some(ExtendedCssOperatorKind::Upward)
+    ));
+}
+
+#[test]
+fn keeps_native_is_and_regex_character_classes_inside_css() {
+    let rule = parser()
+        .parse("example.org#?#.ad:is(.sponsor, .promo):has-text(/a[),]b/), .b:is(.c)")
+        .expect("native is and class-aware regex");
+    assert_eq!(rule.body.selector.children.len(), 2);
+
+    let components = &rule.body.selector.children[0].components;
+    assert_eq!(components.len(), 2);
+    let css = components[0].as_css().expect("native selector component");
+    let pseudo = css.children[0].compounds[0]
+        .children
+        .iter()
+        .find_map(|selector| match selector {
+            SimpleSelector::PseudoClass(pseudo) if pseudo.name.value == "is" => Some(pseudo),
+            _ => None,
+        })
+        .expect("native is pseudo");
+    assert!(matches!(
+        &pseudo.argument,
+        Some(PseudoClassArgument::SelectorList(_))
+    ));
+
+    let ExtendedCssSelectorComponent::Operator(text) = &components[1] else {
+        panic!("has-text operator");
+    };
+    let ExtendedCssArgumentValue::Pattern(pattern) = &text.argument.as_ref().unwrap().value else {
+        panic!("regex pattern");
+    };
+    assert_eq!(pattern.kind, ExtendedCssPatternKind::Regex);
+    assert_eq!(pattern.value.value, "a[),]b");
+}
+
+#[test]
+fn distinguishes_text_stars_and_empty_literals_from_regexes() {
+    for (source, expected) in [
+        ("'*'", "*"),
+        ("a*b", "a*b"),
+        ("/shop", "/shop"),
+        ("''", ""),
+        ("\"\"", ""),
+    ] {
+        let rule = parser()
+            .parse(&format!("example.org#?#.ad:has-text({source})"))
+            .expect("literal text");
+        let ExtendedCssSelectorComponent::Operator(operator) =
+            &rule.body.selector.children[0].components[1]
+        else {
+            panic!("has-text operator");
+        };
+        let ExtendedCssArgumentValue::Pattern(pattern) = &operator.argument.as_ref().unwrap().value
+        else {
+            panic!("text pattern");
+        };
+        assert_eq!(pattern.kind, ExtendedCssPatternKind::Literal, "{source}");
+        assert_eq!(pattern.value.value, expected, "{source}");
+    }
+
+    let regex = parser()
+        .parse("example.org#?#.ad:has-text(/a*/)")
+        .expect("slash regex");
+    let ExtendedCssSelectorComponent::Operator(operator) =
+        &regex.body.selector.children[0].components[1]
+    else {
+        panic!("regex operator");
+    };
+    assert!(matches!(
+        &operator.argument.as_ref().unwrap().value,
+        ExtendedCssArgumentValue::Pattern(pattern)
+            if pattern.kind == ExtendedCssPatternKind::Regex
+                && pattern.value.value == "a*"
     ));
 }
 
