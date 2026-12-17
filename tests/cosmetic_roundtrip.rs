@@ -77,6 +77,45 @@ fn round_trips_regex_domain_modifier_without_losing_selector_syntax() {
 }
 
 #[test]
+fn identifies_bare_regex_domains_as_ublock_origin_syntax() {
+    let input = r#"/anilife[0-9]+\.tv/##*[class^="partner-banner-"]"#;
+    round_trip(input, input);
+
+    let CosmeticRule::ElementHiding(element) = cosmetic(input) else {
+        panic!("element hiding");
+    };
+    assert_eq!(element.metadata.syntax, AdblockSyntax::UBlockOrigin);
+    assert!(element.modifiers.is_none());
+    assert_eq!(element.domains.children.len(), 1);
+    assert_eq!(
+        element.domains.children[0].value.value,
+        r#"/anilife[0-9]+\.tv/"#
+    );
+    assert_eq!(
+        element.body.selector.value,
+        r#"*[class^="partner-banner-"]"#
+    );
+
+    let malformed_selector = r#"/anilife[0-9]+\.tv/##*[class^="partner-banner-""#;
+    let CosmeticRule::ElementHiding(element) = cosmetic(malformed_selector) else {
+        panic!("element hiding");
+    };
+    assert_eq!(element.metadata.syntax, AdblockSyntax::UBlockOrigin);
+    assert_eq!(element.body.selector.value, r#"*[class^="partner-banner-""#);
+
+    let tolerant = ParserOptions {
+        mode: ParseMode::Tolerant,
+        ..ParserOptions::default()
+    };
+    let Rule::Invalid(invalid) =
+        parse_rule(r#"/anilife[0-9]+\.tv/##"#, &tolerant).expect("tolerant rule")
+    else {
+        panic!("invalid rule");
+    };
+    assert_eq!(invalid.metadata.syntax, AdblockSyntax::UBlockOrigin);
+}
+
+#[test]
 fn parses_and_compactly_generates_adguard_and_abp_css_bodies() {
     round_trip(
         " [$app=browser]example.org#$# .banner { color: red; } ",
@@ -545,6 +584,7 @@ fn rejects_disabled_product_and_html_syntaxes() {
         "example.org##+js(name)",
         "example.org##^div",
         "example.org##.ad:style(display:none)",
+        r#"/anilife[0-9]+\.tv/##.ad"#,
     ] {
         assert_eq!(
             parse_cosmetic_rule(input, &disabled_ubo)

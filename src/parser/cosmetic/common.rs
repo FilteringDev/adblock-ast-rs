@@ -1,5 +1,7 @@
 use crate::errors::{ParseError, ParseErrorKind};
-use crate::nodes::{AdblockSyntax, CosmeticRuleSeparator, RawSource, RuleMetadata, Value};
+use crate::nodes::{
+    AdblockSyntax, CosmeticRuleSeparator, DomainList, ModifierList, RawSource, RuleMetadata, Value,
+};
 
 use super::super::ParserOptions;
 use super::super::scriptlet::{Offsetter, find_cosmetic_separator};
@@ -110,9 +112,18 @@ pub(super) fn separator_value(
     Ok((value, exception))
 }
 
-pub(super) fn cosmetic_syntax(modifiers: &Option<crate::nodes::ModifierList>) -> AdblockSyntax {
+pub(super) fn cosmetic_syntax(
+    modifiers: &Option<ModifierList>,
+    domains: &DomainList,
+) -> AdblockSyntax {
     if modifiers.is_some() {
         AdblockSyntax::AdGuard
+    } else if domains
+        .children
+        .iter()
+        .any(|domain| crate::regex::is_committed_network_regex(&domain.value.value))
+    {
+        AdblockSyntax::UBlockOrigin
     } else {
         AdblockSyntax::Common
     }
