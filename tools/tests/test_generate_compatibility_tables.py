@@ -134,6 +134,53 @@ class PlatformAndAliasTests(unittest.TestCase):
             generator.argument_role("xml-prune", "propsToMatch"),
             ("Selector", False),
         )
+        self.assertEqual(
+            generator.argument_role(
+                "trusted-replace-outbound-text", "rawPattern"
+            ),
+            ("RegularExpression", False),
+        )
+        self.assertEqual(
+            generator.argument_role(
+                "trusted-override-element-method", "selector"
+            ),
+            ("Selector", False),
+        )
+
+    def test_independent_behavior_catalog_preserves_source_boundaries(self) -> None:
+        tools = Path(generator.__file__).resolve().parent
+        rows, manifests, resources = generator.independent_compatibility(
+            tools / "independent-compatibility-data.toml"
+        )
+        by_identity = {row.identity: row for row in rows}
+        self.assertEqual(len(by_identity), 3)
+        prevent = by_identity["scriptlets/trusted-prevent-dom-bypass"]
+        self.assertEqual(prevent.repository, "gorhill/uBlock")
+        self.assertEqual(prevent.license, "GPL-3.0")
+        self.assertEqual(
+            prevent.provenance_kind,
+            "IndependentlyAuthoredFactualMetadata",
+        )
+        self.assertTrue(prevent.entries[0].data["requires_trust"])
+        outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
+        self.assertTrue(outbound.entries[0].data["parameters_variadic"])
+        self.assertEqual(len(resources), 1)
+        self.assertEqual(resources[0].repository, "brave/adblock-resources")
+        self.assertIn("brave-fix.js", resources[0].names)
+        self.assertNotIn("noop.js", resources[0].names)
+        self.assertEqual(len(manifests), 4)
+        generated = (
+            Path(generator.__file__).resolve().parents[1]
+            / "src/compatibility_tables/generated.rs"
+        ).read_text(encoding="utf-8")
+        for row in rows:
+            self.assertIn(generator.indent(generator.render_row(row), 4), generated)
+        self.assertIn(
+            "pub static BRAVE_REDIRECT_DATA: &[RedirectData] = &[",
+            generated,
+        )
+        for name in resources[0].names:
+            self.assertIn(generator.indent(generator.render_brave_redirect(name), 4), generated)
 
     def test_overlapping_platform_variants_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

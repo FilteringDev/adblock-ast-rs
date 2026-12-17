@@ -9,7 +9,11 @@ from typing import Sequence
 
 if __package__:
     from .generate_compatibility_tables_common import *
-    from .generate_compatibility_tables_model import compatibility_rows
+    from .generate_compatibility_tables_model import (
+        compatibility_rows,
+        independent_compatibility,
+        validate_aliases,
+    )
     from .generate_compatibility_tables_render import generate_source
     from .generate_compatibility_tables_source import (
         approved_paths,
@@ -18,7 +22,11 @@ if __package__:
     )
 else:
     from generate_compatibility_tables_common import *
-    from generate_compatibility_tables_model import compatibility_rows
+    from generate_compatibility_tables_model import (
+        compatibility_rows,
+        independent_compatibility,
+        validate_aliases,
+    )
     from generate_compatibility_tables_render import generate_source
     from generate_compatibility_tables_source import (
         approved_paths,
@@ -40,14 +48,25 @@ __all__ = [
     'main',
 ]
 
-def load_checked_data(root: Path, manifest_path: Path) -> str:
+def load_checked_data(
+    root: Path,
+    manifest_path: Path,
+    independent_path: Path = DEFAULT_INDEPENDENT_CATALOG,
+) -> str:
     """Verify, load, and render the complete approved compatibility set."""
 
     source = source_manifest(manifest_path)
     verify_reference(root, source)
     selected = approved_paths(source)
     rows, manifest_rows, aggregate = compatibility_rows(root, selected)
-    return generate_source(rows, manifest_rows, aggregate)
+    independent_rows, independent_manifests, resource_catalogs = (
+        independent_compatibility(independent_path)
+    )
+    rows["scriptlets"].extend(independent_rows)
+    rows["scriptlets"].sort(key=lambda row: row.identity)
+    validate_aliases(rows)
+    manifest_rows.extend(sorted(independent_manifests, key=lambda row: row.identity))
+    return generate_source(rows, manifest_rows, aggregate, resource_catalogs)
 
 
 def check_generated(output: Path, expected: str) -> None:
@@ -77,6 +96,12 @@ def parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     mode.add_argument("--check", action="store_true", help="verify generated output")
     mode.add_argument("--write", action="store_true", help="replace generated output")
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
+    parser.add_argument(
+        "--independent-catalog",
+        type=Path,
+        default=DEFAULT_INDEPENDENT_CATALOG,
+        help="project-authored behavior-derived supplemental metadata",
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     return parser.parse_args(arguments)
 
@@ -86,7 +111,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
     parsed = parse_arguments(sys.argv[1:] if arguments is None else arguments)
     try:
-        generated = load_checked_data(parsed.agtree_root, parsed.manifest)
+        generated = load_checked_data(
+            parsed.agtree_root, parsed.manifest, parsed.independent_catalog
+        )
         if parsed.check:
             check_generated(parsed.output, generated)
             print(
