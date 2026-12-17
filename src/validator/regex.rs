@@ -33,9 +33,8 @@ pub use model::{
     RegexQuantifier, RegexQuantifierKind, RegexSpan,
 };
 
-pub(crate) use extraction::{
-    ProceduralRegexArgument, is_committed_network_regex, procedural_regex_arguments,
-};
+pub(crate) use crate::regex::is_committed_network_regex;
+pub(crate) use extraction::{ProceduralRegexArgument, procedural_regex_arguments};
 
 use extraction::extract_literal;
 use scanner::Scanner;
