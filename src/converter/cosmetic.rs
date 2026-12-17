@@ -118,13 +118,28 @@ fn convert_html(
         ));
     }
     if contains_special_html_syntax(rule) {
-        return Err(error_at(
-            ConversionErrorKind::UnsupportedSyntax,
-            "cross-product HTML special-selector semantics are not in the proven conversion subset",
-            rule.body.span.or(rule.metadata.span),
-        ));
+        let Some(selector) = rule.body.parsed_selector.as_ref() else {
+            return Err(error_at(
+                ConversionErrorKind::UnsupportedSyntax,
+                "special HTML selectors require structured opt-in parsing before conversion",
+                rule.body.span.or(rule.metadata.span),
+            ));
+        };
+        let mut selector = selector.clone();
+        convert_html_text_selectors(&mut selector, rule.metadata.syntax, options)?;
+        let mut output = rule.clone();
+        output.body.parsed_selector = Some(selector);
+        output.body.selector = Value::new(String::new());
+        return finish_html_conversion(rule, output, options);
     }
-    let mut output = rule.clone();
+    finish_html_conversion(rule, rule.clone(), options)
+}
+
+fn finish_html_conversion(
+    rule: &HtmlFilteringRule,
+    mut output: HtmlFilteringRule,
+    options: &ConversionOptions,
+) -> Result<HtmlFilteringRule, ConversionError> {
     let (modifiers, domains) = convert_cosmetic_modifiers(
         rule.modifiers.as_ref(),
         &rule.domains,
@@ -147,21 +162,21 @@ fn convert_html(
     Ok(output)
 }
 
-fn contains_special_html_syntax(rule: &HtmlFilteringRule) -> bool {
+pub(super) fn contains_special_html_syntax(rule: &HtmlFilteringRule) -> bool {
     const SPECIAL: &[&str] = &[
-        ":contains(",
-        ":-abp-contains(",
-        ":has-text(",
-        ":min-text-length(",
+        ":contains",
+        ":-abp-contains",
+        ":has-text",
+        ":min-text-length",
         "[tag-content",
         "[wildcard",
         "[min-length",
         "[max-length",
     ];
     if rule.body.parsed_selector.is_none() {
-        return SPECIAL
-            .iter()
-            .any(|marker| rule.body.selector.value.contains(marker));
+        let selector = rule.body.selector.value.to_ascii_lowercase();
+        return SPECIAL.iter().any(|marker| selector.contains(marker))
+            || (selector.contains('\\') && (selector.contains(':') || selector.contains('[')));
     }
     rule.body
         .parsed_selector
@@ -174,12 +189,12 @@ fn selector_has_special(selector: &SelectorList) -> bool {
         complex.compounds.iter().any(|compound| {
             compound.children.iter().any(|simple| match simple {
                 SimpleSelector::Attribute(attribute) => matches!(
-                    attribute.name.value.as_str(),
+                    attribute.name.value.to_ascii_lowercase().as_str(),
                     "tag-content" | "wildcard" | "min-length" | "max-length"
                 ),
                 SimpleSelector::PseudoClass(pseudo) => {
                     matches!(
-                        pseudo.name.value.as_str(),
+                        pseudo.name.value.to_ascii_lowercase().as_str(),
                         "contains" | "-abp-contains" | "has-text" | "min-text-length"
                     ) || pseudo
                         .argument
@@ -195,6 +210,157 @@ fn selector_has_special(selector: &SelectorList) -> bool {
             })
         })
     })
+}
+
+fn convert_html_text_selectors(
+    selector: &mut SelectorList,
+    source_syntax: AdblockSyntax,
+    options: &ConversionOptions,
+) -> Result<(), ConversionError> {
+    for complex in &mut selector.children {
+        for compound in &mut complex.compounds {
+            for simple in &mut compound.children {
+                match simple {
+                    SimpleSelector::Attribute(attribute)
+                        if matches!(
+                            attribute.name.value.to_ascii_lowercase().as_str(),
+                            "tag-content" | "wildcard" | "min-length" | "max-length"
+                        ) =>
+                    {
+                        return Err(error_at(
+                            ConversionErrorKind::UnsupportedSyntax,
+                            format!(
+                                "HTML attribute selector {:?} has no proven cross-product bridge",
+                                attribute.name.value
+                            ),
+                            attribute.span,
+                        ));
+                    }
+                    SimpleSelector::PseudoClass(pseudo) => {
+                        if matches!(
+                            pseudo.name.value.to_ascii_lowercase().as_str(),
+                            "has-text" | "contains" | "-abp-contains" | "min-text-length"
+                        ) {
+                            convert_html_text_pseudo(pseudo, source_syntax, options)?;
+                        }
+                        if let Some(PseudoClassArgument::SelectorList(nested)) =
+                            &mut pseudo.argument
+                        {
+                            convert_html_text_selectors(nested, source_syntax, options)?;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn convert_html_text_pseudo(
+    pseudo: &mut crate::nodes::PseudoClassSelector,
+    source_syntax: AdblockSyntax,
+    options: &ConversionOptions,
+) -> Result<(), ConversionError> {
+    let name = pseudo.name.value.as_str();
+    let Some(PseudoClassArgument::Raw(argument)) = &pseudo.argument else {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            "HTML text pseudo-classes require a raw functional argument",
+            pseudo.span.or(pseudo.name.span),
+        ));
+    };
+    if argument.value.is_empty() {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            "HTML text pseudo-classes require a non-empty argument",
+            argument.span.or(pseudo.span),
+        ));
+    }
+    let target_product = options.target.product();
+    let target_name = match (source_syntax, target_product, name) {
+        (AdblockSyntax::UBlockOrigin, AdblockProduct::UBlockOrigin, "has-text") => "has-text",
+        (AdblockSyntax::UBlockOrigin, AdblockProduct::UBlockOrigin, "contains") => "has-text",
+        (AdblockSyntax::UBlockOrigin, AdblockProduct::AdGuard, "has-text" | "contains") => {
+            "contains"
+        }
+        (AdblockSyntax::AdGuard, AdblockProduct::AdGuard, "has-text") => "contains",
+        (AdblockSyntax::AdGuard, AdblockProduct::AdGuard, "contains" | "-abp-contains") => name,
+        (AdblockSyntax::AdGuard, AdblockProduct::UBlockOrigin, "contains") => {
+            validate_ubo_html_text_argument(pseudo)?;
+            "has-text"
+        }
+        _ => {
+            return Err(error_at(
+                ConversionErrorKind::UnsupportedSyntax,
+                format!(
+                    "HTML filtering pseudo-class {name:?} has no proven {:?}-to-{} conversion",
+                    source_syntax,
+                    target_product.as_str()
+                ),
+                pseudo.span.or(pseudo.name.span),
+            ));
+        }
+    };
+    if pseudo.name.value != target_name {
+        pseudo.name.value = target_name.to_owned();
+        pseudo.name.raw = None;
+        pseudo.name.span = None;
+        pseudo.span = None;
+        pseudo.raw = None;
+    }
+    Ok(())
+}
+
+fn validate_ubo_html_text_argument(
+    pseudo: &crate::nodes::PseudoClassSelector,
+) -> Result<(), ConversionError> {
+    let Some(PseudoClassArgument::Raw(argument)) = &pseudo.argument else {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            "uBlock Origin HTML text arguments must be raw functional arguments",
+            pseudo.span.or(pseudo.name.span),
+        ));
+    };
+    if !ubo_html_text_argument_supported(&argument.value) {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!(
+                "AdGuard HTML text argument {:?} is rejected by uBlock Origin",
+                argument.value
+            ),
+            argument.span.or(pseudo.span),
+        ));
+    }
+    Ok(())
+}
+
+fn ubo_html_text_argument_supported(argument: &str) -> bool {
+    if argument.is_empty() {
+        return false;
+    }
+    let bytes = argument.as_bytes();
+    let quote = bytes[0];
+    if !matches!(quote, b'\'' | b'"') {
+        return true;
+    }
+
+    let mut index = 1;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if byte == quote {
+            index += 1;
+            break;
+        }
+        if byte == b'\\' {
+            index += 1;
+            if index == bytes.len() {
+                break;
+            }
+        }
+        index += 1;
+    }
+    index == bytes.len()
 }
 
 fn exception_separator(

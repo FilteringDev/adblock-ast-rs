@@ -276,8 +276,14 @@ pub(super) fn validate(
                 result,
             );
             if let Some(selector) = &html.body.parsed_selector {
-                if let Err(error) = crate::generator::generate_selector_list(selector) {
-                    push_error(
+                match crate::generator::generate_selector_list(selector) {
+                    Ok(generated) => validate_procedural_selector(
+                        &crate::nodes::Value::new(generated),
+                        options,
+                        html.body.span.or(html.metadata.span),
+                        result,
+                    ),
+                    Err(error) => push_error(
                         result,
                         ValidationErrorKind::InvalidValue,
                         error.message(),
@@ -287,7 +293,7 @@ pub(super) fn validate(
                             .or(html.body.selector.span)
                             .or(html.body.span)
                             .or(html.metadata.span),
-                    );
+                    ),
                 }
             } else if html.body.selector.value.trim().is_empty() {
                 push_error(
@@ -301,12 +307,14 @@ pub(super) fn validate(
                         .or(html.metadata.span),
                 );
             }
-            validate_procedural_selector(
-                &html.body.selector,
-                options,
-                html.body.span.or(html.metadata.span),
-                result,
-            );
+            if html.body.parsed_selector.is_none() {
+                validate_procedural_selector(
+                    &html.body.selector,
+                    options,
+                    html.body.span.or(html.metadata.span),
+                    result,
+                );
+            }
         }
         CosmeticRule::JsInjection(js) => {
             validate_cosmetic_product(

@@ -441,6 +441,15 @@ Conversion applies the same target validation to unchanged exact clones and to
 changed generated outputs. Unverified regex warnings and target-specific
 regex rejection become `ConversionErrorKind::UnsupportedRegex`; malformed
 known regex input remains `InvalidRule`.
+Structured HTML filtering bodies support the proven direct bridges from uBO
+`:has-text(...)`/`:contains(...)` to AdGuard `:contains(...)`, and from AdGuard
+`:contains(...)` to uBO `:has-text(...)`; AdGuard `:has-text(...)` is also
+normalized to native `:contains(...)` for an AdGuard target. Raw converter
+facades opt into the needed HTML structure automatically; AST callers must parse with
+`parse_html_filtering_bodies`. Arguments are retained verbatim, while
+AdGuard-to-uBO arguments rejected by uBO's quote rules remain conversion
+errors. Special attributes, `:min-text-length(...)`, ABP aliases, mixed-dialect
+spellings, and other lossy special selectors fail closed.
 
 ## Bounded async pipeline
 
@@ -481,13 +490,14 @@ the synchronous parser, generator, converter, and validator APIs. Tokio
 runtime construction is the caller's responsibility.
 
 The implemented subset includes basic network aliases, supported redirect
-resources, element/CSS rules, ordinary structured HTML selectors, scriptlet
-prefix/alias normalization, the domain-modifier bridge, and the documented
-set-constant, prevent-fetch, remove selector, and prune-response transforms.
-Hosts rules, raw JavaScript cross-syntax conversion, arbitrary special
-selector rewriting, unsupported platform modifiers/resources, ABP raw JSONPath
-crossing, mutation JSONPath, and untrusted `v2:`/AdGuard JSONPath mode crossing
-return typed errors rather than lossy output.
+resources, element/CSS rules, ordinary structured HTML selectors, the direct
+uBO/AdGuard HTML text-selector bridge above, scriptlet prefix/alias
+normalization, the domain-modifier bridge, and the documented set-constant,
+prevent-fetch, remove selector, and prune-response transforms. Hosts rules,
+raw JavaScript cross-syntax conversion, arbitrary special selector rewriting,
+unsupported platform modifiers/resources, ABP raw JSONPath crossing, mutation
+JSONPath, and untrusted `v2:`/AdGuard JSONPath mode crossing return typed
+errors rather than lossy output.
 
 ## Implemented lexical contracts
 

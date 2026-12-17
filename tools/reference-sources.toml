@@ -5,8 +5,8 @@ key = "agtree"
 environment = "ADBLOCK_AST_AGTREE_ROOT"
 repository = "AdguardTeam/tsurlfilter"
 url = "https://github.com/AdguardTeam/tsurlfilter.git"
-commit = "97adc0ad93458b2723f5badca95458ea99e9664e"
-snapshot = "2026-12-09"
+commit = "0df6bfec6a1321499de025486a16851a90a59fe3"
+snapshot = "2026-12-16"
 license = "MIT"
 admitted_use = "behavior-and-compatibility-data"
 authority = "Rust AST, parser, generator, converter, validator, and compatibility behavior baseline"
@@ -81,12 +81,17 @@ blobs = [
     { path = "packages/agtree/src/compatibility-tables/redirects/2x2-transparent.png.yml", sha = "a5640f29e1415de6e276d11a0df3cf2ada20e1a8", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/32x32-transparent.png.yml", sha = "da96e599aef002bcd353c778fec6527fe086e1a4", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/3x2-transparent.png.yml", sha = "370e6c4ecc893e8c90987c20ba818b23ff9de592", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/adobe-analytics.yml", sha = "6c29a2fe93847f013057f47bd19dbba0b881eca4", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/adobe-tags.yml", sha = "fa0b905829b51e652a9665c86f301a13cad5e6d1", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/adobe-target.yml", sha = "c39cdf1997941bdf05e331fd3342b9382d33630d", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/adobe-visitor.yml", sha = "e8ddac03bc67766bb09f899cd7f5f0d9ad625e1e", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/amazon-apstag.yml", sha = "5401414811e33847d1c5fb10ab826871807e5749", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/amazon_ads.js.yml", sha = "3c1bdd1f5684216f0bf310b29d6af04f247ae781", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/ampproject_v0.js.yml", sha = "2c65f3e5c16f323249d1358828782bd8c3595693", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/ati-smarttag.yml", sha = "a880c2c8e927a62cbd1943269b85ad6a90898b02", admitted_use = "compatibility-data" },
-    { path = "packages/agtree/src/compatibility-tables/redirects/chartbeat.js.yml", sha = "0c3d3cc44b1f632a8e86c070ab5405576aa0a965", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/chartbeat.js.yml", sha = "82c9248b3e95aa4270e8f5e6e4216659efb70b7e", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/click2load.html.yml", sha = "ab7ff3194d628bf977fe12e764ec6475322c91c0", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/cxense.yml", sha = "42961312bda873b10b04da4dca31bbb2d4d8960f", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/didomi-loader.yml", sha = "793f2d6c0cf2d2d79bc84da32d7629dec839c895", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/empty.yml", sha = "0df445f8b14ce11ccd25db5972b9862f86fa1faf", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/fingerprintjs2.yml", sha = "385dca496a6af23990de216cf517b8cd80c44a4b", admitted_use = "compatibility-data" },
@@ -100,6 +105,8 @@ blobs = [
     { path = "packages/agtree/src/compatibility-tables/redirects/googlesyndication-adsbygoogle.yml", sha = "f62d2ad5e60ca8adeee4c36eaa2fb149074c03cc", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/googletagservices-gpt.yml", sha = "63b8d01f82746bb0e06fb43cca97edfff7e8d4b9", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/hd-main.js.yml", sha = "ebad96512df8ca64675f61c5cca162d65f53a6eb", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/jad.yml", sha = "5450b5cba6e8e10f289917f0bb643e7e421c5ffe", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/kameleoon.yml", sha = "26da9db89c646de22ed5e84bb49547ddf773b1cc", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/matomo.yml", sha = "b4e57a3dd5708699e40055306e312686ebc4ecf1", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/metrika-yandex-tag.yml", sha = "e6cbe3971079302967789f48660f88091c852f9f", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/metrika-yandex-watch.yml", sha = "054fee0a9da4049817fe387d9e314bd316e674b6", admitted_use = "compatibility-data" },
@@ -120,8 +127,10 @@ blobs = [
     { path = "packages/agtree/src/compatibility-tables/redirects/noopvast-4.0.yml", sha = "bca2b9c7f671986664b9f7b1dc47fda7542a0928", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/noopvmap-1.0.yml", sha = "2aa1a921ac67e06af7e95cf601019b568adfbf4b", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/nowebrtc.yml", sha = "627b1e8399bccfd74a42d5059ce422aeb0f297fb", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/optimizely.yml", sha = "7e3b73aac02361af36185472cb411283e0bedde4", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/outbrain-widget.js.yml", sha = "43bef297c35b0f20fc62e30afd15f5673f315d75", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/pardot-1.0.yml", sha = "acf7c50fc506e9ac30ef876f75df48e581b13ba1", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/piano-analytics.yml", sha = "aa773ca32989d523a81efdb0d2c847aa6c796416", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/prebid-ads.yml", sha = "15d41af193b1bd934c4ef7dc214edc623b6ff7fc", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/prebid.yml", sha = "2a0325b3eac5339f92a8cf38cc6769ebf7164ae9", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/prevent-bab.yml", sha = "5d7727799e917c445eeaaee3a0f08efdf0f4da76", admitted_use = "compatibility-data" },
@@ -129,7 +138,10 @@ blobs = [
     { path = "packages/agtree/src/compatibility-tables/redirects/prevent-fab-3.2.0.yml", sha = "562f3b5ad5ecfcfadda886a889e564af9f1012c5", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/prevent-popads-net.yml", sha = "d5edfbdf699d3f73af5cb7c0847932e4827d9273", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/scorecardresearch-beacon.yml", sha = "6a01587ba9a3e34a799e46259cd8011e81a5a160", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/sensors-analytics.yml", sha = "d8ff0786226f26da1ff6c37487e484d30a523a56", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/redirects/set-popads-dummy.yml", sha = "57c2c46c854cfc1afd6d470401d40e586243d244", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/vwo.yml", sha = "6ec15816aefe5c58d425e5f4cc6e9bb3fa7ff1e0", admitted_use = "compatibility-data" },
+    { path = "packages/agtree/src/compatibility-tables/redirects/wurfl.yml", sha = "c9354a0d12fa8b02c35ae5e8155f47eabb031d90", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/schemas/base.ts", sha = "9cdf3ab92a5e473ff9a86fe9a8217aabb44ab427", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/schemas/index.ts", sha = "483d731e5e0576ec4a1fb46055c05598ac801f7e", admitted_use = "compatibility-data" },
     { path = "packages/agtree/src/compatibility-tables/schemas/modifier.ts", sha = "5c4ee35f729ddcb48ad0426d67b73b7ce29d2b9d", admitted_use = "compatibility-data" },

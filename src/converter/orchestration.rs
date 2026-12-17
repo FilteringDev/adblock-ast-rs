@@ -6,7 +6,7 @@ use crate::generator::generate_rule;
 use crate::nodes::{AdblockProduct, AdblockSyntax, FilterList, Rule};
 use crate::validator::{ValidationOptions, validate_rule};
 
-use super::cosmetic::convert_cosmetic;
+use super::cosmetic::{contains_special_html_syntax, convert_cosmetic};
 use super::network::convert_network;
 use super::raw::raw_has_regex_capability;
 use super::shared::{error_at, expand_newlines};
@@ -226,7 +226,7 @@ pub fn convert_rule(
     validate_options(options, rule.span())?;
     let target_syntax = options.target_syntax();
 
-    if rule.syntax() == target_syntax
+    if (rule.syntax() == target_syntax && !same_syntax_html_conversion_required(rule))
         || matches!(
             rule,
             Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) | Rule::Invalid(_)
@@ -251,6 +251,14 @@ pub fn convert_rule(
         Rule::Cosmetic(cosmetic) => convert_cosmetic(cosmetic, options)?,
     };
     finish_rule_conversion(rule, rules, options)
+}
+
+fn same_syntax_html_conversion_required(rule: &Rule) -> bool {
+    matches!(
+        rule,
+        Rule::Cosmetic(crate::nodes::CosmeticRule::HtmlFiltering(html))
+            if contains_special_html_syntax(html)
+    )
 }
 
 /// Converts an owned filter-list AST transactionally.

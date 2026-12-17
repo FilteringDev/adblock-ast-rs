@@ -296,6 +296,40 @@ fn redirect_queries_normalize_prefix_priority_and_preserve_product_variants() {
         .one("noop.txt", ubo)
         .expect("redirect with resource types");
     assert!(nooptext.resource_types.contains(&ResourceType::Script));
+
+    let chartbeat_adg = redirects()
+        .one("chartbeat.js", SpecificPlatform::AdgOsWindows)
+        .expect("refreshed AdGuard chartbeat redirect");
+    assert_eq!(chartbeat_adg.metadata.name, "chartbeat");
+    assert_eq!(
+        redirects()
+            .one("chartbeat.js", ubo)
+            .expect("uBO chartbeat resource")
+            .metadata
+            .name,
+        "chartbeat.js"
+    );
+    for name in [
+        "adobe-analytics.js",
+        "adobe-tags.js",
+        "adobe-target.js",
+        "adobe-visitor.js",
+        "cxense.js",
+        "jad.js",
+        "kameleoon.js",
+        "optimizely.js",
+        "piano-analytics.js",
+        "sensors-analytics.js",
+        "vwo.js",
+        "wurfl.js",
+    ] {
+        assert!(
+            redirects()
+                .one(name, SpecificPlatform::AdgOsWindows)
+                .is_some(),
+            "missing refreshed AdGuard redirect {name}"
+        );
+    }
 }
 
 #[test]

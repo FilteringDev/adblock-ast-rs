@@ -525,9 +525,10 @@ are not generalized across products.
    Origin, and Adblock Plus platforms select compatibility variants.
    Conversion supports common/network modifier and redirect normalization,
    stable cosmetic bodies, scriptlet aliases and bounded special cases, ABP
-   one-to-many expansion, transactional filter lists, and conservative
-   JSONPath crossing. It does not implement arbitrary selector-language
-   lowering or async I/O.
+   one-to-many expansion, direct structured HTML `:has-text()` /
+   `:contains()` dialect bridging, transactional filter lists, and
+   conservative JSONPath crossing. It does not implement arbitrary
+   selector-language lowering or async I/O.
 10. Add bounded Tokio stream processing and reference-backed conformance.
     **The bounded Tokio pipeline is implemented and default-enabled.**
 11. Add property, corpus, differential, fuzz, benchmark, and downstream
@@ -572,9 +573,12 @@ JSON5 input; unsupported comments and uncommon string escapes are typed parser
 errors. Network parsing supports canonical basic modifiers and dependency-free
 hosts/IP/domain validation; compatibility-sensitive modifier interpretation
 remains outside the parser. The converter handles ordinary HTML selector trees
-but deliberately rejects cross-product special selector semantics that have no
-proven transform. The crate still does not contain general selector conversion
-or unimplemented async stages. The implemented pipeline itself covers bounded
+and the proven direct uBO/AdGuard text pseudo-class spelling bridge, while
+deliberately rejecting special attributes, length constraints, mixed spellings,
+and unsupported/lossy selectors. AST callers opt into structured HTML bodies;
+raw converter facades request that structure during the initial parse. The
+crate still does not contain general selector conversion or unimplemented async
+stages. The implemented pipeline itself covers bounded
 CPU processing and streaming I/O, but does not provide runtime reference
 conformance. Generated compatibility metadata is copied
 under the admitted AGTree MIT license; the YAML files themselves and reference

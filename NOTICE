@@ -1,6 +1,6 @@
 adblock-ast-rs includes generated compatibility metadata derived from the
 AdGuard Team AGTree package at AdguardTeam/tsurlfilter commit
-97adc0ad93458b2723f5badca95458ea99e9664e.
+0df6bfec6a1321499de025486a16851a90a59fe3.
 Scriptlet argument-role and trust annotations are independently authored
 factual metadata in this project; no GPL-licensed implementation data is
 included.
