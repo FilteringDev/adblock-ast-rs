@@ -154,6 +154,57 @@ fn trusted_scriptlet_context_permissions_are_independent() {
 }
 
 #[test]
+fn validates_pinned_ubo_trusted_resource_catalog_rows() {
+    let ubo = options(SpecificPlatform::UboExtChrome);
+    let dom_bypass =
+        parse("example.org##+js(trusted-prevent-dom-bypass, Node.prototype.appendChild, fetch)");
+    let denied = validate_rule(&dom_bypass, &ubo);
+    assert!(
+        denied
+            .errors
+            .iter()
+            .any(|error| error.kind() == ValidationErrorKind::TrustRequired)
+    );
+    let trusted = ubo
+        .clone()
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true);
+    assert!(validate_rule(&dom_bypass, &trusted).is_valid());
+
+    let variadic = parse(
+        "example.org##+js(trusted-replace-outbound-text, JSON.stringify, /token/, value, condition, /enabled/)",
+    );
+    assert!(
+        validate_rule(&variadic, &trusted).is_valid(),
+        "uBO rest arguments are part of the admitted contract"
+    );
+    let invalid_override =
+        parse("example.org##+js(trusted-override-element-method, , a[target], throw)");
+    assert!(!validate_rule(&invalid_override, &trusted).is_valid());
+    let selector_override = parse(
+        "example.org##+js(trusted-override-element-method, HTMLAnchorElement.prototype.click, a[target], throw, extra)",
+    );
+    assert!(validate_rule(&selector_override, &trusted).is_valid());
+
+    for target in [
+        SpecificPlatform::AdgExtChrome,
+        SpecificPlatform::AbpExtChrome,
+        SpecificPlatform::BraveOsLinux,
+    ] {
+        assert!(
+            !validate_rule(
+                &dom_bypass,
+                &ValidationOptions::new(target)
+                    .with_filter_list_trusted(true)
+                    .with_trusted_resource_eligible(true)
+            )
+            .is_valid(),
+            "uBO-only trusted row leaked to {target:?}"
+        );
+    }
+}
+
+#[test]
 fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
     let adg_supported = parse("#%#//scriptlet('json-prune', '$.ads[0].name', '$.required')");
     assert!(validate_rule(&adg_supported, &ValidationOptions::default()).is_valid());

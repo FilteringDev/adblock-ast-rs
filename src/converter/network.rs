@@ -300,26 +300,21 @@ fn convert_redirect_modifier(
     };
 
     let parsed = crate::compatibility_tables::parse_redirect_name(&value.value);
-    let row = redirects().row(parsed.name).ok_or_else(|| {
-        error_at(
-            ConversionErrorKind::IncompatibleModifier,
-            format!("redirect resource {:?} is unknown", parsed.name),
-            value.span.or(modifier.span),
-        )
-    })?;
-    let data = row
-        .entries
-        .iter()
-        .find(|entry| entry.platforms.contains(options.target.mask()))
-        .map(|entry| &entry.data)
+    let data = redirects()
+        .row_for_platform(parsed.name, options.target)
         .ok_or_else(|| {
-            error_at(
-                ConversionErrorKind::IncompatibleModifier,
+            let description = if redirects().exists_any(parsed.name) {
                 format!(
                     "redirect resource {:?} is unavailable on {}",
                     parsed.name,
                     options.target.as_str()
-                ),
+                )
+            } else {
+                format!("redirect resource {:?} is unknown", parsed.name)
+            };
+            error_at(
+                ConversionErrorKind::IncompatibleModifier,
+                description,
                 value.span.or(modifier.span),
             )
         })?;

@@ -381,8 +381,11 @@ commits with credential-free `actions/checkout` steps, moves them to runner
 temporary storage, and exposes only their paths to the tooling. For uBlock,
 current parser/resource code and relevant commit history outrank wiki prose.
 AGTree provides the MIT-licensed compatibility baseline; GPL-3.0 uBlock and
-AdGuard Scriptlets implementations remain behavior references only. Knowledge
-Base and wiki prose must pass the same source-license admission before retention.
+AdGuard Scriptlets implementations remain behavior references only. The
+generated catalog may retain project-authored factual metadata derived from
+those pins, with independent provenance, but never their implementation or
+resource payloads. Knowledge Base and wiki prose must pass the same
+source-license admission before retention.
 
 Regex oracle sources use the separate `tools/regex-oracle-sources.toml`
 contract because every admitted repository is GPL or MPL behavior evidence
@@ -423,6 +426,12 @@ with both manifest pins. Browser RE2 validation/application remains unavailable
 here: the adapter intentionally rejects a `match` request rather than
 translating headless custom conversion into browser evidence.
 
+The generated scriptlet catalog supplements the older MIT baseline only with
+independently authored uBO trusted-resource facts from the pinned
+`scriptlets.js` admission that current uAssets rules exercise. These records
+keep variadic suffix arguments, parameter roles, and trust requirements
+distinct; they do not contain GPL implementation text or payloads.
+
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from
 the DNR converter; the converter uses `@adguard/re2-wasm` rather than a
@@ -452,10 +461,12 @@ are both admitted for this source; neither substitutes for an actual macOS
 Brave is admitted as a consumer pair rather than an isolated library claim.
 The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
 `resources.json` loading, the 0.13.6 upstream checkout is the executable Rust
-engine, and `adblock-resources` supplies the exact redirect/scriptlet bundle.
-Native request and resource observations are separate from iOS Apple
-content-blocking translation. A newer adblock-rust release or a Firefox fork
-cannot substitute for this Brave consumer pin.
+engine, and `adblock-resources` supplies the exact MIME/redirect manifest
+admitted for compatibility queries. The current manifest contains no
+scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
+AdGuard scriptlet support. Native request and resource observations are
+separate from iOS Apple content-blocking translation. A newer adblock-rust
+release or a Firefox fork cannot substitute for this Brave consumer pin.
 
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
 fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+import tomllib
 from typing import Any
 
 if __package__:
@@ -12,6 +13,7 @@ if __package__:
         AuditedYamlParser,
         expected_source_paths,
         git,
+        reference_source,
     )
 else:
     from generate_compatibility_tables_common import *
@@ -19,6 +21,7 @@ else:
         AuditedYamlParser,
         expected_source_paths,
         git,
+        reference_source,
     )
 
 __all__ = [
@@ -36,6 +39,7 @@ __all__ = [
     'parse_row',
     'validate_aliases',
     'compatibility_rows',
+    'independent_compatibility',
 ]
 
 def as_bool(value: Any, context: str, default: bool | None = None) -> bool:
@@ -320,3 +324,262 @@ def compatibility_rows(
     validate_aliases(rows)
     manifest_rows.sort(key=lambda row: row.path)
     return rows, manifest_rows, aggregate.hexdigest()
+
+
+def _independent_source(
+    catalog_path: Path, source_key: str, source_path: str, source_manifest: str
+) -> tuple[SourceSpec, BlobSpec]:
+    """Resolve an independently authored catalog row to admitted evidence."""
+
+    relative_manifest = Path(source_manifest)
+    if relative_manifest.is_absolute() or ".." in relative_manifest.parts:
+        fail(f"{source_key}: source_manifest must be project-relative")
+    reference = reference_source(catalog_path.parent / relative_manifest, source_key)
+    blobs = [blob for blob in reference.blobs if blob.path == source_path]
+    if len(blobs) != 1:
+        fail(f"{source_key}: source path {source_path!r} is not admitted")
+    if reference.admitted_use != "behavior-only":
+        fail(f"{source_key}: independently authored catalog requires behavior-only admission")
+    return reference, blobs[0]
+
+
+def _independent_parameter(
+    value: Any, context: str
+) -> dict[str, Any]:
+    """Validate one independently authored scriptlet parameter."""
+
+    if not isinstance(value, dict):
+        fail(f"{context}: parameter must be a table")
+    check_fields(
+        value,
+        {
+            "name",
+            "required",
+            "description",
+            "pattern",
+            "default",
+            "debug",
+            "role",
+        },
+        context,
+    )
+    data = dict(value)
+    data["name"] = as_string(data.get("name"), f"{context}.name")
+    if "required" not in data:
+        fail(f"{context}: required field 'required' is missing")
+    data["required"] = as_bool(data["required"], f"{context}.required")
+    for field in ("description", "pattern", "default"):
+        data[field] = optional_string(data.get(field), f"{context}.{field}")
+    data["debug"] = as_bool(data.get("debug"), f"{context}.debug", False)
+    role = as_string(data.get("role"), f"{context}.role")
+    if role not in {
+        "Value",
+        "JsonPath",
+        "JsonPathNeedle",
+        "Mode",
+        "Selector",
+        "Stack",
+        "RegularExpression",
+    }:
+        fail(f"{context}: unknown semantic argument role {role!r}")
+    data["role"] = role
+    return data
+
+
+def _independent_scriptlet(
+    raw: Any, catalog_path: Path
+) -> tuple[Row, ManifestRow]:
+    """Normalize one independently authored behavior-derived scriptlet row."""
+
+    if not isinstance(raw, dict):
+        fail(f"{catalog_path.name}: scriptlet entries must be tables")
+    context = str(raw.get("identity", "scriptlet"))
+    check_fields(
+        raw,
+        {
+            "source_key",
+            "source_manifest",
+            "source_path",
+            "identity",
+            "platforms",
+            "name",
+            "aliases",
+            "description",
+            "parameters_known",
+            "parameters_variadic",
+            "requires_trust",
+            "parameter",
+        },
+        context,
+    )
+    source_key = as_string(raw.get("source_key"), f"{context}.source_key")
+    source_manifest = as_string(raw.get("source_manifest"), f"{context}.source_manifest")
+    source_path = as_string(raw.get("source_path"), f"{context}.source_path")
+    source, blob = _independent_source(
+        catalog_path, source_key, source_path, source_manifest
+    )
+    identity = as_string(raw.get("identity"), f"{context}.identity")
+    if not identity.startswith("scriptlets/") or identity == "scriptlets/":
+        fail(f"{context}: scriptlet identity must begin with scriptlets/")
+    platforms = parse_platforms(as_string(raw.get("platforms"), f"{context}.platforms"), context)
+    if platforms & ~GENERIC_PLATFORMS["ubo_any"]:
+        fail(f"{context}: independent uBO rows must select only uBO platforms")
+    name = as_string(raw.get("name"), f"{context}.name")
+    if not name.startswith("trusted-"):
+        fail(f"{context}: independent uBO additions must be trusted scriptlets")
+    aliases = string_list(raw.get("aliases"), f"{context}.aliases")
+    raw_parameters = raw.get("parameter", [])
+    if not isinstance(raw_parameters, list):
+        fail(f"{context}.parameter: expected a list")
+    parameters = [
+        _independent_parameter(value, f"{context}.parameter[{index}]")
+        for index, value in enumerate(raw_parameters)
+    ]
+    optional_found = False
+    for parameter in parameters:
+        if optional_found and parameter["required"]:
+            fail(f"{context}: required parameters must precede optional parameters")
+        optional_found |= not parameter["required"]
+    parameters_known = as_bool(
+        raw.get("parameters_known"), f"{context}.parameters_known"
+    )
+    parameters_variadic = as_bool(
+        raw.get("parameters_variadic"), f"{context}.parameters_variadic"
+    )
+    if parameters_variadic and not parameters_known:
+        fail(f"{context}: variadic parameters require a known argument contract")
+    requires_trust = as_bool(
+        raw.get("requires_trust"), f"{context}.requires_trust"
+    )
+    if not requires_trust:
+        fail(f"{context}: independent uBO additions must require trust")
+    data = {
+        "name": name,
+        "aliases": aliases,
+        "description": optional_string(raw.get("description"), f"{context}.description"),
+        "docs": None,
+        "version_added": None,
+        "version_removed": None,
+        "deprecated": False,
+        "deprecation_message": None,
+        "removed": False,
+        "removal_message": None,
+        "parameters": parameters,
+        "parameters_known": parameters_known,
+        "parameters_variadic": parameters_variadic,
+        "requires_trust": requires_trust,
+    }
+    names = tuple(sorted({name, *aliases}))
+    provenance = (
+        source.repository,
+        source.commit,
+        source.license,
+        "IndependentlyAuthoredFactualMetadata",
+    )
+    row = Row(
+        "scriptlets",
+        identity,
+        source_path,
+        blob.sha,
+        names,
+        (Entry(platforms, data),),
+        *provenance,
+    )
+    manifest = ManifestRow(
+        identity,
+        source_path,
+        blob.sha,
+        "Scriptlet",
+        1,
+        *provenance,
+    )
+    return row, manifest
+
+
+def _resource_catalog(
+    raw: Any, catalog_path: Path
+) -> tuple[ResourceCatalog, ManifestRow]:
+    """Normalize one independently authored consumer resource-name catalog."""
+
+    if not isinstance(raw, dict):
+        fail(f"{catalog_path.name}: resource catalog entries must be tables")
+    context = str(raw.get("identity", "resource_catalog"))
+    check_fields(
+        raw,
+        {
+            "source_key",
+            "source_manifest",
+            "source_path",
+            "identity",
+            "category",
+            "names",
+        },
+        context,
+    )
+    source_key = as_string(raw.get("source_key"), f"{context}.source_key")
+    source_manifest = as_string(raw.get("source_manifest"), f"{context}.source_manifest")
+    source_path = as_string(raw.get("source_path"), f"{context}.source_path")
+    source, blob = _independent_source(
+        catalog_path, source_key, source_path, source_manifest
+    )
+    identity = as_string(raw.get("identity"), f"{context}.identity")
+    category = as_string(raw.get("category"), f"{context}.category").title()
+    if category not in {"Redirect", "Scriptlet"}:
+        fail(f"{context}: resource category must be redirect or scriptlet")
+    names = tuple(string_list(raw.get("names"), f"{context}.names"))
+    if not names or tuple(sorted(set(names))) != tuple(sorted(names)):
+        fail(f"{context}: resource names must be nonempty and unique")
+    catalog = ResourceCatalog(
+        identity,
+        category,
+        names,
+        source.repository,
+        source.commit,
+        source_path,
+        blob.sha,
+        source.license,
+    )
+    manifest = ManifestRow(
+        identity,
+        source_path,
+        blob.sha,
+        category,
+        len(names),
+        source.repository,
+        source.commit,
+        source.license,
+        "IndependentlyAuthoredFactualMetadata",
+    )
+    return catalog, manifest
+
+
+def independent_compatibility(
+    catalog_path: Path,
+) -> tuple[list[Row], list[ManifestRow], list[ResourceCatalog]]:
+    """Load independent metadata derived from current admitted behavior sources."""
+
+    try:
+        with catalog_path.open("rb") as catalog_file:
+            catalog = tomllib.load(catalog_file)
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        raise GenerationError(
+            f"could not read independent compatibility catalog: {catalog_path}"
+        ) from error
+    if catalog.get("schema_version") != 1:
+        fail("independent compatibility catalog schema is unsupported")
+    check_fields(catalog, {"schema_version", "scriptlet", "resource_catalog"}, "catalog")
+    rows: list[Row] = []
+    manifests: list[ManifestRow] = []
+    for raw in catalog.get("scriptlet", []):
+        row, manifest = _independent_scriptlet(raw, catalog_path)
+        rows.append(row)
+        manifests.append(manifest)
+    resources: list[ResourceCatalog] = []
+    for raw in catalog.get("resource_catalog", []):
+        resource, manifest = _resource_catalog(raw, catalog_path)
+        resources.append(resource)
+        manifests.append(manifest)
+    identities = [row.identity for row in rows] + [catalog.identity for catalog in resources]
+    if len(identities) != len(set(identities)):
+        fail("independent compatibility identities must be unique")
+    return rows, manifests, resources

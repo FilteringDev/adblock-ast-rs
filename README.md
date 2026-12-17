@@ -18,7 +18,8 @@ element selectors, AdGuard/uBlock/Adblock Plus CSS bodies, raw JavaScript
 bodies, raw/default or structured opt-in HTML selectors, basic network rules,
 and hosts-file rules plus empty/tolerant-invalid entries. Static modifier,
 redirect, and scriptlet compatibility tables are generated from the pinned
-MIT-licensed AGTree data, and the validator performs platform, lifecycle,
+MIT-licensed AGTree data plus narrowly admitted, independently authored factual
+annotations. The validator performs platform, lifecycle,
 modifier, scriptlet-contract, trust, and conservative JSONPath checks without
 mutating the AST. Crate-level regex descriptors define explicit static
 profiles, while the validator-owned analyzer classifies context-specific
@@ -127,9 +128,11 @@ Brave has the distinct `AdblockProduct::Brave` identity, accepts Common,
 uBlock Origin, and Adblock Plus syntax, and produces uBlock Origin output.
 Its Linux/Windows/macOS/Android targets use the pinned paired engine/resource
 runtime; iOS additionally has an independently observed content-blocking
-translation boundary. Brave-only resource names that are not admitted static
-compatibility data remain fail-closed/unknown instead of being silently
-inherited from uBO.
+translation boundary. Redirect support is limited to names independently
+recorded from the pinned Brave `adblock-resources` manifest; unrelated uBO or
+Adblock Plus resources are unsupported, and names outside that evidence remain
+unknown. The pinned manifest has no scriptlet templates, so Brave scriptlet
+resources fail closed without inheriting another product's catalog.
 Firefox has the distinct `AdblockProduct::Firefox` identity for the in-tree
 ETP fork. It accepts Common, uBlock Origin, and Adblock Plus network syntax and
 emits uBlock Origin output, but it does not inherit Brave resources or claim

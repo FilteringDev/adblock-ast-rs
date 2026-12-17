@@ -171,12 +171,7 @@ fn convert_scriptlet_call(
         ));
     };
     let source_data = data_for_product(row.entries, source_syntax.product());
-    let Some(target_data) = row
-        .entries
-        .iter()
-        .find(|entry| entry.platforms.contains(options.target.mask()))
-        .map(|entry| &entry.data)
-    else {
+    let Some(target_data) = scriptlets().row_for_platform(source_name, options.target) else {
         return Err(error_at(
             ConversionErrorKind::UnsupportedScriptlet,
             format!(
