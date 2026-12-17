@@ -1,4 +1,5 @@
 mod evaluator;
+mod others;
 mod values;
 
 use std::error::Error;
@@ -365,12 +366,31 @@ pub trait ExtendedCssDomAdapter {
         ))
     }
 
-    /// Returns siblings other than the supplied node.
+    /// Returns visual siblings other than the supplied node in
+    /// previous-nearest-first, then next-nearest-first order. Non-visual
+    /// elements such as `script` and `style` must be omitted.
+    ///
+    /// This ordering is used to retain deterministic `others()` output.
     fn sibling_nodes(&self, node: Self::Node) -> Result<Vec<Self::Node>, ExtendedCssRuntimeError> {
         let _ = node;
         Err(ExtendedCssRuntimeError::unsupported(
             ExtendedCssRuntimeNeed::Dom,
             "host sibling traversal is unavailable",
+        ))
+    }
+
+    /// Returns whether `node` is a retained traversal boundary for `others()`.
+    ///
+    /// The evaluator does not emit or traverse through a boundary. Browser
+    /// adapters should report the document's `body` and `head` roots.
+    fn is_others_traversal_boundary(
+        &self,
+        node: Self::Node,
+    ) -> Result<bool, ExtendedCssRuntimeError> {
+        let _ = node;
+        Err(ExtendedCssRuntimeError::unsupported(
+            ExtendedCssRuntimeNeed::Dom,
+            "host others() traversal-boundary access is unavailable",
         ))
     }
 
@@ -414,7 +434,10 @@ pub trait ExtendedCssDomAdapter {
         ))
     }
 
-    /// Returns the host's current document path.
+    /// Returns the host's serialized current document path and query.
+    ///
+    /// For browser URL compatibility, non-ASCII path and query characters
+    /// should be percent-encoded as they are by the URL standard.
     fn document_path(&self) -> Result<String, ExtendedCssRuntimeError> {
         Err(ExtendedCssRuntimeError::unsupported(
             ExtendedCssRuntimeNeed::DocumentPath,
