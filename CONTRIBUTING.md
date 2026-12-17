@@ -202,6 +202,55 @@ pin. GPL-3.0 reference implementations may inform independently written
 behavior tests, but their code or generated catalogs must not be copied into the
 Apache-2.0 crate.
 
+### Optional local corpus audit
+
+The stdlib-only `tools/corpus_audit.py` driver can audit external filter-list
+corpora without making them Cargo inputs. It uses the public parser, generator,
+and validator APIs through a separate local Rust worker under
+`tools/corpus-audit-worker/`. Normal Cargo builds, tests, and package contents
+do not build that worker or require any corpus checkout.
+
+The four optional roots can be passed explicitly or supplied with these
+environment variables:
+
+```sh
+python3 tools/corpus_audit.py audit \
+  --adguard-filters-root /path/to/AdguardFilters \
+  --uassets-root /path/to/uAssets \
+  --easylist-root /path/to/easylist \
+  --brave-lists-root /path/to/brave-adblock-lists
+```
+
+- `ADBLOCK_AST_ADGUARD_FILTERS_ROOT`
+- `ADBLOCK_AST_UASSETS_ROOT`
+- `ADBLOCK_AST_EASYLIST_ROOT`
+- `ADBLOCK_AST_BRAVE_LISTS_ROOT`
+
+Absent roots are reported as `unavailable`; they are not converted into a
+passing parser or corpus result. Every available root must be a clean,
+top-level Git worktree. The driver reads selected tracked files one at a time
+and caps selected files, bytes, lines, traversal work, worker time, and the
+serialized JSON report. File, byte, line, and traversal defaults apply per
+validated source; effective report quotas are those values multiplied by the
+manifest source count and are enforced globally so one corpus cannot exhaust
+another corpus's configured allowance. Reports contain repository identity, exact `HEAD`,
+relative selected paths, parser mode, aggregate diagnostic kinds and counts,
+line endings, panic counts, and round-trip status. They never contain rule text,
+raw AST data, or raw worker stderr.
+
+`tools/corpus-sources.toml` intentionally does not assign normative pins to the
+moving filter corpora. A local manifest can add a 40-character `pin` to compare
+the configured selected paths at that commit with the clean checkout `HEAD`:
+
+```sh
+python3 tools/corpus_audit.py drift --manifest path/to/corpus-sources.toml \
+  --root adguard-filters=/path/to/AdguardFilters
+```
+
+Drift inspection uses read-only `git rev-parse`, `git cat-file`, and `git diff`
+operations. It does not fetch, check out, reset, or otherwise mutate the corpus
+repository. Optional custom manifests remain outside the Cargo package.
+
 Regex conformance has a separate, behavior-only source admission in
 `tools/regex-oracle-sources.toml`. Its GPL-3.0 and MPL-2.0 sources admit no
 implementation, CoreLibrary, or compatibility-data copying. Exact selected

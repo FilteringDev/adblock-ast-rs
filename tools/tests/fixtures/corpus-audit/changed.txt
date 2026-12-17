@@ -1,0 +1,3 @@
+! Corpus audit fixture changed
+||changed.example.invalid^
+changed.example.invalid##.advertisement

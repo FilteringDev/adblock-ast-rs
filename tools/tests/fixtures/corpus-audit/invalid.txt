@@ -1,0 +1,2 @@
+! Corpus audit rejection fixture
+ads$

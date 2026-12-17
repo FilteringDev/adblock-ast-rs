@@ -1,0 +1,8 @@
+[package]
+name = "adblock-ast-corpus-audit-worker"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+adblock-ast = { path = "../..", default-features = false }
