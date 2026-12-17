@@ -245,6 +245,8 @@ pub enum RegexIssueKind {
     InvalidFlag,
     /// One flag occurs more than once.
     DuplicateFlag,
+    /// A consumer translation or compiler has a statically known bound.
+    TranslationLimit,
     /// A recognized feature has unsupported or unknown profile support.
     UnsupportedCapability,
     /// A named capture repeats an existing name.

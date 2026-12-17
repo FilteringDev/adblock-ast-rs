@@ -25,7 +25,7 @@ use std::borrow::Borrow;
 
 pub use crate::regex::{
     CapabilitySupport, RegexBraceQuantifierPolicy, RegexCapability, RegexContext, RegexDialect,
-    RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile,
+    RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile, RegexWordBoundaryPolicy,
 };
 pub use model::{
     RegexAnalysis, RegexCapabilityUse, RegexExtraction, RegexIssue, RegexIssueKind,

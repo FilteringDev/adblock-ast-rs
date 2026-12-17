@@ -242,6 +242,22 @@ separate source JavaScript, browser RE2, WebKit, Rust, JavaScript runtime, or
 CoreLibrary stages. The static descriptors are not engines or substitutes for
 executing a pattern.
 
+wBlock uses a consumer-specific translation profile rather than the generic
+unknown WebKit profile. It admits the pinned wBlock source lowering facts for
+alternation, digit/word and edge-boundary escapes, bounded counted repetition,
+and the translated escape subset; unsupported lookarounds/backreferences and
+translation limits are rejected, while the shape-dependent negative-lookahead
+rewrite remains `UnverifiedRegex`. wBlock content-blocker targets validate
+source recognition then WebKit lowering. Safari-extension targets retain that
+ordering and add the distinct native Rust runtime stage. Brave and Firefox
+retain their independently owned pinned consumer Rust profiles.
+
+ABP Manifest V3 network regexes use a separate ABP2DNR profile for the
+native Chromium-RE2 syntax and a `CapacityUnverified` stage-availability
+outcome. Passing static syntax checks therefore produces an
+`UnverifiedRegexCapacity` warning: it does not claim that the native memory
+limit, rule installation, or browser application boundary was exercised.
+
 ## Optional regex oracle protocol
 
 Regex implementation investigations are isolated from the crate in
@@ -290,15 +306,19 @@ or request matching.
 The ABP corpus separates Eyeo's JavaScript parser/MV2 matcher from the current
 MV3 converter and abp2dnr's native Chromium-RE2 validation. Node.js 24.24.0 is
 pinned for the native binding. Chrome, Edge, and Opera MV3 share this conversion
-boundary; no synthetic Opera engine or Firefox MV3 product is created, and
-native `isRegexSupported` does not by itself prove browser rule application.
+boundary. `memoryLimitExceeded` is a capacity outcome separate from a RE2
+syntax error; no synthetic Opera engine or Firefox MV3 product is created, and
+native `isRegexSupported` does not by itself prove browser rule installation
+or application.
 
 The wBlock corpus keeps WBE parser acceptance, Safari lowering/drop reasons,
 `regex_automata` runtime lookup, and the checked-in WebKit simulator separate.
 Rust 1.100.1 builds the pinned WBE CLI, and Node.js 24.24.0 runs the simulator.
-The corpus deliberately distinguishes structurally accepted `a{,}` and
-lookaround from later WebKit/runtime rejection. Simulator acceptance is not an
-actual macOS WebKit compilation claim.
+The profile retains the translator's alternation, digit/word/boundary, counted
+repeat, and escape admissions plus its 16-alternative/32-repeat/12-any-repeat
+bounds. It deliberately distinguishes structurally accepted `a{,}` and
+shape-dependent negative lookahead from later WebKit/runtime rejection.
+Simulator acceptance is not an actual macOS WebKit compilation claim.
 
 The Brave corpus requires Brave Core, the exact adblock-rust 0.13.6 tag
 vendored by that consumer, and `adblock-resources` as one composite source.
@@ -441,9 +461,11 @@ Unavailable targets fail validation/conversion even if the rule could otherwise
 be copied unchanged. Use `ConversionOptions::for_platform` to pass an explicit
 custom registry.
 Conversion applies the same target validation to unchanged exact clones and to
-changed generated outputs. Unverified regex warnings and target-specific
+changed generated outputs. Syntax-unverified regex warnings and target-specific
 regex rejection become `ConversionErrorKind::UnsupportedRegex`; malformed
-known regex input remains `InvalidRule`.
+known regex input remains `InvalidRule`. A separate
+`UnverifiedRegexCapacity` warning records an external native-capacity boundary
+without turning static syntax acceptance into browser acceptance.
 Structured HTML filtering bodies support the proven direct bridges from uBO
 `:has-text(...)`/`:contains(...)` to AdGuard `:contains(...)`, and from AdGuard
 `:contains(...)` to uBO `:has-text(...)`; AdGuard `:has-text(...)` is also

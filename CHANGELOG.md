@@ -72,11 +72,12 @@ protected tag is pushed.
 - Add dependency-free `regex` context/profile descriptors and the
   `validator::regex` classifier with context-specific slash-literal
   extraction, byte-relative spans, structural/capability diagnostics, and
-  independently configurable ECMAScript, RE2, Go, Rust, WebKit, and opaque
-  static profiles.
+  independently configurable ECMAScript, RE2, Go, Rust, WebKit, opaque, and
+  consumer-specific ABP2DNR/Brave/Firefox/wBlock static profiles.
 - Add exhaustive platform/context regex pipelines, custom/group regex
   overrides, metadata-authored regex scriptlet roles, target-aware validation
-  across parsed AST regex contexts, and `UnsupportedRegex` conversion errors.
+  across parsed AST regex contexts, separate native-capacity availability
+  diagnostics, and `UnsupportedRegex` conversion errors.
 - Add a separate behavior-only regex oracle source contract, strict JSONL
   recognize/compile/translate/match protocol runner, focused fake, and
   scheduled credential-free conformance workflow without Cargo or runtime

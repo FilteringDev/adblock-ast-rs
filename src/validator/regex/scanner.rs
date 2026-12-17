@@ -49,6 +49,7 @@ pub(super) struct Scanner<'a> {
     pub(super) capabilities: Vec<(usize, RegexCapabilityUse)>,
     pub(super) quantifiers: Vec<(usize, RegexQuantifier)>,
     pub(super) named_groups: Vec<(usize, RegexNamedGroup)>,
+    pub(super) alternation_count: usize,
     pub(super) capture_count: usize,
     pub(super) closed_captures: BTreeSet<usize>,
     pub(super) named_captures: BTreeMap<String, RegexSpan>,
@@ -84,6 +85,7 @@ impl<'a> Scanner<'a> {
             capabilities: Vec::new(),
             quantifiers: Vec::new(),
             named_groups: Vec::new(),
+            alternation_count: 0,
             capture_count: 0,
             closed_captures: BTreeSet::new(),
             named_captures: BTreeMap::new(),
@@ -272,11 +274,33 @@ impl<'a> Scanner<'a> {
         let mut class_depth = 0_usize;
         let mut quantifiable = false;
 
+        if self.profile.ascii_only()
+            && let Some(relative) = self.input[pattern.range()]
+                .bytes()
+                .position(|byte| !byte.is_ascii())
+        {
+            let position = pattern.start() + relative;
+            let width = self.input[position..]
+                .chars()
+                .next()
+                .map_or(1, char::len_utf8);
+            self.push_issue(RegexIssue {
+                kind: RegexIssueKind::TranslationLimit,
+                severity: RegexIssueSeverity::Error,
+                span: span(position, position + width),
+                message: "non-ASCII pattern text is unsupported by the regex translation profile"
+                    .to_owned(),
+                capability: None,
+                support: Some(CapabilitySupport::Unsupported),
+            });
+        }
+
         while index < end {
             if class_start.is_some() {
                 match bytes[index] {
                     b'\\' => {
-                        let (next, _) = self.scan_escape_with_quantifiability(index, end, true);
+                        let (next, _) =
+                            self.scan_escape_with_quantifiability(index, end, true, groups.len());
                         index = next;
                     }
                     b'[' if self.v_mode => {
@@ -318,7 +342,7 @@ impl<'a> Scanner<'a> {
                 }
                 b'\\' => {
                     let (next, escaped_kind) =
-                        self.scan_escape_with_quantifiability(index, end, false);
+                        self.scan_escape_with_quantifiability(index, end, false, groups.len());
                     index = next;
                     quantifiable = escaped_kind;
                 }
@@ -361,10 +385,16 @@ impl<'a> Scanner<'a> {
                     index += 1;
                 }
                 b'|' => {
+                    self.alternation_count += 1;
+                    let support = self
+                        .profile
+                        .maximum_alternations()
+                        .filter(|maximum| self.alternation_count >= *maximum)
+                        .map(|_| CapabilitySupport::Unsupported);
                     self.push_capability(
                         RegexCapability::Alternation,
                         span(index, index + 1),
-                        None,
+                        support,
                     );
                     quantifiable = false;
                     index += 1;

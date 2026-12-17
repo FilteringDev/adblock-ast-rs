@@ -391,6 +391,115 @@ fn maps_target_profile_support_and_opaque_uncertainty_distinctly() {
 }
 
 #[test]
+fn keeps_wblock_translation_evidence_separate_from_runtime_syntax() {
+    for input in [
+        r"/a|b/",
+        r"/a\d+\w*/",
+        r"/\bfoo/",
+        r"/foo\b/",
+        r"/\b\d/",
+        r"/\d\b/",
+        r"/\b\w/",
+        r"/\w\b/",
+        r"/\b[0-9]/",
+        r"/[0-9]\b/",
+        r"/a{32}/",
+    ] {
+        for platform in [
+            SpecificPlatform::WblockCbMacos,
+            SpecificPlatform::WblockExtSafariMacos,
+        ] {
+            assert!(
+                validate_rule(&parse(input), &options(platform)).is_valid(),
+                "{input} on {platform:?}"
+            );
+        }
+    }
+
+    for input in [
+        r"/(?=a)/",
+        r"/(?<=a)/",
+        r"/(a)\1/",
+        r"/\b[^0-9]/",
+        r"/[^0-9]\b/",
+        r"/\b[\D]/",
+        r"/[\D]\b/",
+        r"/a{33}/",
+        r"/.{13}/",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::WblockCbMacos));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+            "{input}: {result:?}"
+        );
+    }
+
+    let rewritten = validate_rule(
+        &parse(r"/^(?!ads).*/"),
+        &options(SpecificPlatform::WblockCbMacos),
+    );
+    assert!(rewritten.is_valid(), "{rewritten:?}");
+    assert!(
+        rewritten
+            .warnings
+            .iter()
+            .any(|warning| warning.kind() == ValidationWarningKind::UnverifiedRegex)
+    );
+    let extension = validate_rule(
+        &parse(r"/^(?!ads).*/"),
+        &options(SpecificPlatform::WblockExtSafariMacos),
+    );
+    assert!(
+        extension
+            .errors
+            .iter()
+            .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+        "the extension profile also retains the native Rust stage"
+    );
+}
+
+#[test]
+fn marks_abp2dnr_capacity_separately_from_static_syntax() {
+    let ordinary = validate_rule(
+        &parse(r"/a{,}/"),
+        &options(SpecificPlatform::AbpExtChromeMv3),
+    );
+    assert!(ordinary.is_valid(), "{ordinary:?}");
+    assert!(
+        ordinary
+            .warnings
+            .iter()
+            .any(|warning| warning.kind() == ValidationWarningKind::UnverifiedRegexCapacity)
+    );
+    assert!(
+        !ordinary
+            .warnings
+            .iter()
+            .any(|warning| warning.kind() == ValidationWarningKind::UnverifiedRegex)
+    );
+
+    for input in [r"/\q/", r"/(?<name>a)/", r"/a(?=b)/"] {
+        let rejected = validate_rule(&parse(input), &options(SpecificPlatform::AbpExtChromeMv3));
+        assert!(
+            rejected
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+            "{input}: {rejected:?}"
+        );
+        assert!(
+            !rejected
+                .warnings
+                .iter()
+                .any(|warning| warning.kind() == ValidationWarningKind::UnverifiedRegexCapacity)
+        );
+    }
+}
+
+#[test]
 fn ignores_ordinary_paths_strings_urls_and_unknown_pseudos() {
     for (input, platform) in [
         ("/assets/image.js", SpecificPlatform::AdgExtChromeMv3),

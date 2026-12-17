@@ -8,6 +8,8 @@ fn public_types_are_send_and_sync() {
     assert_send_sync::<adblock_ast::validator::regex::RegexIssue>();
     assert_send_sync::<adblock_ast::validator::regex::RegexLiteral>();
     assert_send_sync::<adblock_ast::validator::regex::RegexAnalysis>();
+    assert_send_sync::<adblock_ast::RegexStageAvailability>();
+    assert_send_sync::<adblock_ast::RegexWordBoundaryPolicy>();
 }
 
 #[test]
@@ -32,6 +34,9 @@ fn descriptor_paths_preserve_public_compatibility() {
     );
     assert_type::<adblock_ast::validator::regex::RegexEscapePolicy>(
         adblock_ast::regex::RegexEscapePolicy::IdentityAllowed,
+    );
+    assert_type::<adblock_ast::validator::regex::RegexWordBoundaryPolicy>(
+        adblock_ast::regex::RegexWordBoundaryPolicy::PatternEdges,
     );
 
     let profile: adblock_ast::validator::regex::RegexProfile =

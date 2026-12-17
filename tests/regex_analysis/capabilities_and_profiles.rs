@@ -61,6 +61,23 @@ fn exposes_the_observed_procedural_selector_flags() {
 }
 
 #[test]
+fn preserves_generic_word_boundary_support() {
+    for profile in [
+        RegexProfile::ecmascript_legacy(),
+        RegexProfile::re2(),
+        RegexProfile::rust(),
+    ] {
+        for source in [r"/\bword\b/", r"/\Bword\B/"] {
+            assert!(
+                analyze(source, profile.clone()).is_supported(),
+                "{source}: {:?}",
+                analyze(source, profile.clone()).issues()
+            );
+        }
+    }
+}
+
+#[test]
 fn public_capability_facts_match_analyzer_policies() {
     let legacy = RegexProfile::ecmascript_legacy();
     assert_eq!(
@@ -462,4 +479,120 @@ fn webkit_body_claims_remain_unknown() {
         "{:?}",
         inactive_property.capabilities()
     );
+}
+
+#[test]
+fn wblock_webkit_models_supported_translation_and_rejections() {
+    let profile = RegexProfile::wblock_webkit();
+    for capability in [
+        RegexCapability::Alternation,
+        RegexCapability::CharacterClassEscape,
+        RegexCapability::WordBoundaryEscape,
+        RegexCapability::CountedRepetition,
+    ] {
+        assert_eq!(
+            profile.capability_support(capability),
+            CapabilitySupport::Supported,
+            "{capability:?}"
+        );
+    }
+    for capability in [
+        RegexCapability::PositiveLookahead,
+        RegexCapability::PositiveLookbehind,
+        RegexCapability::NegativeLookbehind,
+        RegexCapability::NamedBackreference,
+        RegexCapability::NumericBackreference,
+    ] {
+        assert_eq!(
+            profile.capability_support(capability),
+            CapabilitySupport::Unsupported,
+            "{capability:?}"
+        );
+    }
+    assert_eq!(
+        profile.capability_support(RegexCapability::NegativeLookahead),
+        CapabilitySupport::Unknown,
+        "the one negative-lookahead lowering is shape dependent"
+    );
+
+    for source in [
+        "/a|b/",
+        r"/a\d\w/",
+        r"/\bfoo/",
+        r"/foo\b/",
+        r"/\b\d/",
+        r"/\d\b/",
+        r"/\b\w/",
+        r"/\w\b/",
+        r"/\b[0-9]/",
+        r"/[0-9]\b/",
+        r"/a\-/",
+        "/a{32}/",
+    ] {
+        assert!(
+            analyze(source, profile.clone()).is_supported(),
+            "{source}: {:?}",
+            analyze(source, profile.clone()).issues()
+        );
+    }
+    for source in [
+        "/a{33}/",
+        "/.{13}/",
+        r"/\q/",
+        r"/a\B/",
+        r"/\b[^0-9]/",
+        r"/[^0-9]\b/",
+        r"/\b[\D]/",
+        r"/[\D]\b/",
+        r"/(?=a)/",
+        r"/(a)\1/",
+        "/é/",
+    ] {
+        assert!(
+            !analyze(source, profile.clone()).is_supported(),
+            "{source}: {:?}",
+            analyze(source, profile.clone()).issues()
+        );
+    }
+
+    let negative_lookahead = analyze(r"/^(?!ads).*/", profile.clone());
+    assert!(!negative_lookahead.is_opaque());
+    assert!(negative_lookahead.has_warnings());
+    assert!(!negative_lookahead.has_errors());
+
+    let sixteen_alternatives = format!(
+        "/{}/",
+        (0..16).map(|n| n.to_string()).collect::<Vec<_>>().join("|")
+    );
+    assert!(
+        analyze(&sixteen_alternatives, profile.clone()).is_supported(),
+        "{sixteen_alternatives}"
+    );
+    let seventeen_alternatives = format!(
+        "/{}/",
+        (0..17).map(|n| n.to_string()).collect::<Vec<_>>().join("|")
+    );
+    assert!(!analyze(&seventeen_alternatives, profile).is_supported());
+}
+
+#[test]
+fn abp2dnr_profile_is_distinct_from_generic_re2() {
+    let abp = RegexProfile::abp2dnr();
+    assert!(analyze("/a{,}/", abp.clone()).is_supported());
+    assert!(!analyze("/a{,}/", RegexProfile::re2()).is_supported());
+    assert!(!analyze(r"/(?<name>a)/", abp.clone()).is_supported());
+    assert!(analyze(r"/(?P<name>a)/", abp).is_supported());
+}
+
+#[test]
+fn consumer_rust_profiles_keep_independent_owned_descriptors() {
+    let brave = RegexProfile::brave_runtime();
+    let firefox = RegexProfile::firefox_etp_runtime();
+    let wblock = RegexProfile::wblock_runtime();
+    assert_eq!(brave, RegexProfile::rust());
+    assert_eq!(firefox, RegexProfile::rust());
+    assert_eq!(wblock, RegexProfile::rust());
+    for profile in [brave, firefox, wblock] {
+        assert!(!analyze(r"/\q/", profile).is_supported());
+    }
 }

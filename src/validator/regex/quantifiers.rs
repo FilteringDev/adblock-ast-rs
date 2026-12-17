@@ -136,10 +136,25 @@ impl<'a> Scanner<'a> {
             maximum: parsed.maximum,
             lazy,
         });
+        let effective_maximum = parsed.maximum.unwrap_or(parsed.minimum);
+        let any_atom = opening > self.literal.pattern_span().start()
+            && bytes[opening - 1] == b'.'
+            && bytes
+                .get(opening.wrapping_sub(2))
+                .is_none_or(|byte| *byte != b'\\');
+        let exceeds_bound = self
+            .profile
+            .maximum_counted_repetition()
+            .is_some_and(|maximum| effective_maximum > maximum)
+            || any_atom
+                && self
+                    .profile
+                    .maximum_any_counted_repetition()
+                    .is_some_and(|maximum| effective_maximum > maximum);
         self.push_capability(
             RegexCapability::CountedRepetition,
             span(opening, quantifier_end),
-            None,
+            exceeds_bound.then_some(CapabilitySupport::Unsupported),
         );
         if !had_atom {
             self.structural_issue(
