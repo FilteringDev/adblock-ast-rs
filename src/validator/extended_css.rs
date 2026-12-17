@@ -6,14 +6,14 @@ use super::regex_inputs::validate_typed_procedural_regex;
 use crate::compatibility_tables::{
     ExtendedCssArgumentShape, ExtendedCssCapability, ExtendedCssPlacement, FeatureSupport,
     SyntaxFeature, extended_css_action, extended_css_action_by_kind, extended_css_operator,
-    extended_css_operator_by_kind,
+    extended_css_operator_by_kind, extended_css_platform_dialect,
 };
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{
     CosmeticRuleSeparator, ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument,
     ExtendedCssArgumentValue, ExtendedCssDialect, ExtendedCssOperator, ExtendedCssPattern,
     ExtendedCssPatternKind, ExtendedCssRule, ExtendedCssSelector, ExtendedCssSelectorComponent,
-    ExtendedCssSelectorList, SourceSpan,
+    ExtendedCssSelectorList, QuoteKind, SourceSpan,
 };
 
 /// Validates one already parsed or constructed extended-CSS rule.
@@ -74,7 +74,12 @@ pub fn validate_extended_css_rule(
         &mut result,
     );
     validate_body(rule, options, &mut result);
-    validate_selector_list(&rule.body.selector, rule.dialect, options, 0, &mut result);
+    let dialect = if rule.dialect == ExtendedCssDialect::Common {
+        extended_css_platform_dialect(options.platform)
+    } else {
+        rule.dialect
+    };
+    validate_selector_list(&rule.body.selector, dialect, options, 0, &mut result);
     result
 }
 
@@ -437,7 +442,7 @@ fn validate_argument(
         );
     }
     if capability.argument == ExtendedCssArgumentShape::Raw
-        && !capability.empty_argument_allowed
+        && !capability.allows_empty_argument(dialect)
         && matches!(
             &argument.value,
             ExtendedCssArgumentValue::Raw(value) if value.value.trim().is_empty()
@@ -453,7 +458,9 @@ fn validate_argument(
             argument.span.or(fallback_span),
         );
     }
-    validate_argument_value(argument, operator, dialect, options, depth, result);
+    validate_argument_value(
+        capability, argument, operator, dialect, options, depth, result,
+    );
 }
 
 fn argument_shape_matches(
@@ -490,6 +497,7 @@ fn argument_shape_matches(
 }
 
 fn validate_argument_value(
+    capability: &ExtendedCssCapability,
     argument: &ExtendedCssArgument,
     operator: Option<crate::nodes::ExtendedCssOperatorKind>,
     dialect: ExtendedCssDialect,
@@ -501,7 +509,12 @@ fn validate_argument_value(
         ExtendedCssArgumentValue::Selector(selector) => {
             validate_selector_list(selector, dialect, options, depth, result)
         }
-        ExtendedCssArgumentValue::Pattern(pattern) => validate_pattern(pattern, options, result),
+        ExtendedCssArgumentValue::Pattern(pattern) => validate_pattern(
+            pattern,
+            capability.allows_empty_argument(dialect),
+            options,
+            result,
+        ),
         ExtendedCssArgumentValue::Integer(value) => {
             if operator == Some(crate::nodes::ExtendedCssOperatorKind::Upward)
                 && !(1..=255).contains(&value.value)
@@ -524,7 +537,7 @@ fn validate_argument_value(
                 );
             }
             if let Some(value) = value {
-                validate_argument_value(value, None, dialect, options, depth, result);
+                validate_argument_value(capability, value, None, dialect, options, depth, result);
             }
         }
         ExtendedCssArgumentValue::CssProperty { property, pattern } => {
@@ -536,7 +549,7 @@ fn validate_argument_value(
                     property.span.or(argument.span),
                 );
             }
-            validate_pattern(pattern, options, result);
+            validate_pattern(pattern, false, options, result);
         }
         ExtendedCssArgumentValue::Raw(value) => {
             if value
@@ -551,16 +564,24 @@ fn validate_argument_value(
                     value.span.or(argument.span),
                 );
             }
+            if capability.requires_safe_style_declarations(dialect) {
+                validate_safe_style_declarations(value, argument.span, result);
+            }
         }
     }
 }
 
 fn validate_pattern(
     pattern: &ExtendedCssPattern,
+    empty_allowed: bool,
     options: &ValidationOptions,
     result: &mut ValidationResult,
 ) {
-    if pattern.value.value.is_empty() {
+    if pattern.value.value.is_empty()
+        && !(empty_allowed
+            && pattern.kind == ExtendedCssPatternKind::Literal
+            && pattern.quote != QuoteKind::Unquoted)
+    {
         push_error(
             result,
             ValidationErrorKind::InvalidValue,
@@ -589,6 +610,32 @@ fn validate_pattern(
                 .as_ref()
                 .and_then(|flags| flags.span)
                 .or(pattern.value.span),
+        );
+    }
+}
+
+fn validate_safe_style_declarations(
+    declarations: &crate::nodes::Value<String>,
+    fallback_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let lower = declarations.value.to_ascii_lowercase();
+    let has_line_comment = declarations.value.match_indices('/').any(|(index, _)| {
+        declarations.value[index + 1..]
+            .trim_start()
+            .starts_with('/')
+    });
+    if lower.contains("image-set(")
+        || lower.contains("url(")
+        || lower.contains('\\')
+        || lower.contains("/*")
+        || has_line_comment
+    {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "uBlock Origin style declarations cannot contain image-set(), url(), backslashes, or comments",
+            declarations.span.or(fallback_span),
         );
     }
 }

@@ -236,7 +236,7 @@ impl ExtendedCssRuntimeProfile {
                 product: dialect,
                 branch_mode: ExtendedCssBranchMode::Any,
                 supports_others: true,
-                supports_content: true,
+                supports_content: false,
                 supports_watch: true,
             },
             crate::nodes::ExtendedCssDialect::Safari | crate::nodes::ExtendedCssDialect::Common => {

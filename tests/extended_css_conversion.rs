@@ -3,7 +3,7 @@ use std::sync::Arc;
 use adblock_ast::compatibility_tables::SpecificPlatform;
 use adblock_ast::nodes::{
     ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument, ExtendedCssArgumentValue,
-    ExtendedCssOperatorKind, ExtendedCssSelectorComponent,
+    ExtendedCssOperator, ExtendedCssOperatorKind, ExtendedCssSelectorComponent,
 };
 use adblock_ast::{
     ConversionErrorKind, ConversionOptions, ExtendedCssConverter, ExtendedCssGenerator,
@@ -112,6 +112,14 @@ fn fails_closed_for_unsupported_operators_actions_and_content_blockers() {
             "example.org#?#.ad:has-text(foo)",
             SpecificPlatform::AdgCbSafari,
         ),
+        (
+            "example.org#?#.host:content(.template-content)",
+            SpecificPlatform::WblockExtSafariMacos,
+        ),
+        (
+            "example.org#?#.ad:has-text(foo)",
+            SpecificPlatform::WblockCbMacos,
+        ),
     ] {
         let error = ExtendedCssConverter
             .convert(&parse(input), &ConversionOptions::new(target))
@@ -120,6 +128,95 @@ fn fails_closed_for_unsupported_operators_actions_and_content_blockers() {
             error.kind(),
             ConversionErrorKind::UnsupportedExtendedCss,
             "{input} -> {target:?}: {error:?}"
+        );
+    }
+}
+
+#[test]
+fn keeps_wblock_scripts_runtime_conversion_separate_from_content_blockers() {
+    let mut trailing_media = parse("example.org#?#.ad > .child");
+    trailing_media.body.selector.children[0].components.push(
+        ExtendedCssSelectorComponent::Operator(
+            ExtendedCssOperator::new("matches-media")
+                .with_kind(ExtendedCssOperatorKind::MatchesMedia)
+                .with_argument(ExtendedCssArgument::new(ExtendedCssArgumentValue::Raw(
+                    adblock_ast::Value::new("screen"),
+                ))),
+        ),
+    );
+    let result = ExtendedCssConverter
+        .convert(
+            &trailing_media,
+            &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .expect("wBlock Scripts supports trailing matches-media");
+    let generated = ExtendedCssGenerator
+        .generate(&result.rule)
+        .expect("converted generation");
+    assert!(result.converted);
+    assert_eq!(
+        generated,
+        "example.org#?#.ad > .child:matches-media(screen)"
+    );
+
+    let input = "example.org#?#.ad:watch-attr(class)";
+    let (result, generated) = convert(input, SpecificPlatform::WblockExtSafariMacos);
+    assert!(result.converted);
+    assert_eq!(generated, input);
+
+    for input in [
+        "example.org#?#.ad:has-text(foo)",
+        "example.org##.ad:style(color: red)",
+    ] {
+        assert_eq!(
+            ExtendedCssConverter
+                .convert(
+                    &parse(input),
+                    &ConversionOptions::new(SpecificPlatform::WblockCbMacos),
+                )
+                .expect_err("content blocker must not receive Scripts-extension syntax")
+                .kind(),
+            ConversionErrorKind::UnsupportedExtendedCss
+        );
+    }
+}
+
+#[test]
+fn roundtrips_inline_matches_media_through_parse_generate_and_conversion() {
+    let input = "example.org##.outer:has-text(x):matches-media(screen) > .child:style(color: red)";
+    let canonical =
+        "example.org##.outer:has-text(x):matches-media(screen)> .child:style(color: red)";
+    let parsed = parse(input);
+    assert_eq!(
+        ExtendedCssGenerator.generate(&parsed).expect("generation"),
+        canonical
+    );
+
+    let (result, generated) = convert(input, SpecificPlatform::UboExtChrome);
+    assert!(!result.converted);
+    assert_eq!(generated, canonical);
+}
+
+#[test]
+fn rejects_unsafe_ubo_style_declarations_after_conversion() {
+    for declarations in [
+        "background: image-set(x 1x)",
+        "background: URL(x)",
+        r#"content: '\61'"#,
+        "color: /* comment */ red",
+        "top: 0 / /x",
+    ] {
+        let input = format!("example.org#$?#.ad {{ {declarations} }}");
+        assert_eq!(
+            ExtendedCssConverter
+                .convert(
+                    &parse(&input),
+                    &ConversionOptions::new(SpecificPlatform::UboExtChrome),
+                )
+                .expect_err("unsafe uBO style declaration was converted")
+                .kind(),
+            ConversionErrorKind::UnsupportedExtendedCss,
+            "{input}"
         );
     }
 }

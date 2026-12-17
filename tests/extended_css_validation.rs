@@ -3,7 +3,7 @@ use std::sync::Arc;
 use adblock_ast::compatibility_tables::SpecificPlatform;
 use adblock_ast::nodes::{
     ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument, ExtendedCssArgumentValue,
-    ExtendedCssDialect, ExtendedCssSelectorComponent,
+    ExtendedCssDialect, ExtendedCssOperator, ExtendedCssOperatorKind, ExtendedCssSelectorComponent,
 };
 use adblock_ast::{
     ExtendedCssParser, ExtendedCssValidator, FeatureSupport, Platform, PlatformDefinition,
@@ -103,6 +103,155 @@ fn validates_required_empty_shape_and_numeric_argument_contracts() {
     assert!(
         !ExtendedCssValidator::validate(&wrong_shape, &options(SpecificPlatform::UboExtChrome),)
             .is_valid()
+    );
+}
+
+#[test]
+fn admits_only_proven_ubo_quoted_empty_text_patterns() {
+    for input in [
+        r#"example.org#?#.ad:has-text("")"#,
+        "example.org#?#.ad:has-text('')",
+    ] {
+        let rule = parse(input);
+        let ExtendedCssSelectorComponent::Operator(operator) =
+            &rule.body.selector.children[0].components[1]
+        else {
+            panic!("operator");
+        };
+        let ExtendedCssArgumentValue::Pattern(pattern) =
+            &operator.argument.as_ref().expect("argument").value
+        else {
+            panic!("pattern");
+        };
+        assert_ne!(pattern.quote, adblock_ast::QuoteKind::Unquoted, "{rule:?}");
+        let result =
+            ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::UboExtChrome));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+
+    for (input, platform) in [
+        (
+            r#"example.org#$?#.ad:has-text("") { display: none }"#,
+            SpecificPlatform::AdgExtChrome,
+        ),
+        (
+            "example.org#?#.ad:has-text()",
+            SpecificPlatform::UboExtChrome,
+        ),
+    ] {
+        let result = ExtendedCssValidator::validate(&parse(input), &options(platform));
+        assert!(!result.is_valid(), "{input} unexpectedly passed");
+    }
+}
+
+#[test]
+fn accepts_matches_media_anywhere_in_ubo_operator_chains() {
+    for position in 0..=2 {
+        let mut rule = parse("example.org#?#.ad:has-text(x) > .child");
+        let components = &mut rule.body.selector.children[0].components;
+        let component = components.remove(1);
+        assert!(matches!(
+            component,
+            ExtendedCssSelectorComponent::Operator(_)
+        ));
+        let operator = ExtendedCssOperator::new("matches-media")
+            .with_kind(ExtendedCssOperatorKind::MatchesMedia)
+            .with_argument(ExtendedCssArgument::new(ExtendedCssArgumentValue::Raw(
+                Value::new("screen"),
+            )));
+        components.insert(position, ExtendedCssSelectorComponent::Operator(operator));
+        let result =
+            ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::UboExtChrome));
+        assert!(
+            result.is_valid(),
+            "position {position}: {:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
+fn enforces_ubo_safe_style_declaration_restrictions() {
+    let valid = parse("example.org##.ad:style(display: none !important)");
+    assert!(
+        ExtendedCssValidator::validate(&valid, &options(SpecificPlatform::UboExtChrome),)
+            .is_valid()
+    );
+
+    let mut empty = valid;
+    let ExtendedCssSelectorComponent::Action(action) =
+        &mut empty.body.selector.children[0].components[1]
+    else {
+        panic!("action");
+    };
+    let ExtendedCssArgumentValue::Raw(declarations) =
+        &mut action.argument.as_mut().expect("argument").value
+    else {
+        panic!("declarations");
+    };
+    declarations.value.clear();
+    assert!(
+        !ExtendedCssValidator::validate(&empty, &options(SpecificPlatform::UboExtChrome))
+            .is_valid()
+    );
+
+    for input in [
+        "example.org##.ad:style(background: image-set(x 1x))",
+        "example.org##.ad:style(background: URL(x))",
+        r#"example.org##.ad:style(content: '\61')"#,
+        "example.org##.ad:style(color: /* comment */ red)",
+        "example.org##.ad:style(top: 0 / /x)",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::UboExtChrome));
+        assert!(!result.is_valid(), "{input} unexpectedly passed");
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
+fn separates_wblock_content_blocker_from_scripts_extension_capabilities() {
+    let procedural = parse("example.org#?#.ad:has-text(foo)");
+    assert!(
+        !ExtendedCssValidator::validate(&procedural, &options(SpecificPlatform::WblockCbMacos),)
+            .is_valid()
+    );
+    assert!(
+        ExtendedCssValidator::validate(
+            &procedural,
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+
+    let content = parse("example.org#?#.host:content(.template-content)");
+    assert!(
+        !ExtendedCssValidator::validate(
+            &content,
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
+fn restricts_empty_trimmed_to_the_pinned_adguard_dialect() {
+    let adguard = parse("example.org#$?#.ad:empty-trimmed { display: none }");
+    assert!(
+        ExtendedCssValidator::validate(&adguard, &options(SpecificPlatform::AdgExtChrome),)
+            .is_valid()
+    );
+
+    let ubo = parse("example.org#?#.ad:empty-trimmed");
+    assert!(
+        !ExtendedCssValidator::validate(&ubo, &options(SpecificPlatform::UboExtChrome)).is_valid()
     );
 }
 

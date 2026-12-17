@@ -75,7 +75,7 @@ pub struct ExtendedCssCapability {
     pub argument: ExtendedCssArgumentShape,
     /// Whether an argument is required.
     pub argument_required: bool,
-    /// Whether an explicit empty argument is admitted.
+    /// Whether any supported dialect admits an explicit empty argument.
     pub empty_argument_allowed: bool,
     /// Position allowed in the selector chain.
     pub placement: ExtendedCssPlacement,
@@ -83,6 +83,7 @@ pub struct ExtendedCssCapability {
     pub runtime_needs: &'static [ExtendedCssRuntimeNeed],
     supported_dialects: &'static [ExtendedCssDialect],
     removed_dialects: &'static [ExtendedCssDialect],
+    empty_argument_dialects: &'static [ExtendedCssDialect],
 }
 
 impl ExtendedCssCapability {
@@ -102,6 +103,25 @@ impl ExtendedCssCapability {
     #[must_use]
     pub fn matches_name(&self, name: &str) -> bool {
         self.canonical_name == name || self.aliases.contains(&name)
+    }
+
+    /// Returns whether `dialect` admits an explicit empty argument.
+    #[must_use]
+    pub fn allows_empty_argument(&self, dialect: ExtendedCssDialect) -> bool {
+        self.empty_argument_allowed
+            && (self.empty_argument_dialects.is_empty()
+                || self.empty_argument_dialects.contains(&dialect))
+    }
+
+    /// Returns whether uBO-style declaration restrictions apply to a style
+    /// argument in `dialect`.
+    #[must_use]
+    pub fn requires_safe_style_declarations(&self, dialect: ExtendedCssDialect) -> bool {
+        self.canonical_name == "style"
+            && matches!(
+                dialect,
+                ExtendedCssDialect::UBlockOrigin | ExtendedCssDialect::WBlock
+            )
     }
 
     /// Returns supported source dialects in deterministic declaration order.
@@ -146,6 +166,7 @@ const MUTATION: &[ExtendedCssRuntimeNeed] = &[
 ];
 
 const ADG: &[ExtendedCssDialect] = &[ExtendedCssDialect::AdGuard];
+const UBO: &[ExtendedCssDialect] = &[ExtendedCssDialect::UBlockOrigin];
 const ABP: &[ExtendedCssDialect] = &[ExtendedCssDialect::AdblockPlus];
 const ADG_UBO_BRAVE_WBLOCK: &[ExtendedCssDialect] = &[
     ExtendedCssDialect::AdGuard,
@@ -203,16 +224,17 @@ const OPERATOR_CAPABILITIES: &[ExtendedCssCapability] = &[
         ALL_PRODUCTS,
         EMPTY_DIALECTS,
     ),
-    capability(
+    capability_with_empty_dialects(
         "has-text",
         &["contains", "-abp-contains"],
         ExtendedCssArgumentShape::Pattern,
         true,
-        false,
+        true,
         ExtendedCssPlacement::Anywhere,
         DOM_TEXT,
         ALL_PRODUCTS,
         EMPTY_DIALECTS,
+        UBO,
     ),
     capability(
         "if",
@@ -297,7 +319,7 @@ const OPERATOR_CAPABILITIES: &[ExtendedCssCapability] = &[
         ExtendedCssArgumentShape::Raw,
         true,
         false,
-        ExtendedCssPlacement::Prefix,
+        ExtendedCssPlacement::Anywhere,
         MEDIA,
         UBO_WBLOCK,
         EMPTY_DIALECTS,
@@ -343,7 +365,7 @@ const OPERATOR_CAPABILITIES: &[ExtendedCssCapability] = &[
         false,
         ExtendedCssPlacement::Anywhere,
         DOM,
-        UBO_WBLOCK,
+        UBO,
         EMPTY_DIALECTS,
     ),
     capability(
@@ -409,7 +431,7 @@ const OPERATOR_CAPABILITIES: &[ExtendedCssCapability] = &[
         false,
         ExtendedCssPlacement::Anywhere,
         DOM_TEXT,
-        ADG_UBO_WBLOCK,
+        ADG,
         EMPTY_DIALECTS,
     ),
 ];
@@ -486,6 +508,33 @@ const fn capability(
     supported_dialects: &'static [ExtendedCssDialect],
     removed_dialects: &'static [ExtendedCssDialect],
 ) -> ExtendedCssCapability {
+    capability_with_empty_dialects(
+        canonical_name,
+        aliases,
+        argument,
+        argument_required,
+        empty_argument_allowed,
+        placement,
+        runtime_needs,
+        supported_dialects,
+        removed_dialects,
+        EMPTY_DIALECTS,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+const fn capability_with_empty_dialects(
+    canonical_name: &'static str,
+    aliases: &'static [&'static str],
+    argument: ExtendedCssArgumentShape,
+    argument_required: bool,
+    empty_argument_allowed: bool,
+    placement: ExtendedCssPlacement,
+    runtime_needs: &'static [ExtendedCssRuntimeNeed],
+    supported_dialects: &'static [ExtendedCssDialect],
+    removed_dialects: &'static [ExtendedCssDialect],
+    empty_argument_dialects: &'static [ExtendedCssDialect],
+) -> ExtendedCssCapability {
     ExtendedCssCapability {
         canonical_name,
         aliases,
@@ -496,6 +545,7 @@ const fn capability(
         runtime_needs,
         supported_dialects,
         removed_dialects,
+        empty_argument_dialects,
     }
 }
 
@@ -611,15 +661,25 @@ fn extended_css_support(
     platform: SpecificPlatform,
     capability: Option<&ExtendedCssCapability>,
 ) -> FeatureSupport {
-    if platform.product() == AdblockProduct::Firefox {
-        return FeatureSupport::Unsupported;
-    }
     let Some(capability) = capability else {
         return FeatureSupport::Unknown;
     };
+    if platform.product() == AdblockProduct::Firefox || is_wblock_content_blocker(platform) {
+        return FeatureSupport::Unsupported;
+    }
     if platform.availability().is_unavailable() {
         FeatureSupport::Unsupported
     } else {
         capability.support(extended_css_platform_dialect(platform))
     }
+}
+
+const fn is_wblock_content_blocker(platform: SpecificPlatform) -> bool {
+    matches!(
+        platform,
+        SpecificPlatform::WblockCbMacos
+            | SpecificPlatform::WblockCbIos
+            | SpecificPlatform::WblockCbIpados
+            | SpecificPlatform::WblockCbVisionos
+    )
 }
