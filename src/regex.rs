@@ -7,6 +7,16 @@
 
 use std::collections::BTreeMap;
 
+/// Returns whether an entire value is committed as a slash-delimited
+/// network or domain regular expression.
+#[must_use]
+pub(crate) fn is_committed_network_regex(input: &str) -> bool {
+    input.len() >= 2
+        && input.starts_with('/')
+        && input.ends_with('/')
+        && !crate::utils::is_escaped_at(input, input.len() - 1)
+}
+
 /// The adblock value role from which a regular expression may be extracted.
 ///
 /// Extraction is context-specific: consumers must not treat every
