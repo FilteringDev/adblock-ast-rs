@@ -82,17 +82,6 @@ pub(crate) fn procedural_regex_arguments(input: &str) -> Vec<ProceduralRegexArgu
     result
 }
 
-/// Returns whether a network/domain value uses the products' slash-delimited
-/// regex commitment: a leading slash and a final unescaped slash, with no
-/// external flag suffix.
-#[must_use]
-pub(crate) fn is_committed_network_regex(input: &str) -> bool {
-    input.len() >= 2
-        && input.starts_with('/')
-        && input.ends_with('/')
-        && !is_escaped_byte(input, input.len() - 1)
-}
-
 fn matching_selector_parenthesis(input: &str, opening: usize) -> Option<usize> {
     let bytes = input.as_bytes();
     let mut depth = 1_usize;

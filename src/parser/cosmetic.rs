@@ -139,15 +139,15 @@ pub fn parse_cosmetic_rule_at(
                 domains,
             )
         }
-        "##" | "#@#" => rules::parse_element_rule(
-            context,
-            body_start,
-            body_end,
-            lexeme,
-            cosmetic_syntax(&modifiers),
-            modifiers,
-            domains,
-        ),
+        "##" | "#@#" => {
+            let syntax = cosmetic_syntax(&modifiers, &domains);
+            if syntax == AdblockSyntax::UBlockOrigin {
+                require_ubo(options, separator_start, separator_end, offsetter)?;
+            }
+            rules::parse_element_rule(
+                context, body_start, body_end, lexeme, syntax, modifiers, domains,
+            )
+        }
         "#?#" | "#@?#" if looks_like_ubo_css(body_text) => {
             require_ubo(options, separator_start, separator_end, offsetter)?;
             reject_modifiers(
@@ -181,15 +181,15 @@ pub fn parse_cosmetic_rule_at(
                 domains,
             )
         }
-        "#?#" | "#@?#" => rules::parse_element_rule(
-            context,
-            body_start,
-            body_end,
-            lexeme,
-            cosmetic_syntax(&modifiers),
-            modifiers,
-            domains,
-        ),
+        "#?#" | "#@?#" => {
+            let syntax = cosmetic_syntax(&modifiers, &domains);
+            if syntax == AdblockSyntax::UBlockOrigin {
+                require_ubo(options, separator_start, separator_end, offsetter)?;
+            }
+            rules::parse_element_rule(
+                context, body_start, body_end, lexeme, syntax, modifiers, domains,
+            )
+        }
         "#$?#" | "#@$?#" => rules::parse_braced_css_rule(
             context,
             body_start,
@@ -235,6 +235,23 @@ pub(crate) fn syntax_hint(input: &str) -> AdblockSyntax {
     let (pattern_start, pattern_end) = trimmed_range(input, 0, end - lexeme.len());
     if input[pattern_start..pattern_end].starts_with("[$") {
         return AdblockSyntax::AdGuard;
+    }
+    if Offsetter::new(0, input)
+        .ok()
+        .and_then(|offsetter| {
+            parse_cosmetic_pattern(
+                input,
+                end - lexeme.len(),
+                &super::ParserOptions::default(),
+                offsetter,
+            )
+            .ok()
+        })
+        .is_some_and(|(modifiers, domains)| {
+            cosmetic_syntax(&modifiers, &domains) == AdblockSyntax::UBlockOrigin
+        })
+    {
+        return AdblockSyntax::UBlockOrigin;
     }
     match lexeme {
         "#%#" | "#@%#" | "#$?#" | "#@$?#" | "$$" | "$@$" => AdblockSyntax::AdGuard,

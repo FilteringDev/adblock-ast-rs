@@ -111,7 +111,7 @@ fn validates_every_regex_bearing_ast_context_with_narrow_spans() {
         ),
         (
             "/(abc/##.ad",
-            SpecificPlatform::AdgExtChrome,
+            SpecificPlatform::UboExtChrome,
             "cosmetic domain item",
         ),
         (
