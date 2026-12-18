@@ -33,6 +33,15 @@ project is not currently published to crates.io. Development checkouts retain
 `X.Y.Z-beta.N` tags stage a publishable version through the
 [release process](CONTRIBUTING.md#cratesio-releases).
 
+The conformance contract keeps five outcomes separate: Rust parse and
+normalization, generated static compatibility, external headless-engine
+observation, dependency-free host-runtime planning, and actual browser or
+platform execution. Only the first three are represented by the parser,
+compatibility, and optional oracle tooling; the fourth is a host-owned
+`ExtendedCssDomAdapter` contract. Browser and platform execution remain
+outside this crate. The final evidence and pin audit is in
+[the architecture contract](docs/architecture.md#conformance-evidence-and-pin-audit).
+
 ## Public API quick start
 
 ```rust
@@ -126,13 +135,15 @@ uBlock Origin output syntax. A legacy base is only a generated compatibility
 lookup bridge; it does not make two platform identities the same engine.
 Brave has the distinct `AdblockProduct::Brave` identity, accepts Common,
 uBlock Origin, and Adblock Plus syntax, and produces uBlock Origin output.
-Its Linux/Windows/macOS/Android targets use the pinned paired engine/resource
-runtime; iOS additionally has an independently observed content-blocking
-translation boundary. Redirect support is limited to names independently
-recorded from the pinned Brave `adblock-resources` manifest; unrelated uBO or
-Adblock Plus resources are unsupported, and names outside that evidence remain
-unknown. The pinned manifest has no scriptlet templates, so Brave scriptlet
-resources fail closed without inheriting another product's catalog.
+Its Linux/Windows/macOS/Android descriptors use the pinned paired
+engine/resource evidence; iOS additionally has an independently observed
+content-blocking translation boundary. These are static target facts, not
+claims that this crate executes Brave. Redirect support is limited to names
+independently recorded from the pinned Brave `adblock-resources` manifest;
+unrelated uBO or Adblock Plus resources are unsupported, and names outside
+that evidence remain unknown. The pinned manifest has no scriptlet templates,
+so Brave scriptlet resources fail closed without inheriting another product's
+catalog.
 Firefox has the distinct `AdblockProduct::Firefox` identity for the in-tree
 ETP fork. It accepts Common, uBlock Origin, and Adblock Plus network syntax and
 emits uBlock Origin output, but it does not inherit Brave resources or claim
@@ -258,6 +269,13 @@ outcome. Passing static syntax checks therefore produces an
 `UnverifiedRegexCapacity` warning: it does not claim that the native memory
 limit, rule installation, or browser application boundary was exercised.
 
+AdGuard/uBOL and ABP MV3 contexts deliberately reject regex-bearing
+`removeparam`. wBlock Safari extensions are a separate, non-MV3 source/Rust/
+opaque pipeline with WBE runtime and DNR-drop observations; that evidence is
+not an MV3 exception or browser-application claim. `$reason` is likewise only
+lexically retainable as a generic modifier today: the crate does not claim
+semantic compatibility, validation, or conversion support for it.
+
 ## Optional regex oracle protocol
 
 Regex implementation investigations are isolated from the crate in
@@ -297,11 +315,11 @@ workflow pins Node.js 26.14.0 alongside the exact source and submodule commits.
 
 AdGuard observations are intentionally split across four facts: tsurlfilter's
 JavaScript engine, the DNR converter plus its pinned re2-wasm validator, Go
-`urlfilter`, and SafariConverterLib's Safari 26 output. The checked-in drivers
+`urlfilter`, and SafariConverterLib output. The checked-in drivers
 use the exact source APIs from external roots and pin Node.js 26.14.0, Go
 1.26.5, and Swift 6.4.3. RE2-wasm is not browser evidence, Go and Safari are not
 CoreLib equivalence, and Safari conversion does not assert WebKit compilation
-or request matching.
+or request matching. No Safari host-browser version is inferred.
 
 The ABP corpus separates Eyeo's JavaScript parser/MV2 matcher from the current
 MV3 converter and abp2dnr's native Chromium-RE2 validation. Node.js 24.24.0 is
@@ -334,13 +352,24 @@ payload is therefore an explicit consumer result, not evidence from the
 upstream crate's retained modules. No Gecko/Firefox browser installation is
 claimed by this headless adapter.
 
+## Optional local corpus audit
+
+`tools/corpus_audit.py` is a bounded, root-free-by-default local workflow over
+explicit clean filter-list checkouts. Its worker uses the public parse,
+generate, and validate entry points and emits aggregate diagnostics only.
+`tools/corpus-sources.toml` intentionally does not pin the moving corpora; an
+optional local manifest can inspect read-only pin-to-HEAD drift. Missing roots
+are unavailable, not passing results, and no corpus report is evidence of
+engine matching, rule installation, browser execution, or product resource
+support. The worker is excluded from the Cargo package and normal build/test
+graph. See [CONTRIBUTING.md](CONTRIBUTING.md#optional-local-corpus-audit).
+
 ## Optional extended-CSS oracle protocol
 
 Extended selector investigations use a separate behavior-only source contract
-in `tools/extended-css-oracle-sources.toml`. Its first admission pins AdGuard
-ExtendedCss by exact commit and selected parser/model/license blobs. Later
-layers add uBO/uBOL, ABP/Brave, wBlock, and Safari-bound observations without
-changing this protocol.
+in `tools/extended-css-oracle-sources.toml`. It pins AdGuard ExtendedCss,
+uBO/uBOL, ABP/Brave, wBlock, and Safari-bound observations by exact commit and
+selected parser/model/license blobs.
 
 `tools/extended_css_oracle.py` accepts bounded JSONL fixtures with `schema`,
 unique `id`/`case`/`adapter`, a stage (`recognize`, `parse`, `normalize`, or
@@ -357,7 +386,7 @@ credential-free pinned `actions/checkout`, moves every checkout to
 source checkout or third-party stderr is uploaded or required by normal Cargo
 commands.
 
-The first product adapter loads only the pinned ExtendedCss selector/CSS-rule
+The AdGuard product adapter loads only the pinned ExtendedCss selector/CSS-rule
 parser modules through the admitted TypeScript source root. It observes
 recognition, AST operator/action extraction, canonicalization, and invalid
 action/style analysis without applying selectors to a page or invoking
@@ -583,10 +612,9 @@ while uBlock action pseudos are normalized without parsing a full selector AST.
 Extended cosmetic values can also be constructed with the additive
 `ExtendedCssRule` model. It retains source spans and raw spelling while
 representing selector branches, native CSS segments, procedural operators,
-arguments, and final actions as owned nodes. This first layer is independent
-of existing cosmetic struct layouts, so existing raw element/CSS rule behavior
-remains source-compatible while parser and analyzer integrations are added in
-separate APIs.
+arguments, and final actions as owned nodes. It is independent of existing
+cosmetic struct layouts, so existing raw element/CSS rule behavior remains
+source-compatible.
 
 The structured values can be parsed through a separate additive entry point:
 
@@ -840,7 +868,7 @@ zero-line directive under `DiffPatchEqualPolicy::Directive`.
 
 `DiffPatchGenerateOptions` bounds source/target bytes, logical lines, edit
 count, internal work, and serialized output. A returned AST has already been
-self-applied through PR 4's exact transactional applier, with advertised
+self-applied through the exact transactional applier, with advertised
 digests and exact target equality checked before public return. No shell,
 external `diff`, filesystem, or operating-system behavior is involved.
 

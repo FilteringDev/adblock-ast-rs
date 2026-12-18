@@ -5,6 +5,12 @@ Scriptlet argument-role and trust annotations are independently authored
 factual metadata in this project; no GPL-licensed implementation data is
 included.
 
+The generated Brave redirect-name catalog is independently authored factual
+metadata derived from the exact behavior-only `brave/adblock-resources`
+manifest pin recorded in `tools/regex-oracle-sources.toml`. No MPL-licensed
+resource payload or implementation is included. Optional oracle adapters and
+external checkouts are likewise excluded from the Cargo package and runtime.
+
 The copied compatibility data is licensed under the MIT License:
 
 Copyright (c) AdGuard Software Ltd.

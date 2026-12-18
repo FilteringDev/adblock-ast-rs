@@ -50,7 +50,8 @@ protected tag is pushed.
   isolated temporary Rust worker for Brave.
 - Add exact wBlock AST/runtime-boundary and Safari native/advanced conversion
   observations, including isolated temporary Rust/Swift workers and runtime
-  version pins without browser or WebKit application claims.
+  version pins without inferred browser, host-Safari, or WebKit application
+  claims.
 - Integrate all extended-CSS product reports into a bounded adapter/stage
   matrix with explicit observed/unsupported/unavailable counts and smoke/full
   workflow summaries.
@@ -86,8 +87,8 @@ protected tag is pushed.
   and request/domain/header/replacement observations while preserving
   browser-only DNR application as an explicit unavailable stage.
 - Add distinct AdGuard tsurlfilter JavaScript, re2-wasm DNR, Go urlfilter, and
-  Safari 26 conversion observations with exact Node, Go, and Swift runtime
-  pins and no CoreLib equivalence claims.
+  pinned SafariConverterLib conversion observations with exact Node, Go, and
+  Swift runtime pins and no host-Safari or CoreLib equivalence claims.
 - Add separate ABP JavaScript, MV2 matching, current MV3 conversion, and pinned
   abp2dnr native Chromium-RE2 observations without inventing an Opera engine or
   Firefox MV3 product.
@@ -108,6 +109,10 @@ protected tag is pushed.
   normalized failure artifacts, and an explicit cross-engine behavior matrix.
 - Refresh the pinned uBlock/uBOL, tsurlfilter, Eyeo, and wBlock behavior
   references and keep shared uBlock source-contract workflows synchronized.
+- Document a final conformance audit that separates Rust parse/normalization,
+  static compatibility, headless-engine observation, host-owned runtime plans,
+  and unavailable browser/platform execution; record the reviewed wBlock and
+  Brave resource pin drift without silently lifting pins.
 
 ### Changed
 
@@ -122,6 +127,9 @@ protected tag is pushed.
 - Validate regex structure and stage support in-place instead of treating the
   analyzer as a standalone API; unresolved or opaque target behavior becomes a
   validation warning and a conversion failure.
+- Keep `$reason` outside semantic compatibility claims and describe wBlock
+  Safari-extension `$removeparam` evidence as its separate non-MV3 source/Rust/
+  opaque pipeline, not an MV3 exception.
 
 ### Fixed
 
