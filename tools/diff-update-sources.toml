@@ -1,0 +1,69 @@
+schema_version = 1
+
+[[source]]
+key = "diff-builder"
+environment = "ADBLOCK_AST_DIFF_BUILDER_ROOT"
+repository = "AdguardTeam/DiffBuilder"
+url = "https://github.com/AdguardTeam/DiffBuilder.git"
+commit = "2c395889e51639b4fa027f4e032821dbee358b2c"
+snapshot = "2026-12-18"
+license = "MIT"
+admitted_use = "behavior-only"
+authority = "AdGuard RCS patch generation, updater, URL resolution, directive, checksum, and recursive update behavior"
+history = false
+blobs = [
+    { path = "LICENSE", sha = "c728a72eefc8019fff6a1dad4183ec2b75196bba" },
+    { path = "package.json", sha = "2469c6b1d2fbe60d37e9c1ba9b4f525bfa1f1911" },
+    { path = "src/common/diff-directive.ts", sha = "5350043f7d0c3c8b946b03ea7fd6e0c4bc11fc8f" },
+    { path = "src/diff-updater/update.ts", sha = "c328478293f193245c7f6f0516080b740e77c8fe" },
+]
+
+[[source]]
+key = "filters-downloader"
+environment = "ADBLOCK_AST_FILTERS_DOWNLOADER_ROOT"
+repository = "AdguardTeam/FiltersDownloader"
+url = "https://github.com/AdguardTeam/FiltersDownloader.git"
+commit = "acffcb6f51716d15aed2974ba31b2c94166e5ef5"
+snapshot = "2026-12-18"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "AdGuard filter downloader Diff-Path discovery, patch delegation, fallback, and recursive consumer behavior"
+history = false
+blobs = [
+    { path = "LICENSE", sha = "e72bfddabc15be5718a7cc061ac10e47741d8219" },
+    { path = "package.json", sha = "1c9819e122ef2415ac14858c8bb1fcf1be75b6e9" },
+    { path = "src/filters-downloader-creator.ts", sha = "9894eab19c4c6fa43f7e4582e1c8c65bc09cd219" },
+]
+
+[[source]]
+key = "filter-list-manager"
+environment = "ADBLOCK_AST_FILTER_LIST_MANAGER_ROOT"
+repository = "AdguardTeam/FilterListManager"
+url = "https://github.com/AdguardTeam/FilterListManager.git"
+commit = "7577b19d671ccc65d0f4863b9ff99e15d0425ce1"
+snapshot = "2026-12-18"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "AdGuard Rust filter consumer Diff-Path scheduling, directive selection, checksum, batch, and RCS application behavior"
+history = false
+blobs = [
+    { path = "LICENSE", sha = "e72bfddabc15be5718a7cc061ac10e47741d8219" },
+    { path = "Cargo.toml", sha = "9ec2717812cd86eef705bd42d1536674b9fcafac" },
+    { path = "crates/filter-list-manager/src/filters/parser/diff_updates/diff_directives.rs", sha = "7836d2740f4aab8cc12c403b0c5bbb1aad083db0" },
+    { path = "crates/filter-list-manager/src/filters/parser/diff_updates/process_diff_path.rs", sha = "70009c0c3de1cf0ca51de06e2230970be9daa167" },
+]
+
+[[source]]
+key = "diffupdates"
+environment = "ADBLOCK_AST_DIFFUPDATES_SPEC_ROOT"
+repository = "ameshkov/diffupdates"
+url = "https://github.com/ameshkov/diffupdates.git"
+commit = "54c95f2ba46c7ce534aecc14e5274d6d35afa136"
+snapshot = "2026-12-18"
+license = "UNDECLARED-REFERENCE-ONLY"
+admitted_use = "behavior-only"
+authority = "Public Diff-Path and RCS differential-update protocol specification"
+history = false
+blobs = [
+    { path = "README.md", sha = "321f9be5219f69c202fda2ea9404868f687e5782" },
+]
