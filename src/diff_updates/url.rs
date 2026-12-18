@@ -21,6 +21,9 @@ impl CanonicalBaseUrl {
     }
 
     pub(super) fn resolve(&self, path: &DiffPath) -> Result<String, DiffUpdateError> {
+        if path.is_absolute() {
+            return Ok(CanonicalBaseUrl::parse(path.reference())?.canonical());
+        }
         let reference = path.relative_reference();
         let merged = if reference.starts_with('/') {
             reference.to_owned()

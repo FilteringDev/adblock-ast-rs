@@ -17,6 +17,16 @@ pub enum DiffResolution {
     Seconds,
 }
 
+/// Admitted `Diff-Path` reference profile.
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub enum DiffReferencePolicy {
+    /// The public protocol profile: relative or root-relative references only.
+    #[default]
+    Protocol,
+    /// AdGuard consumer compatibility: exact canonical HTTP(S) URLs are also admitted.
+    AdGuard,
+}
+
 impl DiffResolution {
     /// Returns the filename suffix.
     #[must_use]
@@ -76,9 +86,10 @@ pub struct DiffPathSource {
 
 /// A validated differential-update metadata value.
 ///
-/// Values retain the fragment-free relative reference separately from the
-/// optional batch resource selector. They never perform URL resolution or
-/// network I/O.
+/// Values retain the fragment-free reference separately from the optional
+/// batch resource selector. Default parsing admits only relative references;
+/// policy-aware parsing can admit canonical absolute HTTP(S) references.
+/// Values never perform URL resolution or network I/O.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DiffPath {
     relative_reference: String,
@@ -99,7 +110,7 @@ impl DiffPath {
     /// Returns [`DiffPathError`] for a disallowed relative reference, invalid
     /// filename component, malformed integer, or arithmetic overflow.
     pub fn parse(value: impl AsRef<str>) -> Result<Self, DiffPathError> {
-        super::path::parse(value.as_ref(), 0)
+        super::path::parse(value.as_ref(), 0, DiffReferencePolicy::Protocol)
     }
 
     /// Parses a metadata value while applying `base_offset` to all ranges.
@@ -108,7 +119,19 @@ impl DiffPath {
     ///
     /// Returns [`DiffPathError`] for invalid syntax or source-offset overflow.
     pub fn parse_at(value: impl AsRef<str>, base_offset: usize) -> Result<Self, DiffPathError> {
-        super::path::parse(value.as_ref(), base_offset)
+        super::path::parse(value.as_ref(), base_offset, DiffReferencePolicy::Protocol)
+    }
+
+    /// Parses a metadata value under the selected product reference policy.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DiffPathError`] for syntax outside the selected policy.
+    pub fn parse_with_policy(
+        value: impl AsRef<str>,
+        policy: DiffReferencePolicy,
+    ) -> Result<Self, DiffPathError> {
+        super::path::parse(value.as_ref(), 0, policy)
     }
 
     /// Constructs a validated value from semantic filename parts.
@@ -147,21 +170,30 @@ impl DiffPath {
             text.push('#');
             text.push_str(resource_name);
         }
-        let mut path = super::path::parse(&text, 0)?;
+        let mut path = super::path::parse(&text, 0, DiffReferencePolicy::Protocol)?;
         path.source = DiffPathSource::default();
         Ok(path)
     }
 
-    /// Returns the exact fragment-free relative reference.
+    /// Returns the exact fragment-free reference admitted by the parser policy.
     #[must_use]
     pub fn relative_reference(&self) -> &str {
         &self.relative_reference
     }
 
-    /// Returns the complete fragment-free relative reference.
+    /// Returns the complete fragment-free reference.
     #[must_use]
     pub fn reference(&self) -> &str {
         &self.relative_reference
+    }
+
+    /// Returns whether the admitted reference is an absolute HTTP(S) URL.
+    #[must_use]
+    pub fn is_absolute(&self) -> bool {
+        let reference = self.relative_reference.get(..8).unwrap_or("");
+        reference.eq_ignore_ascii_case("https://")
+            || self.relative_reference[..self.relative_reference.len().min(7)]
+                .eq_ignore_ascii_case("http://")
     }
 
     /// Returns the admitted directory prefix, including its trailing slash.

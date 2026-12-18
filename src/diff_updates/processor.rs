@@ -3,13 +3,13 @@ use std::collections::{HashSet, VecDeque};
 use crate::errors::{
     DiffUpdateError, DiffUpdateErrorKind, DiffUpdateErrorSource, DiffUpdateTransportError,
 };
-use crate::parser::{FilterListParseOptions, FilterListPipeline};
+use crate::parser::FilterListParseOptions;
 
-use super::analysis::analyze_filter_list_at;
 use super::apply::{AppliedDiff, DiffApplyResource, DiffPatchApplier, DiffPatchApplyOptions};
 use super::patch_parser::DiffPatchParser;
+use super::snapshot_analysis::analyze_snapshot;
 use super::url::CanonicalBaseUrl;
-use super::{DiffPatch, DiffPath, DiffPathState};
+use super::{DiffPatch, DiffPath, DiffReferencePolicy};
 
 /// Minimum retry delay for unavailable differential-update responses.
 pub const MIN_DIFF_UPDATE_RETRY_SECONDS: u64 = 30 * 60;
@@ -80,6 +80,8 @@ impl DiffUpdateResource {
 /// Bounds and mandatory post-patch analysis options for one processor.
 #[derive(Clone, Debug)]
 pub struct DiffUpdateOptions {
+    /// Product-specific `Diff-Path` reference policy.
+    pub reference_policy: DiffReferencePolicy,
     /// Maximum patch downloads in one resource chain, including the first.
     pub max_chain_depth: usize,
     /// Delay used for 404, 200-empty, and 204 responses.
@@ -93,6 +95,7 @@ pub struct DiffUpdateOptions {
 impl Default for DiffUpdateOptions {
     fn default() -> Self {
         Self {
+            reference_policy: DiffReferencePolicy::Protocol,
             max_chain_depth: DEFAULT_DIFF_UPDATE_CHAIN_LIMIT,
             unavailable_retry_seconds: MIN_DIFF_UPDATE_RETRY_SECONDS,
             patch_apply: DiffPatchApplyOptions::default(),
@@ -536,6 +539,7 @@ impl DiffUpdateProcessor {
                 &self.resources[index].working,
                 now,
                 &self.options.filter_list_parse,
+                self.options.reference_policy,
             )?;
             validate_selector(&path, &self.resources[index].original)?;
             let prepared = self.prepare_url(index, &path, now)?;
@@ -568,8 +572,13 @@ impl DiffUpdateProcessor {
         let applied = self.apply_patch(active, &patch)?;
         let mut candidates = Vec::with_capacity(applied.len());
         for (target, result) in active.targets.iter().zip(applied) {
-            let path = analyze_snapshot(result.bytes(), now, &self.options.filter_list_parse)
-                .map_err(|error| error.with_fetch_url(active.url.clone()))?;
+            let path = analyze_snapshot(
+                result.bytes(),
+                now,
+                &self.options.filter_list_parse,
+                self.options.reference_policy,
+            )
+            .map_err(|error| error.with_fetch_url(active.url.clone()))?;
             validate_selector(&path, &self.resources[target.resource].original)?;
             let prepared = self.prepare_url_after(active, target.resource, &path, now)?;
             candidates.push((target.resource, result.into_bytes(), prepared));
@@ -930,49 +939,6 @@ fn validate_options(options: &DiffUpdateOptions) -> Result<(), DiffUpdateError> 
         ));
     }
     Ok(())
-}
-
-fn analyze_snapshot(
-    bytes: &[u8],
-    now: u64,
-    options: &FilterListParseOptions,
-) -> Result<DiffPath, DiffUpdateError> {
-    let text = std::str::from_utf8(bytes).map_err(|error| {
-        DiffUpdateError::new(
-            DiffUpdateErrorKind::InvalidEncoding,
-            format!("filter-list snapshot is not UTF-8: {error}"),
-        )
-    })?;
-    let list = FilterListPipeline::default()
-        .parse_with_options(text, options)
-        .map_err(|error| {
-            DiffUpdateError::new(
-                DiffUpdateErrorKind::FilterListParse,
-                "updated filter-list parsing failed",
-            )
-            .with_source(DiffUpdateErrorSource::FilterListParse(error))
-        })?;
-    let analysis = analyze_filter_list_at(&list, now).map_err(|error| {
-        DiffUpdateError::new(
-            DiffUpdateErrorKind::DiffPath,
-            "updated Diff-Path analysis failed",
-        )
-        .with_source(DiffUpdateErrorSource::DiffPath(error))
-    })?;
-    match analysis.state() {
-        DiffPathState::Missing => Err(DiffUpdateError::new(
-            DiffUpdateErrorKind::DiffPath,
-            "updated filter list is missing mandatory Diff-Path metadata",
-        )),
-        DiffPathState::Parsed | DiffPathState::Unexpired | DiffPathState::Expired => {
-            analysis.path().cloned().ok_or_else(|| {
-                DiffUpdateError::new(
-                    DiffUpdateErrorKind::DiffPath,
-                    "Diff-Path analysis did not retain its path",
-                )
-            })
-        }
-    }
 }
 
 fn validate_selector(

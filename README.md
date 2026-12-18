@@ -733,11 +733,19 @@ bytes, and repeated fragments. Patch names use `[a-zA-Z0-9_.]{1,64}` and resourc
 use `[a-zA-Z0-9-_]{1,64}`. The metadata path layer performs no URL joining,
 download, digesting, or patch application.
 
+`DiffReferencePolicy::AdGuard` is an explicit opt-in used by the processor and
+also available through policy-aware `DiffPath`/filter-list analysis APIs. It
+admits canonical absolute HTTP(S) patch URLs observed in the AdGuard consumer
+path, requires an explicit patch filename path, and rejects repeated path
+slashes. Default standalone parsing, `analyze_filter_list`, and
+`DiffUpdateOptions` remain relative-only.
+
 The processor adds dependency-free URL resolution for validated `Diff-Path`
 references. It admits `http`/`https` source URLs without user info, query,
 fragment, percent encoding, or backslash; canonicalizes host case, default
 ports, and dot segments; and always resolves on the installed URL's host and
-base directory. The path's fragment remains an exact patch-block selector.
+base directory unless the selected AdGuard profile admits an absolute patch
+URL. The path's fragment remains an exact patch-block selector.
 Identical fragment-free fetch URLs are downloaded once for all matching
 selectors.
 
