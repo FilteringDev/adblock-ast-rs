@@ -163,6 +163,7 @@ impl<'a> Scanner<'a> {
                 "counted quantifier has no preceding repeatable atom",
             );
         }
+
         *quantifiable = false;
         quantifier_end
     }

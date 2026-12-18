@@ -59,6 +59,9 @@ impl RegexProfile {
             .with_maximum_counted_repetition(Some(32))
             .with_maximum_any_counted_repetition(Some(12))
             .with_maximum_alternations(Some(16))
+            .with_maximum_group_depth(Some(32))
+            .with_maximum_wide_steps(Some(12))
+            .with_maximum_pattern_length(Some(4096))
             .with_word_boundary_policy(RegexWordBoundaryPolicy::PatternEdges);
         profile.set_all_re2_primitives(CapabilitySupport::Supported);
         for capability in [
