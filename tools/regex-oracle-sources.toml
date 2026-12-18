@@ -261,7 +261,7 @@ runtime_version = "1.100.1"
 additional_runtimes = [
     { name = "node", version = "24.24.0" },
 ]
-license = "GPL-3.0"
+license = "GPL-3.0-or-later"
 admitted_use = "behavior-only"
 authority = "Pinned wBlock Rust recognition, compilation, matching, and WebKit translation behavior"
 blobs = [

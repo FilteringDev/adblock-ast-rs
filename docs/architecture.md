@@ -77,14 +77,19 @@ follows:
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
 
-The 2026-12-17 pin review compared the queried public `HEAD` commits with the pinned
-commits and every selected blob. No pin moved:
+The 2026-12-18 cached-reference review inventoried 33 Git worktrees and compared
+their `HEAD`, exact pins, selected blobs, and required Gitlinks. It did not
+infer equivalence from a commit alone. The complete sanitized classification is
+in [the cached reference audit](reference-audit.md). The reviewed public
+`HEAD` comparisons that require product-specific follow-up are:
 
 | Source | Pinned snapshot | `HEAD` review | Decision |
 | --- | --- | --- | --- |
-| wBlock regex oracle | `04aa9ceac013a6a7e1b9c481c4f19b59e3f48520` | `c7eadbd6d5fb8663188c1126fc0d6c8cd18969ef`; selected regex/network blobs changed while `webkit.rs` remained exact | Keep the reviewed snapshot. Current hardening changes need a separate fixture/profile review rather than an implicit pin lift. |
+| wBlock regex oracle | `04aa9ceac013a6a7e1b9c481c4f19b59e3f48520` | `f00169f643a6b550c411697a0708e7f1cb0370b8`; selected regex/network blobs changed while `webkit.rs` remained exact | Keep the reviewed snapshot. Current hardening changes need a separate fixture/profile review rather than an implicit pin lift. |
 | wBlock extended CSS oracle | `c199f159f723e4851a53287511fb8a25b6b38173` | The selected AST/parser/compiler blobs changed at the reviewed `HEAD` | Keep the reviewed parser/cosmetic snapshot; later compiler and runtime hardening is not evidence for the completed layer. |
-| Brave `adblock-resources` | `3e3920c2d40f391f761efff27e72055cbef2fe26` | `65b02464a4e9a26d7d030adeda029efa444927f0`; `metadata.json` and `dist/resources.json` changed and introduced 19 resource names; selected loader/index and manifest blobs remained exact | Keep the exact source used by the generated catalog. Supporting added names is a separate reviewed compatibility-data change, not a pin-only refresh. |
+| Brave `adblock-resources` | `3e3920c2d40f391f761efff27e72055cbef2fe26` | `65b02464a4e9a26d7d030adeda029efa444927f0`; `metadata.json` and `dist/resources.json` changed and introduced 19 resource names; selected loader/index and package-manifest blobs remained exact | Keep the exact source used by the generated catalog. Supporting added names is a separate reviewed compatibility-data change, not a pin-only refresh. |
+| uBlock network/scriptlets | `81f8231aa46a9147121b190c364fb644831f1c19` | `092e026a64b2e35afddd4c44bb02c65800e242b7`; selected network engine and scriptlet blobs changed while the selected procedural parser/runtime blobs remained exact at their separate pin | Review regex and scriptlet pins independently; do not expand compatibility from the top-level commit. |
+| AdGuard syntax documentation | `c5b4779445739b2ac66c2723ea17684aff03ef60` | `f8718d375ed44cd7e248e05ee2ca6d3553b3e5c3`; the selected document changed | Retain the admitted source document until product-specific semantics and provenance are reviewed. |
 
 The selected-pin checks establish content identity, not that a newer public
 revision is equivalent. Pin freshness is intentionally advisory: a moving
@@ -456,7 +461,8 @@ rather than copyable implementation or compatibility data. Each pin records prov
 checkout URL, adapter identity, source and selected blob SHAs, snapshot,
 authority, exact behavior-only admission, and active runtime pins. The manifest
 currently covers uBO/uBOL, AdGuard TypeScript/Go/Safari paths, Brave's paired
-Core/engine/resources input, Eyeo ABP paths, and wBlock; it does not admit
+Core/engine/resources input, Firefox's ETP consumer fork, Eyeo ABP paths, and
+wBlock; it does not admit
 CoreLibrary. Composite adapters declare one named group with multiple exact
 roots so a partial Brave checkout cannot become engine-only evidence. Required uBOL, RE2, and Abseil
 Gitlinks are exact child revisions rather than top-level sources.
