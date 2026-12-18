@@ -189,11 +189,15 @@ fn parses_ubo_actions_and_canonicalizes_prefix_media_ordering() {
     );
     round_trip(
         "example.org#@#.banner:matches-media((max-width: 10px)):remove()",
-        "example.org#@#:matches-media((max-width: 10px)) .banner:remove()",
+        "example.org#@#.banner:matches-media((max-width: 10px)):remove()",
     );
     round_trip(
         "example.org##.banner:matches-media(screen)",
-        "example.org##:matches-media(screen) .banner",
+        "example.org##.banner:matches-media(screen)",
+    );
+    round_trip(
+        "example.org##.outer:has-text(x):matches-media(screen) > .child:style(color: red)",
+        "example.org##.outer:has-text(x):matches-media(screen) > .child:style(color: red)",
     );
 
     let CosmeticRule::CssInjection(rule) =

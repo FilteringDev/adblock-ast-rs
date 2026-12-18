@@ -174,6 +174,7 @@ fn generate_ubo_css_body(
     if !rule.body.remove
         && rule.body.declarations.value.trim().is_empty()
         && rule.body.media_query.is_none()
+        && !rule.body.selector.value.contains(":matches-media(")
     {
         return Err(error_at(
             GenerationErrorKind::InvalidConfiguration,

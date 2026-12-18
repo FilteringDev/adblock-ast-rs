@@ -53,22 +53,14 @@ pub(super) fn parse_ubo_css_body(
 
     let action = action.first().copied();
     let selector_end = action.map_or(body_end, |pseudo| pseudo.start);
-    let (selector_start, selector_end) = if let Some(media) = media.first().copied() {
-        if media.start == body_start {
-            (media.end, selector_end)
-        } else if media.end == selector_end {
-            (body_start, media.start)
-        } else {
-            return Err(offsetter.error(
-                ParseErrorKind::InvalidSyntax,
-                ":matches-media() must prefix the selector or follow it immediately",
-                media.start,
-                media.end,
-            ));
-        }
-    } else {
-        (body_start, selector_end)
-    };
+    let prefix_media = media
+        .first()
+        .copied()
+        .filter(|media| media.start == body_start);
+    let (selector_start, selector_end) = (
+        prefix_media.map_or(body_start, |media| media.end),
+        selector_end,
+    );
     let (selector_start, selector_end) = trimmed_range(input, selector_start, selector_end);
     if selector_start == selector_end {
         return Err(offsetter.error(
@@ -79,7 +71,7 @@ pub(super) fn parse_ubo_css_body(
         ));
     }
 
-    let media_query = if let Some(media) = media.first() {
+    if let Some(media) = media.first() {
         let (start, end) = trimmed_range(input, media.argument_start, media.argument_end);
         if start == end {
             return Err(offsetter.error(
@@ -89,6 +81,9 @@ pub(super) fn parse_ubo_css_body(
                 media.argument_end,
             ));
         }
+    }
+    let media_query = if let Some(media) = prefix_media {
+        let (start, end) = trimmed_range(input, media.argument_start, media.argument_end);
         Some(value_at(input, start, end, start, end, options, offsetter)?)
     } else {
         None

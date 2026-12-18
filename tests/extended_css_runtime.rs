@@ -552,7 +552,7 @@ fn runtime_types_are_send_sync_and_action_nodes_remain_stable() {
 }
 
 #[test]
-fn product_profiles_add_others_and_observation_plans_and_restrict_ubol_content() {
+fn product_profiles_add_others_and_observation_plans_and_restrict_content_support() {
     let ubo = ExtendedCssRuntimeOptions {
         profile: Some(ExtendedCssRuntimeProfile::for_dialect(
             ExtendedCssDialect::UBlockOrigin,
@@ -594,6 +594,54 @@ fn product_profiles_add_others_and_observation_plans_and_restrict_ubol_content()
         content_error.kind(),
         ExtendedCssRuntimeErrorKind::UnsupportedCapability
     );
+
+    let wblock = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::WBlock,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+    let content_error = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.host:content(.template-content)"),
+            &Fixture::default(),
+            &wblock,
+        )
+        .expect_err("wBlock content runtime is unavailable");
+    assert_eq!(
+        content_error.kind(),
+        ExtendedCssRuntimeErrorKind::UnsupportedCapability
+    );
+}
+
+#[test]
+fn empty_trimmed_is_runtime_gated_to_adguard() {
+    let rule = parse("example.org#?#.panel:empty-trimmed");
+    for dialect in [ExtendedCssDialect::UBlockOrigin, ExtendedCssDialect::WBlock] {
+        let options = ExtendedCssRuntimeOptions {
+            profile: Some(ExtendedCssRuntimeProfile::for_dialect(dialect)),
+            ..ExtendedCssRuntimeOptions::default()
+        };
+        let error = ExtendedCssRuntime
+            .evaluate(&rule, &Fixture::default(), &options)
+            .expect_err("empty-trimmed must be unavailable");
+        assert_eq!(
+            error.kind(),
+            ExtendedCssRuntimeErrorKind::UnsupportedCapability,
+            "{dialect:?}"
+        );
+    }
+
+    let adguard = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::AdGuard,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+    let result = ExtendedCssRuntime
+        .evaluate(&rule, &Fixture::default(), &adguard)
+        .expect("AdGuard supports empty-trimmed");
+    assert_eq!(result.matches, [4]);
 }
 
 #[test]

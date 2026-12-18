@@ -47,6 +47,15 @@ fn capability_records_expose_argument_placement_and_runtime_needs() {
     assert_eq!(remove.argument, ExtendedCssArgumentShape::None);
     assert!(remove.empty_argument_allowed);
     assert_eq!(remove.placement, ExtendedCssPlacement::Final);
+
+    let has_text = extended_css_operator("has-text").unwrap();
+    assert!(has_text.empty_argument_allowed);
+    assert!(has_text.allows_empty_argument(ExtendedCssDialect::UBlockOrigin));
+    assert!(!has_text.allows_empty_argument(ExtendedCssDialect::AdGuard));
+    assert_eq!(
+        extended_css_operator("matches-media").unwrap().placement,
+        ExtendedCssPlacement::Anywhere
+    );
 }
 
 #[test]
@@ -87,6 +96,12 @@ fn dialect_support_preserves_product_differences_and_removed_states() {
         extended_css_operator("content")
             .unwrap()
             .support(ExtendedCssDialect::WBlock),
+        FeatureSupport::Unsupported
+    );
+    assert_eq!(
+        extended_css_operator("content")
+            .unwrap()
+            .support(ExtendedCssDialect::UBlockOrigin),
         FeatureSupport::Supported
     );
     assert_eq!(
@@ -119,6 +134,24 @@ fn dialect_support_preserves_product_differences_and_removed_states() {
             .support(ExtendedCssDialect::AdGuard),
         FeatureSupport::Unsupported
     );
+    assert_eq!(
+        extended_css_operator("empty-trimmed")
+            .unwrap()
+            .support(ExtendedCssDialect::AdGuard),
+        FeatureSupport::Supported
+    );
+    for dialect in [
+        ExtendedCssDialect::UBlockOrigin,
+        ExtendedCssDialect::Brave,
+        ExtendedCssDialect::WBlock,
+    ] {
+        assert_eq!(
+            extended_css_operator("empty-trimmed")
+                .unwrap()
+                .support(dialect),
+            FeatureSupport::Unsupported
+        );
+    }
 }
 
 #[test]
@@ -137,7 +170,23 @@ fn built_in_platform_support_handles_runtime_content_blocker_and_unavailable_tar
     );
     assert_eq!(
         extended_css_operator_support(SpecificPlatform::WblockCbMacos, "watch-attr"),
+        FeatureSupport::Unsupported
+    );
+    assert_eq!(
+        extended_css_operator_support(SpecificPlatform::WblockExtSafariMacos, "watch-attr"),
         FeatureSupport::Supported
+    );
+    assert_eq!(
+        extended_css_action_support(SpecificPlatform::WblockCbMacos, "style"),
+        FeatureSupport::Unsupported
+    );
+    assert_eq!(
+        extended_css_action_support(SpecificPlatform::WblockExtSafariMacos, "style"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        extended_css_operator_support(SpecificPlatform::WblockExtSafariMacos, "content"),
+        FeatureSupport::Unsupported
     );
     assert_eq!(
         extended_css_operator_support(SpecificPlatform::AdgCbSafari, "upward"),
@@ -207,6 +256,22 @@ fn registry_support_and_custom_overrides_use_extended_css_feature_tags() {
         base.concrete_support(
             Platform::UboExtChrome,
             SyntaxFeature::extended_css_operator("watch-attrs"),
+        )
+        .unwrap(),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        base.concrete_support(
+            Platform::WblockCbMacos,
+            SyntaxFeature::extended_css_operator("has-text"),
+        )
+        .unwrap(),
+        FeatureSupport::Unsupported
+    );
+    assert_eq!(
+        base.concrete_support(
+            Platform::WblockExtSafariMacos,
+            SyntaxFeature::extended_css_operator("has-text"),
         )
         .unwrap(),
         FeatureSupport::Supported

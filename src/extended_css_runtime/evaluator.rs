@@ -438,6 +438,16 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
             Ok(output)
         }
         ExtendedCssOperatorKind::EmptyTrimmed => {
+            if !capability.support(profile.product).is_supported() {
+                return Err(error(
+                    ExtendedCssRuntimeErrorKind::UnsupportedCapability,
+                    format!(
+                        "empty-trimmed() is unavailable in {:?} runtime profile",
+                        profile.product
+                    ),
+                    operator.span,
+                ));
+            }
             let mut output = Vec::new();
             for candidate in candidates {
                 if adapter.text_content(candidate)?.trim().is_empty() {
