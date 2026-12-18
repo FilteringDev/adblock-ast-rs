@@ -1,4 +1,5 @@
 /target/
+/tools/corpus-audit-worker/target/
 .DS_Store
 .idea/
 .vscode/

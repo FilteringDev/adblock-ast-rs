@@ -1,0 +1,33 @@
+schema_version = 1
+
+[[source]]
+key = "adguard-filters"
+environment = "ADBLOCK_AST_ADGUARD_FILTERS_ROOT"
+repository = "AdguardTeam/AdguardFilters"
+platform = "adguard"
+paths = ["filters", "."]
+suffixes = [".txt"]
+
+[[source]]
+key = "uassets"
+environment = "ADBLOCK_AST_UASSETS_ROOT"
+repository = "uBlockOrigin/uAssets"
+platform = "ubo"
+paths = ["filters", "."]
+suffixes = [".txt"]
+
+[[source]]
+key = "easylist"
+environment = "ADBLOCK_AST_EASYLIST_ROOT"
+repository = "easylist/easylist"
+platform = "abp"
+paths = ["easylist", "easyprivacy", "fanboy-addon", "."]
+suffixes = [".txt"]
+
+[[source]]
+key = "brave-lists"
+environment = "ADBLOCK_AST_BRAVE_LISTS_ROOT"
+repository = "brave/brave-adblock-lists"
+platform = "brave"
+paths = ["brave-lists", "lists", "."]
+suffixes = [".txt"]
