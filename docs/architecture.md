@@ -501,6 +501,13 @@ independently authored uBO trusted-resource facts from the pinned
 keep variadic suffix arguments, parameter roles, and trust requirements
 distinct; they do not contain GPL implementation text or payloads.
 
+AdGuard `set-cookie`/`set-cookie-reload` and local/session-storage value
+constraints are separately admitted from the pinned Scriptlets helpers. The
+owned validator rejects values outside the exact pinned keyword, alias, and
+unsigned 0..32767 integer contracts, while allowing the storage-only empty and
+`$remove$` values. The facts are syntax- and product-specific, do not constrain
+uBO or trusted scriptlets, and do not promote a newer uncached snapshot.
+
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from
 the DNR converter; the converter uses `@adguard/re2-wasm` rather than a

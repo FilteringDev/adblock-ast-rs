@@ -72,6 +72,51 @@ fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
 }
 
 #[test]
+fn adguard_cookie_and_storage_scriptlet_values_are_product_specific() {
+    for input in [
+        "#%#//scriptlet('set-cookie', 'consent', 'NECESSARY')",
+        "#%#//scriptlet('ubo-set-cookie.js', 'consent', 'oK')",
+        "#%#//scriptlet('set-cookie-reload', 'consent', '32767')",
+        "#%#//scriptlet('set-local-storage-item', 'consent', '$remove$')",
+        "#%#//scriptlet('set-session-storage-item', 'consent', '')",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::AdgExtChrome));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+    for input in [
+        "#%#//scriptlet('set-cookie', 'consent', 'custom')",
+        "#%#//scriptlet('set-cookie', 'consent', '32768')",
+        "#%#//scriptlet('set-local-storage-item', 'consent', '-1')",
+        "#%#//scriptlet('set-session-storage-item', 'consent', 'custom')",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::AdgExtChrome));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("requires a limited AdGuard")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+    let ubo = validate_rule(
+        &parse("##+js(set-cookie.js, consent, custom)"),
+        &options(SpecificPlatform::UboExtChrome),
+    );
+    assert!(ubo.is_valid());
+    let missing_storage = validate_rule(
+        &parse("#%#//scriptlet('set-local-storage-item', 'consent')"),
+        &options(SpecificPlatform::AdgExtChrome),
+    );
+    assert!(
+        missing_storage
+            .errors
+            .iter()
+            .any(|error| error.message().contains("explicit value parameter"))
+    );
+}
+
+#[test]
 fn brave_resource_scriptlets_are_names_only_with_unknown_arguments() {
     for input in [
         "example.org##+js(brave-fix.js)",
