@@ -5,6 +5,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import readline from 'node:readline';
 
+const MAX_COMPILED_NODES = 4096;
+const MAX_COMPILED_DEPTH = 128;
+
 function compactResult(compiled) {
     if (typeof compiled === 'string' && compiled.startsWith('{')) {
         try {
@@ -37,6 +40,57 @@ function runtimeOperators(source) {
         [...source.slice(marker, end).matchAll(/\[\s*'([^']+)'\s*,/g)]
             .map((match) => match[1]),
     );
+}
+
+function compiledIdentifiers(compiled) {
+    const operators = [];
+    const actions = [];
+    const state = { visited: 0 };
+
+    function visit(value, depth) {
+        state.visited += 1;
+        if (state.visited > MAX_COMPILED_NODES) {
+            throw new Error('compiled selector exceeds the node bound');
+        }
+        if (depth > MAX_COMPILED_DEPTH) {
+            throw new Error('compiled selector exceeds the depth bound');
+        }
+        if (Array.isArray(value)) {
+            for (const child of value) {
+                visit(child, depth + 1);
+            }
+            return;
+        }
+        if (value === null || typeof value !== 'object') {
+            return;
+        }
+        if (Array.isArray(value.tasks)) {
+            for (const task of value.tasks) {
+                state.visited += 1;
+                if (state.visited > MAX_COMPILED_NODES) {
+                    throw new Error('compiled selector exceeds the node bound');
+                }
+                if (Array.isArray(task) && typeof task[0] === 'string') {
+                    if (task[0] !== 'spath') {
+                        operators.push(task[0]);
+                    }
+                    for (const child of task.slice(1)) {
+                        visit(child, depth + 1);
+                    }
+                }
+            }
+        }
+        if (
+            Array.isArray(value.action)
+            && typeof value.action[0] === 'string'
+            && value.action[0] !== ''
+        ) {
+            actions.push(value.action[0]);
+        }
+    }
+
+    visit(compiled, 0);
+    return { operators, actions };
 }
 
 export async function runUboOracle({
@@ -76,13 +130,7 @@ export async function runUboOracle({
             };
         }
         const { object, normalized } = compactResult(compiled);
-        const tasks = Array.isArray(object?.tasks) ? object.tasks : [];
-        const operators = tasks
-            .map((task) => Array.isArray(task) ? task[0] : '')
-            .filter((name) => name !== '' && name !== 'spath');
-        const actions = Array.isArray(object?.action)
-            ? [object.action[0]].filter(Boolean)
-            : [];
+        const { operators, actions } = compiledIdentifiers(object);
         return {
             accepted: true,
             normalized,

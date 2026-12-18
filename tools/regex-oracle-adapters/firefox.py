@@ -24,6 +24,7 @@ EXPECTED_COMMIT = "bf2ea7000c1c2e28e75b0c9935a78f24705d3150"
 EXPECTED_RUST = "1.95.0"
 EXPECTED_UPSTREAM_REVISION = "b8013ec56e5b29d79c6afaf92c181b11055e5fa8"
 WORKER = Path(__file__).with_name("firefox_worker.rs")
+LOCK = Path(__file__).parents[1] / "oracle-locks" / "firefox.Cargo.lock"
 
 
 def run_checked(
@@ -86,6 +87,7 @@ def build_worker(engine: Path, temporary: Path) -> Path:
     source = temporary / "src"
     source.mkdir()
     (source / "main.rs").write_bytes(WORKER.read_bytes())
+    (temporary / "Cargo.lock").write_bytes(LOCK.read_bytes())
     (temporary / "Cargo.toml").write_text(
         "\n".join(
             [
@@ -98,7 +100,7 @@ def build_worker(engine: Path, temporary: Path) -> Path:
                 (
                     f"etp_engine = {{ path = {json.dumps(str(engine))}, "
                     'default-features = false, features = '
-                    '["full-regex-handling", "single-thread"] }'
+                    '["full-regex-handling", "single-thread", "debug-info"] }'
                 ),
                 'serde_json = "=1.0.145"',
                 "",
@@ -112,6 +114,7 @@ def build_worker(engine: Path, temporary: Path) -> Path:
             cargo,
             f"+{EXPECTED_RUST}",
             "build",
+            "--locked",
             "--manifest-path",
             str(manifest),
         ]
