@@ -42,6 +42,7 @@ mod patch_parser;
 mod path;
 mod processor;
 mod snapshot;
+mod snapshot_analysis;
 mod url;
 
 pub use crate::errors::{
@@ -51,6 +52,7 @@ pub use crate::errors::{
     DiffPathError, DiffPathErrorKind, DiffUpdateError, DiffUpdateErrorKind, DiffUpdateErrorSource,
     DiffUpdateTransportError, DiffUpdateTransportErrorKind,
 };
+pub use analysis::analyze_filter_list_at_with_policy;
 pub use analysis::{analyze_filter_list, analyze_filter_list_at};
 pub use apply::{AppliedDiff, DiffApplyResource, DiffPatchApplier, DiffPatchApplyOptions};
 pub use digest::{
@@ -58,7 +60,9 @@ pub use digest::{
     DiffDigestVerification, calculate_diff_digest, parse_diff_digest_expectations,
     verify_diff_digests,
 };
-pub use model::{DiffPath, DiffPathAnalysis, DiffPathSource, DiffPathState, DiffResolution};
+pub use model::{
+    DiffPath, DiffPathAnalysis, DiffPathSource, DiffPathState, DiffReferencePolicy, DiffResolution,
+};
 pub use patch_generator::{DiffPatchGenerator, RcsDiffGenerator};
 pub use patch_model::{
     DiffBlock, DiffDigestAlgorithm, DiffDirective, DiffField, DiffFieldRecord, DiffInvalidRecord,

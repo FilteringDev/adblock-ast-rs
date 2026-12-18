@@ -1,7 +1,8 @@
 use crate::errors::{DiffPathError, DiffPathErrorKind};
 use crate::nodes::{MetadataCommentRule, SourceSpan};
 
-use super::model::{DiffPath, DiffPathSource, DiffResolution};
+use super::model::{DiffPath, DiffPathSource, DiffReferencePolicy, DiffResolution};
+use super::url::CanonicalBaseUrl;
 
 /// Strict parser for `Diff-Path` metadata values.
 #[derive(Copy, Clone, Debug, Default)]
@@ -14,7 +15,7 @@ impl DiffPathParser {
     ///
     /// Returns [`DiffPathError`] for a contract violation.
     pub fn parse(value: impl AsRef<str>) -> Result<DiffPath, DiffPathError> {
-        parse(value.as_ref(), 0)
+        parse(value.as_ref(), 0, DiffReferencePolicy::Protocol)
     }
 
     /// Parses a value and applies `base_offset` to retained spans.
@@ -23,7 +24,19 @@ impl DiffPathParser {
     ///
     /// Returns [`DiffPathError`] for invalid syntax or offset overflow.
     pub fn parse_at(value: impl AsRef<str>, base_offset: usize) -> Result<DiffPath, DiffPathError> {
-        parse(value.as_ref(), base_offset)
+        parse(value.as_ref(), base_offset, DiffReferencePolicy::Protocol)
+    }
+
+    /// Parses a value under the selected product reference policy.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DiffPathError`] for syntax outside the selected policy.
+    pub fn parse_with_policy(
+        value: impl AsRef<str>,
+        policy: DiffReferencePolicy,
+    ) -> Result<DiffPath, DiffPathError> {
+        parse(value.as_ref(), 0, policy)
     }
 
     /// Strictly validates a parsed metadata comment as `Diff-Path`.
@@ -36,6 +49,18 @@ impl DiffPathParser {
     /// Returns [`DiffPathError`] if the header is not `Diff-Path` or its value
     /// violates the admitted relative-reference contract.
     pub fn parse_metadata(rule: &MetadataCommentRule) -> Result<DiffPath, DiffPathError> {
+        Self::parse_metadata_with_policy(rule, DiffReferencePolicy::Protocol)
+    }
+
+    /// Strictly validates a metadata comment under the selected reference policy.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DiffPathError`] for a non-`Diff-Path` header or invalid value.
+    pub fn parse_metadata_with_policy(
+        rule: &MetadataCommentRule,
+        policy: DiffReferencePolicy,
+    ) -> Result<DiffPath, DiffPathError> {
         if !rule.header.value.eq_ignore_ascii_case("Diff-Path") {
             return Err(DiffPathError::new(
                 DiffPathErrorKind::InvalidHeader,
@@ -43,8 +68,8 @@ impl DiffPathParser {
             ));
         }
         let mut parsed = match rule.value.span {
-            Some(span) => parse(&rule.value.value, span.start()),
-            None => parse(&rule.value.value, 0)
+            Some(span) => parse(&rule.value.value, span.start(), policy),
+            None => parse(&rule.value.value, 0, policy)
                 .map_err(|error| DiffPathError::new(error.kind(), error.message())),
         }?;
         let mut source = parsed.source().clone();
@@ -68,14 +93,18 @@ impl DiffPathParser {
     }
 }
 
-pub(super) fn parse(value: &str, base_offset: usize) -> Result<DiffPath, DiffPathError> {
+pub(super) fn parse(
+    value: &str,
+    base_offset: usize,
+    policy: DiffReferencePolicy,
+) -> Result<DiffPath, DiffPathError> {
     let end = base_offset.checked_add(value.len()).ok_or_else(|| {
         DiffPathError::new(
             DiffPathErrorKind::InvalidReference,
             "source offset overflow",
         )
     })?;
-    validate_reference_bytes(value, base_offset)?;
+    validate_reference_bytes(value, base_offset, policy)?;
 
     let fragment_count = value.bytes().filter(|byte| *byte == b'#').count();
     if fragment_count > 1 {
@@ -96,7 +125,7 @@ pub(super) fn parse(value: &str, base_offset: usize) -> Result<DiffPath, DiffPat
     } else {
         None
     };
-    validate_directory_and_filename(reference, base_offset)?;
+    validate_directory_and_filename(reference, base_offset, policy)?;
 
     let file_start = reference.rfind('/').map_or(0, |slash| slash + 1);
     let file = &reference[file_start..];
@@ -231,7 +260,11 @@ pub(super) fn parse(value: &str, base_offset: usize) -> Result<DiffPath, DiffPat
     ))
 }
 
-fn validate_reference_bytes(value: &str, base_offset: usize) -> Result<(), DiffPathError> {
+fn validate_reference_bytes(
+    value: &str,
+    base_offset: usize,
+    policy: DiffReferencePolicy,
+) -> Result<(), DiffPathError> {
     if value.is_empty() {
         return Err(DiffPathError::new(
             DiffPathErrorKind::InvalidReference,
@@ -274,7 +307,9 @@ fn validate_reference_bytes(value: &str, base_offset: usize) -> Result<(), DiffP
             index + 1,
         ));
     }
-    if let Some(index) = value.find(':') {
+    if let Some(index) = value.find(':')
+        && !(policy == DiffReferencePolicy::AdGuard && has_http_scheme(value))
+    {
         return Err(error_at(
             DiffPathErrorKind::InvalidReference,
             "schemes and colon-bearing path components are not admitted in Diff-Path",
@@ -301,6 +336,7 @@ fn validate_reference_bytes(value: &str, base_offset: usize) -> Result<(), DiffP
 fn validate_directory_and_filename(
     reference: &str,
     base_offset: usize,
+    policy: DiffReferencePolicy,
 ) -> Result<(), DiffPathError> {
     if reference.starts_with("//") {
         return Err(error_at(
@@ -310,6 +346,51 @@ fn validate_directory_and_filename(
             0,
             1,
         ));
+    }
+    if policy == DiffReferencePolicy::AdGuard && has_http_scheme(reference) {
+        let base = CanonicalBaseUrl::parse(reference).map_err(|error| {
+            error_at(
+                DiffPathErrorKind::InvalidReference,
+                error.message(),
+                base_offset,
+                0,
+                reference.len(),
+            )
+        })?;
+        let file_start = reference
+            .find("://")
+            .and_then(|scheme| {
+                reference[scheme + 3..]
+                    .find('/')
+                    .map(|start| scheme + 3 + start + 1)
+            })
+            .unwrap_or(reference.len());
+        if file_start >= reference.len()
+            || reference[file_start..].ends_with('/')
+            || base.canonical().ends_with('/')
+        {
+            return Err(error_at(
+                DiffPathErrorKind::InvalidReference,
+                "absolute Diff-Path must end in an explicit patch filename",
+                base_offset,
+                reference.len().saturating_sub(1),
+                reference.len(),
+            ));
+        }
+        if reference.contains("//")
+            && reference
+                .find("://")
+                .is_some_and(|scheme| reference[scheme + 3..].contains("//"))
+        {
+            return Err(error_at(
+                DiffPathErrorKind::InvalidReference,
+                "absolute Diff-Path cannot contain repeated path slashes",
+                base_offset,
+                0,
+                reference.len(),
+            ));
+        }
+        return Ok(());
     }
     let file_start = reference.rfind('/').map_or(0, |slash| slash + 1);
     if file_start == reference.len() {
@@ -341,6 +422,15 @@ fn validate_directory_and_filename(
         offset = end + 1;
     }
     Ok(())
+}
+
+fn has_http_scheme(value: &str) -> bool {
+    value
+        .get(..8)
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("https://"))
+        || value
+            .get(..7)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case("http://"))
 }
 
 fn validate_patch_name(

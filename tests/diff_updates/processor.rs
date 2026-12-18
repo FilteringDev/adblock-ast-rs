@@ -1,8 +1,8 @@
 use adblock_ast::diff_updates::{
-    DiffPatchEqualPolicy, DiffPatchGenerateOptions, DiffPatchGenerator, DiffUpdateCompletionKind,
-    DiffUpdateErrorKind, DiffUpdateFetchResponse, DiffUpdateOptions, DiffUpdateProcessor,
-    DiffUpdateResource, DiffUpdateScheduleKind, DiffUpdateStep, DiffUpdateTransportError,
-    DiffUpdateTransportErrorKind, generate_diff_patch,
+    DiffPatchEqualPolicy, DiffPatchGenerateOptions, DiffPatchGenerator, DiffReferencePolicy,
+    DiffUpdateCompletionKind, DiffUpdateErrorKind, DiffUpdateFetchResponse, DiffUpdateOptions,
+    DiffUpdateProcessor, DiffUpdateResource, DiffUpdateScheduleKind, DiffUpdateStep,
+    DiffUpdateTransportError, DiffUpdateTransportErrorKind, generate_diff_patch,
 };
 
 const NOW: u64 = 150;
@@ -119,6 +119,59 @@ fn emits_canonical_relative_and_root_plans_without_transport() {
         fetch(directory.poll(NOW, FULL_SYNC)).url(),
         "https://example.com/lists/child-s-100-100.patch"
     );
+}
+
+#[test]
+fn adguard_profile_admits_only_opted_in_absolute_references() {
+    let installed = resource(
+        "https://example.com/lists/list.txt",
+        "main",
+        "https://updates.example/patches/one-s-100-100.patch#main",
+        "old",
+    );
+    let mut generic =
+        DiffUpdateProcessor::start(vec![installed.clone()], DiffUpdateOptions::default());
+    assert_eq!(
+        failed(generic.poll(NOW, FULL_SYNC)).error().kind(),
+        DiffUpdateErrorKind::DiffPath
+    );
+
+    let mut adguard = DiffUpdateProcessor::start(
+        vec![installed],
+        DiffUpdateOptions {
+            reference_policy: DiffReferencePolicy::AdGuard,
+            ..DiffUpdateOptions::default()
+        },
+    );
+    assert_eq!(
+        fetch(adguard.poll(NOW, FULL_SYNC)).url(),
+        "https://updates.example/patches/one-s-100-100.patch"
+    );
+    for reference in [
+        "ftp://updates.example/patch-s-100-100.patch#main",
+        "https://updates-s-100-100.patch#main",
+        "https://updates.example/a//patch-s-100-100.patch#main",
+        "https://user@updates.example/patch-s-100-100.patch#main",
+        "https://updates.example/patch-s-100-100.patch?token=secret#main",
+    ] {
+        let invalid = resource(
+            "https://example.com/lists/list.txt",
+            "main",
+            reference,
+            "old",
+        );
+        let mut processor = DiffUpdateProcessor::start(
+            vec![invalid],
+            DiffUpdateOptions {
+                reference_policy: DiffReferencePolicy::AdGuard,
+                ..DiffUpdateOptions::default()
+            },
+        );
+        assert_eq!(
+            failed(processor.poll(NOW, FULL_SYNC)).error().kind(),
+            DiffUpdateErrorKind::DiffPath
+        );
+    }
 }
 
 #[test]
