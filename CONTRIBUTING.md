@@ -208,6 +208,24 @@ pin. GPL-3.0 reference implementations may inform independently written
 behavior tests, but their code or generated catalogs must not be copied into the
 Apache-2.0 crate.
 
+An optional cached-reference inventory can compare an external directory of
+Git worktrees against all admitted pin manifests without reading source text:
+
+```sh
+python3 tools/reference_audit.py /path/to/reference-cache \
+  --label local-reference-cache \
+  --report /path/to/reference-audit.json
+```
+
+The audit discovers nested Git worktrees, reports exact-pin and ancestry
+relations, compares selected blob identities at both the pin and cached `HEAD`,
+and records exact submodule-pin matches. It rejects project-internal roots,
+symlinks in the traversal and `.git` entries, and reports that exceed its
+repository, traversal, Git-output, or serialized-report bounds. Its output
+omits external absolute paths and third-party source contents. It is freshness
+and coverage evidence only: cached `HEAD` drift never changes a pin, generated
+catalog, or support claim.
+
 ### Optional local corpus audit
 
 The stdlib-only `tools/corpus_audit.py` driver can audit external filter-list
