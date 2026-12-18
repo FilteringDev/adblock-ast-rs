@@ -209,8 +209,8 @@ checkout = "https://github.com/brave/adblock-resources"
 environment = "ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT"
 adapter = "brave"
 group = "brave"
-commit = "3e3920c2d40f391f761efff27e72055cbef2fe26"
-snapshot = "2026-12-11"
+commit = "65b02464a4e9a26d7d030adeda029efa444927f0"
+snapshot = "2026-12-18"
 runtime = "node"
 runtime_version = "26.14.0"
 license = "MPL-2.0"
@@ -220,8 +220,8 @@ blobs = [
     { kind = "license", path = "LICENSE", sha = "a612ad9813b006ce81d1ee438dd784da99a54007" },
     { kind = "manifest", path = "package.json", sha = "b491303d0cac14ac5d3cfbf85346a6815b635064" },
     { kind = "code-entry", path = "index.js", sha = "3e66c482a5e8311d616e47e71fc22a80f853de8e" },
-    { kind = "code-entry", path = "metadata.json", sha = "13ba161a6783d8f1b28c7f4ef6956684eb77dd8f" },
-    { kind = "code-entry", path = "dist/resources.json", sha = "3bdd11acd31a390c88d46cd7eec71857f14957bc" },
+    { kind = "code-entry", path = "metadata.json", sha = "59d01a092d8efd514e46aea67677a6262078df57" },
+    { kind = "code-entry", path = "dist/resources.json", sha = "93c1fb74f7f2f1bdd3af1adfc5e6563c04bf5259" },
 ]
 
 [[source]]

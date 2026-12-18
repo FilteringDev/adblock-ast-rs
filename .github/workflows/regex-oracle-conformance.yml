@@ -145,7 +145,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: brave/adblock-resources
-          ref: 3e3920c2d40f391f761efff27e72055cbef2fe26
+          ref: 65b02464a4e9a26d7d030adeda029efa444927f0
           path: reference-stage/adblock-resources
           persist-credentials: false
           submodules: false
