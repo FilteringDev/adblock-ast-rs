@@ -331,19 +331,35 @@ def select_files(
         return [], 0, True, {"file_limit": 1}
     if limits.max_work_entries <= 0:
         return [], 0, True, {"work_limit": 1}
-    selected: list[str] = []
     seen: set[str] = set()
     diagnostics: dict[str, int] = {}
     work = 0
     truncated = False
-    for selector_path in source.paths:
-        remaining = limits.max_work_entries - work
+    buckets: list[list[str]] = []
+    selector_count = len(source.paths)
+    base_work = limits.max_work_entries // selector_count
+    extra_work = limits.max_work_entries % selector_count
+    for selector_index, selector_path in enumerate(source.paths):
+        selector_work = min(
+            base_work + int(selector_index < extra_work),
+            limits.max_work_entries - work,
+        )
+        if selector_work <= 0:
+            buckets.append([])
+            diagnostics["selector_work_limit"] = (
+                diagnostics.get("selector_work_limit", 0) + 1
+            )
+            truncated = True
+            continue
         records, consumed, selector_truncated, stream_diagnostics = _stream_paths(
-            root, selector_path, replace_limit(limits, remaining)
+            root,
+            selector_path,
+            replace_limit(limits, selector_work),
         )
         work += consumed
         truncated |= selector_truncated
         merge_diagnostics(diagnostics, stream_diagnostics)
+        bucket: list[str] = []
         for tag, relative in records:
             if relative in seen:
                 continue
@@ -375,13 +391,28 @@ def select_files(
                 truncated = True
                 continue
             seen.add(relative)
-            selected.append(relative)
+            bucket.append(relative)
+        buckets.append(bucket)
+    selected: list[str] = []
+    offsets = [0] * selector_count
+    while len(selected) < limits.max_files:
+        advanced = False
+        for selector_index, bucket in enumerate(buckets):
+            offset = offsets[selector_index]
+            if offset >= len(bucket):
+                continue
+            selected.append(bucket[offset])
+            offsets[selector_index] += 1
+            advanced = True
             if len(selected) >= limits.max_files:
                 diagnostics["file_limit"] = 1
                 truncated = True
                 break
-        if truncated or len(selected) >= limits.max_files:
+        if not advanced:
             break
+    if any(offset < len(bucket) for offset, bucket in zip(offsets, buckets)):
+        diagnostics["file_limit"] = 1
+        truncated = True
     return selected, work, truncated, diagnostics
 
 
