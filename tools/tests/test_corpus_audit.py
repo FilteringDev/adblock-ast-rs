@@ -188,6 +188,58 @@ class CorpusAuditTests(unittest.TestCase):
         self.assertTrue(source["summary"]["selection_truncated"])
         self.assertLessEqual(source["summary"]["selection_entries"], 1)
 
+    def test_selection_rotates_across_manifest_path_roots(self) -> None:
+        for directory in ("easylist", "easyprivacy", "fanboy-addon"):
+            root = self.repository / directory
+            root.mkdir()
+            for index in range(8):
+                (root / f"{directory}-{index}.txt").write_text(
+                    "||example.test^\n", encoding="utf-8"
+                )
+        (self.repository / "root.txt").write_text(
+            "||root.example^\n", encoding="utf-8"
+        )
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "stratified corpus")
+        manifest = self.base / "stratified.toml"
+        manifest.write_text(
+            "\n".join(
+                [
+                    "schema_version = 1",
+                    "[[source]]",
+                    'key = "fixture"',
+                    'environment = "ADBLOCK_AST_FIXTURE_ROOT"',
+                    'repository = "example/fixture"',
+                    'platform = "abp"',
+                    'paths = ["easylist", "easyprivacy", "fanboy-addon", "."]',
+                    'suffixes = [".txt"]',
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        source = corpus_audit.load_manifest(manifest)[0]
+
+        selected, _, truncated, diagnostics = corpus_audit_git.select_files(
+            self.repository,
+            source,
+            corpus_audit.Limits(max_files=12, max_work_entries=100),
+        )
+
+        self.assertEqual(len(selected), 12)
+        self.assertTrue(
+            any(path.startswith("easylist/") for path in selected)
+        )
+        self.assertTrue(
+            any(path.startswith("easyprivacy/") for path in selected)
+        )
+        self.assertTrue(
+            any(path.startswith("fanboy-addon/") for path in selected)
+        )
+        self.assertIn("root.txt", selected)
+        self.assertTrue(truncated)
+        self.assertIn("file_limit", diagnostics)
+
     def test_global_file_byte_and_line_quotas_span_sources(self) -> None:
         self.commit_fixture()
         source_specs = corpus_audit.load_manifest(self.multi_manifest())
