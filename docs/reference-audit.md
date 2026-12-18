@@ -94,7 +94,7 @@ execution. None establishes an actual browser installation or match.
 | ABP capacity path | Native reason mapping exists, but the composite path loses it and fixtures do not exercise it | Preserve the reason and add a bounded capacity fixture |
 | Corpus selection | The global first-32-file strategy can omit lower path roots such as Fanboy | Add per-root quotas without treating corpus evidence as engine evidence |
 | Brave resources | Current metadata has 19 more names than the admitted generated catalog and changed payloads | Require a separate provenance and catalog regeneration review |
-| Brave scriptlet identities | Resource payloads can be injected, while compatibility queries currently fail every Brave scriptlet identity | Model exact injectable resource identities independently from uBO/AGTree templates |
+| Brave scriptlet identities | Resource payloads can be injected through `+js(...)` | Exact 60-name injection identities were admitted with unknown argument contracts; no uBO/AGTree template semantics are inherited |
 | Scriptlet values | Current AdGuard cookie/storage behavior has constraints not represented in generated value metadata | Add original role/value constraints and focused validation tests |
 | `$reason` | Current product documentation describes support, while the crate only retains lexical spelling | Add product-specific evidence before semantic support or conversion |
 | Differential updates | AdGuard protocol and consumers disagree on absolute references and directive framing | Add admitted consumer fixtures, then choose explicit generic or product-profile behavior |

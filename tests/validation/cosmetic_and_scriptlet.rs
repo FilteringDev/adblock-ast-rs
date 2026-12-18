@@ -72,6 +72,22 @@ fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
 }
 
 #[test]
+fn brave_resource_scriptlets_are_names_only_with_unknown_arguments() {
+    for input in [
+        "example.org##+js(brave-fix.js)",
+        "example.org##+js(brave-fix.js, value, another)",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+    let unknown = validate_rule(
+        &parse("example.org##+js(not-a-brave-resource.js)"),
+        &options(SpecificPlatform::BraveOsLinux),
+    );
+    assert!(!unknown.is_valid());
+}
+
+#[test]
 fn empty_exception_scope_and_unknown_names_are_distinguished() {
     for (input, platform) in [
         ("#@%#//scriptlet()", SpecificPlatform::AdgExtChrome),

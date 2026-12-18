@@ -379,7 +379,21 @@ fn brave_resources_are_exact_and_never_union_legacy_redirects_or_scriptlets() {
         assert!(!redirects().supports("noop.js", &public_platform));
         assert!(scriptlets().single("set-constant", platform).is_none());
         assert!(!scriptlets().supports("set-constant", &public_platform));
-        assert!(scriptlets().all_for_platform(platform).is_empty());
+        let scriptlet_resources = scriptlets().all_for_platform(platform);
+        assert_eq!(scriptlet_resources.len(), 60);
+        let scriptlet_names: HashSet<_> = scriptlet_resources
+            .iter()
+            .map(|resource| resource.metadata.name)
+            .collect();
+        assert_eq!(scriptlet_names.len(), 60);
+        for name in scriptlet_names {
+            let data = scriptlets()
+                .single(name, platform)
+                .expect("Brave injectable resource identity");
+            assert!(!data.parameters_known);
+            assert!(!data.requires_trust);
+            assert!(scriptlets().supports(name, &public_platform));
+        }
     }
 }
 
