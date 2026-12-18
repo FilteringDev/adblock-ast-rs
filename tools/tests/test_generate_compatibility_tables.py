@@ -164,11 +164,14 @@ class PlatformAndAliasTests(unittest.TestCase):
         self.assertTrue(prevent.entries[0].data["requires_trust"])
         outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
         self.assertTrue(outbound.entries[0].data["parameters_variadic"])
-        self.assertEqual(len(resources), 1)
-        self.assertEqual(resources[0].repository, "brave/adblock-resources")
-        self.assertIn("brave-fix.js", resources[0].names)
-        self.assertNotIn("noop.js", resources[0].names)
-        self.assertEqual(len(manifests), 4)
+        self.assertEqual(len(resources), 2)
+        self.assertTrue(
+            all(resource.repository == "brave/adblock-resources" for resource in resources)
+        )
+        for resource in resources:
+            self.assertIn("brave-fix.js", resource.names)
+            self.assertNotIn("noop.js", resource.names)
+        self.assertEqual(len(manifests), 5)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -179,8 +182,17 @@ class PlatformAndAliasTests(unittest.TestCase):
             "pub static BRAVE_REDIRECT_DATA: &[RedirectData] = &[",
             generated,
         )
+        self.assertIn(
+            "pub static BRAVE_SCRIPTLET_DATA: &[ScriptletData] = &[",
+            generated,
+        )
         for name in resources[0].names:
             self.assertIn(generator.indent(generator.render_brave_redirect(name), 4), generated)
+        for name in resources[1].names:
+            self.assertIn(
+                generator.indent(generator.render_brave_scriptlet(name), 4),
+                generated,
+            )
 
     def test_overlapping_platform_variants_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

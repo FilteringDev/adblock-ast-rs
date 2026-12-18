@@ -539,9 +539,11 @@ The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
 engine, and `adblock-resources` supplies the exact MIME/redirect manifest
 admitted for compatibility queries. The pinned manifest contains no
 scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
-AdGuard scriptlet support. Native request and resource observations are
-separate from iOS Apple content-blocking translation. A newer adblock-rust
-release or a Firefox fork cannot substitute for this Brave consumer pin.
+AdGuard scriptlet parameters or aliases. It separately admits the exact 60
+JavaScript resource names as injectable Brave identities with an unknown
+argument contract. Native request and resource observations are separate from
+iOS Apple content-blocking translation. A newer adblock-rust release or a
+Firefox fork cannot substitute for this Brave consumer pin.
 
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
 fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed

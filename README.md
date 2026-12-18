@@ -142,8 +142,10 @@ claims that this crate executes Brave. Redirect support is limited to names
 independently recorded from the pinned Brave `adblock-resources` manifest;
 unrelated uBO or Adblock Plus resources are unsupported, and names outside
 that evidence remain unknown. The pinned manifest has no scriptlet templates,
-so Brave scriptlet resources fail closed without inheriting another product's
-catalog.
+so Brave does not inherit another product's scriptlet semantics. It does admit
+the 60 exact JavaScript resource identities for `+js(...)` injection, with an
+unknown argument contract and no trust requirement; unrelated names still fail
+closed.
 Firefox has the distinct `AdblockProduct::Firefox` identity for the in-tree
 ETP fork. It accepts Common, uBlock Origin, and Adblock Plus network syntax and
 emits uBlock Origin output, but it does not inherit Brave resources or claim

@@ -24,6 +24,7 @@ __all__ = [
     'render_row',
     'render_source_manifest',
     'render_brave_redirect',
+    'render_brave_scriptlet',
     'generate_source',
 ]
 
@@ -312,6 +313,28 @@ def render_brave_redirect(name: str) -> str:
     return render_redirect(data)
 
 
+def render_brave_scriptlet(name: str) -> str:
+    """Render one name-only injectable resource with an unknown argument contract."""
+
+    data = {
+        "name": name,
+        "aliases": [],
+        "description": None,
+        "docs": None,
+        "version_added": None,
+        "version_removed": None,
+        "deprecated": False,
+        "deprecation_message": None,
+        "removed": False,
+        "removal_message": None,
+        "parameters": [],
+        "parameters_known": False,
+        "parameters_variadic": False,
+        "requires_trust": False,
+    }
+    return render_scriptlet(data, 1 << 10)
+
+
 def generate_source(
     rows: dict[str, list[Row]],
     manifest_rows: Sequence[ManifestRow],
@@ -358,6 +381,21 @@ def generate_source(
                     "pub static BRAVE_REDIRECT_DATA: &[RedirectData] = &[\n"
                     + ",\n".join(
                         indent(render_brave_redirect(name), 4)
+                        for name in resource_catalog.names
+                    )
+                    + "\n];",
+                ]
+            )
+        elif (
+            resource_catalog.identity == "consumer/brave/adblock-scriptlets"
+            and resource_catalog.category == "Scriptlet"
+        ):
+            lines.extend(
+                [
+                    "",
+                    "pub static BRAVE_SCRIPTLET_DATA: &[ScriptletData] = &[\n"
+                    + ",\n".join(
+                        indent(render_brave_scriptlet(name), 4)
                         for name in resource_catalog.names
                     )
                     + "\n];",

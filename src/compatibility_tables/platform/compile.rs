@@ -615,7 +615,22 @@ pub(super) fn trust_gated_support(
     match syntax {
         TrustGatedSyntax::Scriptlet(name) => {
             if platform.product() == AdblockProduct::Brave {
-                return table_support(scriptlets(), name, platform);
+                let Some(data) = scriptlets().single(name, platform) else {
+                    return if scriptlets().exists_any(name) {
+                        FeatureSupport::Unsupported
+                    } else {
+                        FeatureSupport::Unknown
+                    };
+                };
+                return if data.metadata.removed {
+                    FeatureSupport::Removed
+                } else if data.metadata.deprecated {
+                    FeatureSupport::Deprecated
+                } else if data.requires_trust {
+                    FeatureSupport::Supported
+                } else {
+                    FeatureSupport::Unsupported
+                };
             }
             if matches!(platform.product(), AdblockProduct::WBlock) {
                 let mut result = FeatureSupport::Unsupported;

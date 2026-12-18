@@ -205,18 +205,6 @@ pub(super) fn validate_scriptlet(
             );
             continue;
         };
-        if !table.exists(name, lookup_platform.mask()) {
-            push_error(
-                result,
-                ValidationErrorKind::UnsupportedPlatform,
-                format!(
-                    "scriptlet spelling {name:?} is not available on {}",
-                    options.platform.as_str()
-                ),
-                base_span,
-            );
-            continue;
-        }
         if data.metadata.removed {
             push_error(
                 result,
