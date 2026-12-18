@@ -545,9 +545,12 @@ release or a Firefox fork cannot substitute for this Brave consumer pin.
 
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
 fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed
-network request path at Rust 1.95.0 and deliberately does not load Brave
-resources. Remote Settings list delivery and full Gecko/browser execution are
-outside the headless oracle boundary.
+network request path at Rust 1.95.0. The `compile` stage forces its lazy regex
+path with one synthetic request and inspects debug compilation state, while
+ordinary `match` observations retain the product's direct first-use behavior.
+The worker deliberately does not load Brave resources. Remote Settings list
+delivery and full Gecko/browser execution are outside the headless oracle
+boundary.
 
 The final conformance workflow is split into a bounded pull-request smoke job
 and a scheduled/manual full job. Static checks enumerate the exact runtime,

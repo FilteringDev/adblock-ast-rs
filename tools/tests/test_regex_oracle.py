@@ -279,6 +279,14 @@ class RegexOracleTest(unittest.TestCase):
             },
             {"compile"},
         )
+        self.assertIn(
+            "abp2dnr-compile-capacity",
+            {fixture.id for fixture in fixtures},
+        )
+        self.assertIn(
+            "abp-mv3-translate-capacity",
+            {fixture.id for fixture in fixtures},
+        )
 
         with mock.patch.object(
             regex_oracle.shutil,
@@ -361,6 +369,10 @@ class RegexOracleTest(unittest.TestCase):
             "redirect-resource",
             {fixture.context for fixture in fixtures},
         )
+        self.assertIn(
+            "firefox-compile-unclosed",
+            {fixture.id for fixture in fixtures},
+        )
         adapters = regex_oracle.parse_adapters([f"firefox={FIREFOX_ADAPTER}"])
         self.assertEqual(set(adapters), {"firefox"})
 
@@ -380,8 +392,8 @@ class RegexOracleTest(unittest.TestCase):
             for fixture in regex_oracle.load_fixtures(corpus)
         ]
 
-        self.assertEqual(len(fixtures), 150)
-        self.assertEqual(len({fixture.id for fixture in fixtures}), 150)
+        self.assertEqual(len(fixtures), 153)
+        self.assertEqual(len({fixture.id for fixture in fixtures}), 153)
         self.assertEqual(
             {fixture.adapter for fixture in fixtures},
             {
