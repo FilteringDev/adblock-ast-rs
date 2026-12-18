@@ -52,6 +52,55 @@ temporary storage and aggregates only adapter/stage counts with
 Source paths, raw stderr, third-party code, and individual AST dumps are not
 part of the matrix output.
 
+## Conformance evidence and pin audit
+
+The implemented stack supports five distinct contracts:
+
+| Evidence | Meaning in this crate | Not implied |
+| --- | --- | --- |
+| Parse/normalize | The owned Rust AST parses, retains, validates, and generates admitted syntax; optional oracle adapters report product parser or normalizer facts | Engine installation, execution, or matching |
+| Static compatibility | Generated and independently authored catalog rows answer product/platform and feature queries | A runtime or browser result |
+| Engine observation | A bounded optional adapter observes one exact headless parser, compiler, translator, matcher, or simulator stage | The behavior of another engine or distribution stage |
+| Host runtime | `extended_css_runtime` evaluates typed operations through caller-supplied DOM capabilities and returns bounded action/observation plans | That a browser performed the plan |
+| Browser/platform execution | Not implemented by this crate or its oracle tooling | Passing syntax, simulation, or host-planning stages cannot fill this gap |
+
+The seven conformance implementation layers reconcile to the public surface as
+follows:
+
+| Layer | Implemented correction | Final public boundary |
+| --- | --- | --- |
+| 1. Corpus audit | Bounded local parse/generate/validate audit of clean external filter-list worktrees | Aggregate parser corpus evidence only; moving corpora have no normative pins |
+| 2. Procedural syntax | Source-aware extended-CSS parser and owned procedural AST | Recognition and normalization, not DOM support |
+| 3. Product validation | Exact dialect/operator/action validation through the registry | Static support diagnostics, not engine invocation |
+| 4. HTML conversion | Proven uBO/AdGuard text-selector bridges with fail-closed lossy cases | Only the documented target transforms |
+| 5. Host runtime semantics | Product profiles and explicit host-owned extended-CSS action plans | In-process host planning, not embedded browser execution |
+| 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
+| 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
+
+The 2026-12-17 pin review compared the queried public `HEAD` commits with the pinned
+commits and every selected blob. No pin moved:
+
+| Source | Pinned snapshot | `HEAD` review | Decision |
+| --- | --- | --- | --- |
+| wBlock regex oracle | `04aa9ceac013a6a7e1b9c481c4f19b59e3f48520` | `c7eadbd6d5fb8663188c1126fc0d6c8cd18969ef`; selected regex/network blobs changed while `webkit.rs` remained exact | Keep the reviewed snapshot. Current hardening changes need a separate fixture/profile review rather than an implicit pin lift. |
+| wBlock extended CSS oracle | `c199f159f723e4851a53287511fb8a25b6b38173` | The selected AST/parser/compiler blobs changed at the reviewed `HEAD` | Keep the reviewed parser/cosmetic snapshot; later compiler and runtime hardening is not evidence for the completed layer. |
+| Brave `adblock-resources` | `3e3920c2d40f391f761efff27e72055cbef2fe26` | `65b02464a4e9a26d7d030adeda029efa444927f0`; `metadata.json` and `dist/resources.json` changed and introduced 19 resource names; selected loader/index and manifest blobs remained exact | Keep the exact source used by the generated catalog. Supporting added names is a separate reviewed compatibility-data change, not a pin-only refresh. |
+
+The selected-pin checks establish content identity, not that a newer public
+revision is equivalent. Pin freshness is intentionally advisory: a moving
+`HEAD` never changes generated data, oracle expectations, or support claims
+without a reviewed source/fixture regeneration.
+
+Conservative deferrals are explicit:
+
+| Topic | Fixed/implemented behavior | Deferred claim |
+| --- | --- | --- |
+| `$reason` | Generic network lexical retention can parse the modifier spelling | No admitted compatibility row, semantic validation, or conversion contract |
+| MV3 `$removeparam` | AdGuard/uBOL and ABP MV3 regex contexts fail closed; wBlock Safari extensions remain a separate non-MV3 source/Rust/opaque path with a WBE DNR-drop observation | No generic MV3 support or host-browser application claim |
+| Safari version | Admitted SafariConverterLib observations configure the Safari 26 target with the exact source and Swift runtime; the wBlock CLI explicitly names its `18.0` translation target | Adapter target options do not prove a host Safari/WebKit version, installation, or execution result |
+| Browser evidence | Missing DNR installation, `WKContentRuleListStore`, Gecko, Chromium, or Safari execution is classified unavailable | No headless compile, simulator, or static profile is promoted to browser application |
+| Local corpus workflow | Explicit clean roots, read-only drift comparison, bounded aggregate reports, and optional user-local pins | Not a reference oracle, compatibility catalog, or engine-matching test; absent roots are unavailable |
+
 The public API follows the conceptual AGTree v5 split:
 
 ```text
@@ -482,7 +531,7 @@ Brave is admitted as a consumer pair rather than an isolated library claim.
 The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
 `resources.json` loading, the 0.13.6 upstream checkout is the executable Rust
 engine, and `adblock-resources` supplies the exact MIME/redirect manifest
-admitted for compatibility queries. The current manifest contains no
+admitted for compatibility queries. The pinned manifest contains no
 scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
 AdGuard scriptlet support. Native request and resource observations are
 separate from iOS Apple content-blocking translation. A newer adblock-rust
@@ -561,9 +610,12 @@ are not generalized across products.
    conservative JSONPath crossing. It does not implement arbitrary
    selector-language lowering or async I/O.
 10. Add bounded Tokio stream processing and reference-backed conformance.
-    **The bounded Tokio pipeline is implemented and default-enabled.**
+    **The bounded Tokio pipeline and optional exact-pin oracle tooling are
+    implemented.**
 11. Add property, corpus, differential, fuzz, benchmark, and downstream
-   integration tests when their corresponding behavior exists.
+    integration tests when their corresponding behavior exists. **The
+    bounded local corpus audit and differential-update contracts are
+    implemented; the other future verification surfaces remain unclaimed.**
 
 Each phase must add public documentation and focused tests. A new dependency
 requires the admission record described in `CONTRIBUTING.md`.
@@ -575,10 +627,12 @@ requires the admission record described in `CONTRIBUTING.md`.
 | Owned AST and diagnostics | Supported | Rust-native owned values; no TypeScript wire-format promise |
 | Tokenization and line scanning | Supported | UTF-8 and CRLF/LF/CR with byte spans |
 | Rule parsing and generation | Supported subset | Comment, network/hosts, cosmetic, and AdGuard/uBlock/ABP scriptlet syntaxes currently represented by the tests |
-| Compatibility queries | Supported | Pinned AGTree MIT metadata with exact/generic platform and alias queries |
+| Compatibility queries | Supported | Pinned AGTree MIT metadata plus independently authored exact resource-name facts with platform and alias queries |
 | Validation | Supported subset | Concrete target, trust, modifier/scriptlet contracts, and conservative JSONPath diagnostics |
 | Conversion | Supported subset | Proven network/cosmetic/scriptlet transforms; hosts, raw JS, ABP raw JSONPath, mutations, and arbitrary special-selector lowering return typed errors |
 | Async filter-list processing | Supported | Bounded Tokio chunks, ordered output, explicit cooperative cancellation, and bounded retained diagnostics |
+| Host extended-CSS runtime | Supported contract | Dependency-free typed evaluation and action plans through caller capabilities; no embedded selector/browser engine |
+| Local corpus audit | Optional tooling | Explicit clean roots, bounded aggregate reports, and read-only drift inspection; not engine or browser evidence |
 | Reference conformance | Intentional tooling-only boundary | Public checkout validation exists; reference execution is not part of normal builds/tests |
 | Full AGTree parity | Not claimed | Behavior grows only with a focused original Rust fixture and documented deviation |
 

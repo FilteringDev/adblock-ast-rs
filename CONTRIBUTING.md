@@ -165,7 +165,13 @@ downloaded patches, or third-party implementation copies to this repository.
 The crate's normal build and tests must work with every reference environment
 variable unset and must not perform reference downloads. Optional Python
 oracle tooling is outside the Cargo dependency graph and is not a crate
-runtime capability.
+runtime capability. The final contract distinguishes Rust
+parse/normalization, generated static compatibility, optional headless-engine
+observation, host-owned runtime plans, and browser/platform execution. These
+outcomes are not interchangeable. Required Cargo/package/`check.yml` jobs never
+require an external root; the scheduled or manual reference workflows isolate
+exact roots in runner temporary storage. See the
+[conformance evidence and pin audit](docs/architecture.md#conformance-evidence-and-pin-audit).
 
 Use `tools/reference-sources.toml` for public repository URLs, exact 40-character
 commits, selected blob hashes, licenses, admitted use, and authority. GPL and
@@ -236,7 +242,9 @@ manifest source count and are enforced globally so one corpus cannot exhaust
 another corpus's configured allowance. Reports contain repository identity, exact `HEAD`,
 relative selected paths, parser mode, aggregate diagnostic kinds and counts,
 line endings, panic counts, and round-trip status. They never contain rule text,
-raw AST data, or raw worker stderr.
+raw AST data, or raw worker stderr. Aggregate parse/generate/validate evidence
+is not engine matching, static product support, rule installation, or browser
+execution evidence.
 
 `tools/corpus-sources.toml` intentionally does not assign normative pins to the
 moving filter corpora. A local manifest can add a 40-character `pin` to compare
@@ -274,6 +282,14 @@ submodule checkouts and their exact Gitlink commits are verified without
 downloading. A missing root or adapter is **unavailable** local tooling, not an
 engine outcome. An adapter response with `accepted: false` is a stage-specific
 **unsupported** observation and may carry a bounded `reason`.
+
+`$reason` has no admitted compatibility or semantic conversion contract in the
+current stack. MV3 regex-bearing `$removeparam` remains unsupported for
+AdGuard, uBOL, and ABP. wBlock's Safari-extension descriptor is a separate
+non-MV3 source/Rust/opaque pipeline with an observed DNR drop. The Safari
+converter adapter targets Safari 26, alongside its exact source and Swift
+runtime pin; that adapter option is not evidence of a host Safari/WebKit
+installation or application result.
 
 Use the strict local commands:
 
@@ -393,7 +409,7 @@ runs the focused protocol fake plus the pinned headless uBO/uBOL adapter corpus.
 Browser-only DNR validation and application remain unavailable rather than
 being inferred from Node.js conversion.
 
-The PR 6 uBO corpus separates the headless engine boundaries:
+The uBO corpus separates the headless engine boundaries:
 
 - `ubo` observes the pinned MV2 `AstFilterParser`, `FilterCompiler`,
   `StaticNetFilteringEngine`, stock DNR converter, and source-provided
@@ -423,14 +439,14 @@ replacement observations, and installs the same source build's re2-wasm node
 validator for DNR conversion. `urlfilter` builds a temporary original Go worker
 against the pinned module and observes only Go `regexp`/rule matching.
 `safari-converter` links a temporary original Swift worker against the pinned
-`ContentBlockerConverter` target and Safari 26 conversion semantics. The exact
-runtime pins are Node.js 26.14.0, Go 1.26.5, and Swift 6.4.3.
+`ContentBlockerConverter` target. The exact runtime pins are Node.js 26.14.0,
+Go 1.26.5, and Swift 6.4.3.
 
-An accepted Safari conversion proves only converter output at the named Safari
-version. It does not prove `WKContentRuleListStore` compilation or request
-application. Likewise, re2-wasm DNR validation is not a Chromium, Safari, or
-CoreLib execution result. The normal source verifier, package check, and Rust
-gate remain root-free.
+An accepted Safari conversion proves only that pinned converter output. It
+does not prove a Safari/WebKit version, `WKContentRuleListStore` compilation,
+or request application. Likewise, re2-wasm DNR validation is not a Chromium,
+Safari, or CoreLib execution result. The normal source verifier, package
+check, and Rust gate remain root-free.
 
 ```sh
 ADBLOCK_AST_TSURLFILTER_ORACLE_ROOT=/path/to/tsurlfilter \
