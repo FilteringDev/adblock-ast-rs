@@ -153,7 +153,7 @@ class PlatformAndAliasTests(unittest.TestCase):
             tools / "independent-compatibility-data.toml"
         )
         by_identity = {row.identity: row for row in rows}
-        self.assertEqual(len(by_identity), 3)
+        self.assertEqual(len(by_identity), 4)
         prevent = by_identity["scriptlets/trusted-prevent-dom-bypass"]
         self.assertEqual(prevent.repository, "gorhill/uBlock")
         self.assertEqual(prevent.license, "GPL-3.0")
@@ -162,6 +162,11 @@ class PlatformAndAliasTests(unittest.TestCase):
             "IndependentlyAuthoredFactualMetadata",
         )
         self.assertTrue(prevent.entries[0].data["requires_trust"])
+        self.assertFalse(
+            by_identity["scriptlets/zee-media-video"]
+            .entries[0]
+            .data["requires_trust"]
+        )
         outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
         self.assertTrue(outbound.entries[0].data["parameters_variadic"])
         self.assertEqual(len(resources), 2)
@@ -171,7 +176,7 @@ class PlatformAndAliasTests(unittest.TestCase):
         for resource in resources:
             self.assertIn("brave-fix.js", resource.names)
             self.assertNotIn("noop.js", resource.names)
-        self.assertEqual(len(manifests), 5)
+        self.assertEqual(len(manifests), 6)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"

@@ -13,7 +13,7 @@ import {
 installFailureBoundary('ubo');
 
 const root = requireRoot('ADBLOCK_AST_UBO_ROOT');
-requireHead(root, '81f8231aa46a9147121b190c364fb644831f1c19');
+requireHead(root, '092e026a64b2e35afddd4c44bb02c65800e242b7');
 
 const load = path => import(pathToFileURL(resolve(root, path)).href);
 const sfp = await load('src/js/static-filtering-parser.js');
@@ -75,7 +75,7 @@ function filteringContext(subject, request) {
     const originURL = context === 'domain-regex'
         ? subject
         : options.origin_url || 'https://publisher.example/';
-    const url = context === 'network-pattern'
+    const url = context === 'network-pattern' || context === 'network-plain'
         ? subject
         : options.request_url || 'https://cdn.example/item';
     return new FilteringContext().fromDetails({
@@ -106,7 +106,14 @@ async function translate(request) {
         typeof rule.condition?.regexFilter === 'string'
     ));
     if ( hasRegexRule === false ) {
-        return rejected('not-represented');
+        const hasUrlFilter = request.context === 'network-plain'
+            && rules.some(rule => (
+                typeof rule.condition?.urlFilter === 'string'
+                && rule.condition.urlFilter === request.input
+            ));
+        if ( hasUrlFilter === false ) {
+            return rejected('not-represented');
+        }
     }
     return accepted();
 }

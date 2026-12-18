@@ -51,7 +51,7 @@ product contract have been reviewed.
 | OxiBelt/string2fingerprint | `1851a759f77f` | Unrelated text/anomaly-scoring project | Unmatched |
 | uBlockOrigin/uAssets | `2383a1e18959` | Moving uBO filter corpus | Not pinned by design |
 | uBlockOrigin/uBOL-home | `9b20b6a99057` | uBOL compiler/runtime reference | Pins ancestors; parent selected blobs exact; cache HEAD is dirty at the `uBlock` Gitlink |
-| uBlockOrigin/uBOL-home/uBlock | `25949b66a46f` | Exact admitted uBOL child | Exact submodule pin in both oracle manifests |
+| uBlockOrigin/uBOL-home/uBlock | `092e026a64b2` | Exact admitted uBOL child | Exact submodule pin after the paired parent/child refresh |
 | uBlockOrigin/uBlock | `092e026a64b2` | uBO parser/runtime/scriptlet reference | Extended-CSS pin ancestor with selected blobs exact; reference/regex selected network and scriptlet blobs drift |
 | uBlockOrigin/uBlock.wiki | `ddb461b39f3e` | Explanatory uBO documentation | Exact pin and selected blobs |
 | 0xCUB3/wBlock | `f00169f643a6` | wBlock AST/compiler/runtime/WebKit reference | Both pins ancestors; parser/compiler/runtime selected blobs drift |
@@ -98,7 +98,7 @@ execution. None establishes an actual browser installation or match.
 | Scriptlet values | Current AdGuard cookie/storage behavior has constraints not represented in generated value metadata | Add original role/value constraints and focused validation tests |
 | `$reason` | Current product documentation describes support, while the crate only retains lexical spelling | Add product-specific evidence before semantic support or conversion |
 | Differential updates | AdGuard protocol and consumers disagree on absolute references and directive framing | Add admitted consumer fixtures, then choose explicit generic or product-profile behavior |
-| uBlock pin families | Network engine and scriptlet blobs changed, but procedural parser blobs did not | Review regex and scriptlet families independently |
+| uBlock pin families | Long-pattern engine and exact scriptlet catalog additions were reviewed with focused evidence | Move uBO and the uBOL parent/child pair to the reviewed exact revision |
 | wBlock pin families | AST/parser/compiler/runtime hardening changed while WebKit blob stayed exact | Review extended-CSS and regex families independently |
 
 ## Non-actions
