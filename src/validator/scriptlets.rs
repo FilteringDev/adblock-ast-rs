@@ -1,7 +1,8 @@
 //! Scriptlet syntax, trust, and parameter contract validation.
 
 use crate::compatibility_tables::{
-    ArgumentRole, ScriptletData, SyntaxFeature, TrustGatedSyntax, scriptlets,
+    ArgumentRole, ScriptletData, SyntaxFeature, TrustGatedSyntax, scriptlet_value_constraint,
+    scriptlets,
 };
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{AdblockSyntax, Parameter, QuoteKind, ScriptletInjectionRule, SourceSpan};
@@ -237,6 +238,7 @@ pub(super) fn validate_scriptlet(
         validate_scriptlet_parameters(
             call.children.as_slice(),
             data,
+            rule.metadata.syntax,
             options,
             call.span.or(rule.body.span).or(rule.metadata.span),
             result,
@@ -275,6 +277,7 @@ pub(super) fn validate_scriptlet_trust(
 pub(super) fn validate_scriptlet_parameters(
     call: &[Parameter],
     data: &ScriptletData,
+    syntax: AdblockSyntax,
     options: &ValidationOptions,
     call_span: Option<SourceSpan>,
     result: &mut ValidationResult,
@@ -313,14 +316,28 @@ pub(super) fn validate_scriptlet_parameters(
             Parameter::Value(argument) => Some(argument),
             Parameter::Empty { .. } => None,
         });
-        if contract.required && value.is_none_or(|argument| argument.value.is_empty()) {
-            push_error(
-                result,
-                ValidationErrorKind::InvalidValue,
+        let constraint = scriptlet_value_constraint(syntax, data.metadata.name, contract.name);
+        if contract.required
+            && value.is_none_or(|argument| {
+                argument.value.is_empty()
+                    && constraint.is_none_or(|constraint| !constraint.accepts(""))
+            })
+        {
+            let message = if constraint.is_some_and(|constraint| constraint.accepts("")) {
+                format!(
+                    "scriptlet {:?} requires an explicit {} parameter",
+                    data.metadata.name, contract.name
+                )
+            } else {
                 format!(
                     "scriptlet {:?} requires a non-empty {} parameter",
                     data.metadata.name, contract.name
-                ),
+                )
+            };
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                message,
                 parameter.and_then(parameter_span).or(call_span),
             );
             continue;
@@ -328,6 +345,21 @@ pub(super) fn validate_scriptlet_parameters(
         let Some(argument) = value else {
             continue;
         };
+        if let Some(constraint) = constraint
+            && !constraint.accepts(&argument.value)
+        {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!(
+                    "scriptlet {:?} parameter {} requires a {}",
+                    data.metadata.name,
+                    contract.name,
+                    constraint.label()
+                ),
+                argument.span.or(call_span),
+            );
+        }
         if contract.role == ArgumentRole::RegularExpression {
             validate_regex_input(
                 &argument.value,

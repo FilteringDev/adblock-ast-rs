@@ -271,6 +271,8 @@ blobs = [
     { path = "src/converters/converters.ts", sha = "0f8b064101dd024616ce235603719b2cc579a2a7" },
     { path = "src/validators/validators.ts", sha = "50403ebf78911a4aa0cc9b1a3b81a71a07674611" },
     { path = "src/helpers/json-path-utils.ts", sha = "b01b693e6058ecb6d080a4c9143fcf9b8e1bf323" },
+    { path = "src/helpers/cookie-utils.ts", sha = "4bdcd13023513b58420da146e852590d30b522df", admitted_use = "behavior-only" },
+    { path = "src/helpers/storage-utils.ts", sha = "bdc35f6af773d96fbb12dca93f66c62a55fb4dd8", admitted_use = "behavior-only" },
     { path = "wiki/about-scriptlets.md", sha = "3fb455beda9ca0f9c44d45db957f32922c91a34d" },
 ]
 

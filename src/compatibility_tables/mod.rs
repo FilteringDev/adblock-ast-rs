@@ -26,6 +26,7 @@ mod masks;
 mod models;
 pub mod platform;
 pub mod regex;
+mod scriptlet_values;
 mod tables;
 
 use catalog::reserved_platform_availability;
@@ -65,3 +66,4 @@ pub use regex::{
     PlatformRegexBehavior, RegexContextBehavior, RegexEngine, RegexStage, RegexStageAvailability,
     RegexStageProfile, built_in_regex_behavior,
 };
+pub use scriptlet_values::{ScriptletValueConstraint, scriptlet_value_constraint};
