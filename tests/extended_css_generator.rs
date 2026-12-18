@@ -17,6 +17,10 @@ fn round_trips_ordered_selectors_actions_aliases_and_raw_unknowns() {
         "example.org#?#.ad:future-operator(/x,i/)",
         "example.org##.ad:style(display: none)",
         "example.org#?#.ad:xpath(/a(b)/)",
+        "example.org#?#.ad:is(.sponsor):has-text('*')",
+        "example.org#?#.ad:has-text('')",
+        "example.org#?#.ad:has-text(/shop)",
+        "example.org#?#.ad:has-text(/[/]/)",
         "example.org#$?#.ad:has-text(foo) { color: red }",
     ] {
         let rule = parse(input);

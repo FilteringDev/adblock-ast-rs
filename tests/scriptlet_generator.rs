@@ -181,7 +181,7 @@ fn preserves_semantic_backslashes_for_all_argument_styles() {
     );
     assert_eq!(
         generate_scriptlet_rule(&abp).expect("ABP unquoted argument"),
-        r"#$#abp \\"
+        r"#$#abp \\\\"
     );
 }
 
@@ -233,16 +233,30 @@ fn abp_escapes_every_matching_quote_in_decoded_arguments() {
         false,
         vec![call(vec![
             value("name", QuoteKind::Unquoted),
-            value(r"\'", QuoteKind::Single),
-            value(r#"\""#, QuoteKind::Double),
-            value(r"\`", QuoteKind::Backtick),
+            value("a'b", QuoteKind::Single),
+            value(r"a\b", QuoteKind::Unquoted),
+            value("a;b", QuoteKind::Unquoted),
+            value("a b", QuoteKind::Unquoted),
         ])],
     );
 
     assert_eq!(
         generate_scriptlet_rule(&rule).expect("generate ABP quote escapes"),
-        r#"#$#name '\\'' "\\"" `\\``"#,
+        r"#$#name 'a\'b' a\\b a\;b a\ b",
     );
+
+    for quote in [QuoteKind::Double, QuoteKind::Backtick] {
+        let canonicalized = scriptlet_rule(
+            AdblockSyntax::AdblockPlus,
+            CosmeticRuleSeparator::AdblockPlusSnippet,
+            false,
+            vec![call(vec![value("name", quote)])],
+        );
+        assert_eq!(
+            generate_scriptlet_rule(&canonicalized).expect("canonical ABP quote"),
+            "#$#'name'"
+        );
+    }
 }
 
 #[test]
@@ -250,7 +264,7 @@ fn quote_escaping_round_trips_through_decoding_when_lexically_balanced() {
     for input in [
         r"#%#//scriptlet('name', '\\\'')",
         r#"##+js(name, "\\\"")"#,
-        r"#$#name `\\\``",
+        r"#$#name 'a\'b'",
     ] {
         let parsed = parse_rule(input, &ParserOptions::default()).expect("parse generated example");
         assert_eq!(
@@ -273,8 +287,8 @@ fn generates_multiple_abp_calls_and_escaped_spaces() {
                 value("a'b", QuoteKind::Single),
             ]),
             call(vec![
-                value("json-prune", QuoteKind::Double),
-                value("a`b", QuoteKind::Backtick),
+                value("json-prune", QuoteKind::Unquoted),
+                value("a`b", QuoteKind::Unquoted),
             ]),
         ],
     );
@@ -288,7 +302,7 @@ fn generates_multiple_abp_calls_and_escaped_spaces() {
 
     assert_eq!(
         generate_scriptlet_rule(&rule).expect("generate ABP rule"),
-        "~example.com|allow.test#$#remove-attr a\\ b 'a\\'b'; \"json-prune\" `a\\`b`"
+        r"~example.com|allow.test#$#remove-attr a\ b 'a\'b'; json-prune a`b"
     );
 }
 

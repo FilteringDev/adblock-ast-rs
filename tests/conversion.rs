@@ -563,15 +563,14 @@ fn supports_aliases_and_rejects_unknown_or_missing_scriptlets() {
     assert_eq!(escaped.kind(), ConversionErrorKind::UnsupportedScriptlet);
     assert!(escaped.span().is_some());
 
-    let trailing = parse(r#"example.org#$#override-property-read foo bar\"#);
-    for target in [
-        SpecificPlatform::AdgExtChrome,
-        SpecificPlatform::UboExtChrome,
-    ] {
-        let error = convert_rule(&trailing, &ConversionOptions::new(target))
-            .expect_err("odd trailing slash is not reversible");
-        assert_eq!(error.kind(), ConversionErrorKind::UnsupportedScriptlet);
-    }
+    assert!(
+        parse_rule(
+            r#"example.org#$#override-property-read foo bar\"#,
+            &ParserOptions::default()
+        )
+        .is_err(),
+        "an ABP trailing escape is not a complete token"
+    );
 }
 
 #[test]

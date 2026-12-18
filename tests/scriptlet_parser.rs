@@ -135,14 +135,14 @@ fn decodes_ubo_and_abp_escapes_after_applying_backslash_parity() {
     let abp = scriptlet(r"#$#name a\ b a\\ b 'c\\ d'");
     let abp = &abp.body.children[0].children;
     assert_eq!(value(&abp[1]).value, "a b");
-    assert_eq!(value(&abp[2]).value, r"a\\");
+    assert_eq!(value(&abp[2]).value, r"a\");
     assert_eq!(value(&abp[3]).value, "b");
-    assert_eq!(value(&abp[4]).value, r"c\\ d");
+    assert_eq!(value(&abp[4]).value, r"c\ d");
 }
 
 #[test]
 fn parses_multiple_abp_calls_and_decoded_spaces() {
-    let rule = scriptlet("abp.example#@$#first \"two words\" escaped\\ value; second 'x;y';");
+    let rule = scriptlet("abp.example#@$#first 'two words' escaped\\ value; second 'x;y';");
     assert_eq!(rule.metadata.syntax, AdblockSyntax::AdblockPlus);
     assert!(rule.exception);
     assert_eq!(
@@ -154,7 +154,7 @@ fn parses_multiple_abp_calls_and_decoded_spaces() {
     assert_eq!(value(&rule.body.children[0].children[1]).value, "two words");
     assert_eq!(
         value(&rule.body.children[0].children[1]).quote,
-        QuoteKind::Double
+        QuoteKind::Single
     );
     assert_eq!(
         value(&rule.body.children[0].children[2]).value,
@@ -162,8 +162,43 @@ fn parses_multiple_abp_calls_and_decoded_spaces() {
     );
     assert_eq!(value(&rule.body.children[1].children[1]).value, "x;y");
 
-    let regex = scriptlet("#$#one /a;b[;]/;two");
+    let regex = scriptlet(r"#$#one /a\;b/;two");
     assert_eq!(regex.body.children.len(), 2);
+    assert_eq!(value(&regex.body.children[0].children[1]).value, "/a;b/");
+}
+
+#[test]
+fn applies_only_documented_abp_quote_escape_and_semicolon_tokens() {
+    let quotes = scriptlet(r##"#$#name "two words" `three words`"##);
+    let arguments = &quotes.body.children[0].children;
+    assert_eq!(arguments.len(), 5);
+    assert_eq!(value(&arguments[1]).value, r#""two"#);
+    assert_eq!(value(&arguments[2]).value, r#"words""#);
+    assert_eq!(value(&arguments[3]).value, "`three");
+    assert_eq!(value(&arguments[4]).value, "words`");
+    assert!(
+        arguments[1..]
+            .iter()
+            .all(|argument| value(argument).quote == QuoteKind::Unquoted)
+    );
+
+    let escaped = scriptlet(r"#$#name 'a\'b' \t\n\r \u0062\uD83D\uDE42");
+    let arguments = &escaped.body.children[0].children;
+    assert_eq!(value(&arguments[1]).value, "a'b");
+    assert_eq!(value(&arguments[2]).value, "\t\n\r");
+    assert_eq!(value(&arguments[3]).value, "b🙂");
+
+    let semicolons = scriptlet(r"#$#one /a;b/; two 'x;y'; ; three");
+    assert_eq!(semicolons.body.children.len(), 4);
+    assert_eq!(semicolons.body.children[0].children.len(), 2);
+    assert_eq!(value(&semicolons.body.children[0].children[1]).value, "/a");
+    assert_eq!(value(&semicolons.body.children[1].children[0]).value, "b/");
+    assert_eq!(semicolons.body.children[2].children.len(), 2);
+    assert_eq!(value(&semicolons.body.children[2].children[1]).value, "x;y");
+    assert_eq!(
+        value(&semicolons.body.children[3].children[0]).value,
+        "three"
+    );
 }
 
 #[test]
@@ -294,16 +329,24 @@ fn rejects_non_final_or_escaped_closing_parenthesis() {
 #[test]
 fn preserves_backslash_pairs_inside_quoted_arguments() {
     let cases = [
-        (r#"#%#//scriptlet('name', 'a\\b')"#, AdblockSyntax::AdGuard),
-        (r#"##+js(name, 'a\\b')"#, AdblockSyntax::UBlockOrigin),
-        (r#"#$#name 'a\\b'"#, AdblockSyntax::AdblockPlus),
+        (
+            r#"#%#//scriptlet('name', 'a\\b')"#,
+            AdblockSyntax::AdGuard,
+            r"a\\b",
+        ),
+        (
+            r#"##+js(name, 'a\\b')"#,
+            AdblockSyntax::UBlockOrigin,
+            r"a\\b",
+        ),
+        (r#"#$#name 'a\\b'"#, AdblockSyntax::AdblockPlus, r"a\b"),
     ];
-    for (input, syntax) in cases {
+    for (input, syntax, expected) in cases {
         let rule = scriptlet(input);
         assert_eq!(rule.metadata.syntax, syntax, "{input}");
         assert_eq!(
             value(&rule.body.children[0].children[1]).value,
-            r"a\\b",
+            expected,
             "{input}"
         );
     }
@@ -343,16 +386,16 @@ fn rejects_malformed_adguard_parameters_with_typed_errors() {
 
 #[test]
 fn rejects_malformed_ubo_and_abp_bodies() {
-    for input in [
-        "##+js(,name)",
-        "##+js(name",
-        "#$#",
-        "#$#first;;second",
-        "#$#first 'open",
-        "#$#;first",
-    ] {
+    for input in ["##+js(,name)", "##+js(name", "#$#", "#$#first 'open"] {
         let error = parse_scriptlet_rule(input, &ParserOptions::default()).expect_err(input);
         assert!(error.span().is_some(), "{input}");
+    }
+    for (input, expected) in [
+        ("#$#first;;second", 2),
+        ("#$#;first", 1),
+        ("#$#;;;first;;;second;;;", 2),
+    ] {
+        assert_eq!(scriptlet(input).body.children.len(), expected, "{input}");
     }
 }
 
@@ -634,7 +677,7 @@ fn offset_overflow_and_dangling_escapes_report_errors_without_panicking() {
             .kind(),
         ParseErrorKind::InvalidConfiguration
     );
-    assert!(parse_rule("#$#call \\", &ParserOptions::default()).is_ok());
+    assert!(parse_rule("#$#call \\", &ParserOptions::default()).is_err());
     assert!(parse_rule("#%#//scriptlet('x\\", &ParserOptions::default()).is_err());
     assert!(parse_rule("#$#call 'x\\", &ParserOptions::default()).is_err());
     assert!(parse_rule("##+js(name,\\", &ParserOptions::default()).is_err());

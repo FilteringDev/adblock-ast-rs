@@ -1,5 +1,5 @@
 use crate::errors::{ParseError, ParseErrorKind};
-use crate::utils::is_escaped_at;
+use crate::utils::{has_committed_regex_close, is_escaped_at};
 
 use super::super::scriptlet::{Offsetter, trimmed_range};
 
@@ -33,6 +33,8 @@ pub(super) fn find_any_top_level_pseudo(input: &str) -> bool {
     let bytes = input.as_bytes();
     let mut quote = None;
     let mut stack = Vec::new();
+    let mut regex = false;
+    let mut regex_class = false;
     let mut index = 0;
     while index < bytes.len() {
         let byte = bytes[index];
@@ -47,8 +49,19 @@ pub(super) fn find_any_top_level_pseudo(input: &str) -> bool {
             index += 1;
             continue;
         }
+        if regex {
+            advance_regex(byte, &mut regex, &mut regex_class);
+            index += 1;
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
+            index += 1;
+            continue;
+        }
+        if byte == b'/' && can_start_regex(input, index, 0, input.len()) {
+            regex = true;
+            regex_class = false;
             index += 1;
             continue;
         }
@@ -97,6 +110,8 @@ pub(super) fn top_level_pseudos(
     let mut stack = Vec::new();
     let mut quote = None;
     let mut quote_start = None;
+    let mut regex = false;
+    let mut regex_class = false;
     let mut index = start;
     while index < end {
         let byte = bytes[index];
@@ -112,9 +127,20 @@ pub(super) fn top_level_pseudos(
             index += 1;
             continue;
         }
+        if regex {
+            advance_regex(byte, &mut regex, &mut regex_class);
+            index += 1;
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
             quote_start = Some(index);
+            index += 1;
+            continue;
+        }
+        if byte == b'/' && can_start_regex(input, index, start, end) {
+            regex = true;
+            regex_class = false;
             index += 1;
             continue;
         }
@@ -197,6 +223,8 @@ pub(super) fn find_first_top_level_open_brace(
     let mut stack = Vec::new();
     let mut quote = None;
     let mut quote_start = None;
+    let mut regex = false;
+    let mut regex_class = false;
     for (index, byte) in bytes.iter().copied().enumerate().take(end).skip(start) {
         if is_escaped_at(input, index) {
             continue;
@@ -208,9 +236,18 @@ pub(super) fn find_first_top_level_open_brace(
             }
             continue;
         }
+        if regex {
+            advance_regex(byte, &mut regex, &mut regex_class);
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
             quote_start = Some(index);
+            continue;
+        }
+        if byte == b'/' && can_start_regex(input, index, start, end) {
+            regex = true;
+            regex_class = false;
             continue;
         }
         match byte {
@@ -275,6 +312,8 @@ pub(super) fn matching_pair(
     let mut stack = vec![(input.as_bytes()[open], open)];
     let mut quote = None;
     let mut quote_start = None;
+    let mut regex = false;
+    let mut regex_class = false;
     for index in open + 1..end {
         if is_escaped_at(input, index) {
             continue;
@@ -287,9 +326,18 @@ pub(super) fn matching_pair(
             }
             continue;
         }
+        if regex {
+            advance_regex(byte, &mut regex, &mut regex_class);
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
             quote_start = Some(index);
+            continue;
+        }
+        if byte == b'/' && can_start_regex(input, index, open + 1, end) {
+            regex = true;
+            regex_class = false;
             continue;
         }
         match byte {
@@ -325,6 +373,23 @@ pub(super) fn matching_pair(
         open,
         open + 1,
     ))
+}
+
+pub(super) fn can_start_regex(input: &str, index: usize, floor: usize, end: usize) -> bool {
+    input.as_bytes()[floor..index]
+        .iter()
+        .rfind(|byte| !byte.is_ascii_whitespace())
+        .is_none_or(|byte| matches!(*byte, b'(' | b',' | b'=' | b':'))
+        && has_committed_regex_close(input, index + 1, end)
+}
+
+pub(super) fn advance_regex(byte: u8, regex: &mut bool, in_class: &mut bool) {
+    match (*in_class, byte) {
+        (false, b'[') => *in_class = true,
+        (true, b']') => *in_class = false,
+        (false, b'/') => *regex = false,
+        _ => {}
+    }
 }
 
 pub(super) fn require_only_whitespace(

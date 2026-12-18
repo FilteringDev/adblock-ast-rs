@@ -198,6 +198,62 @@ fn validates_nested_selectors_and_regex_through_typed_inputs() {
 }
 
 #[test]
+fn applies_ubo_procedural_external_and_inline_flag_profiles() {
+    for platform in [
+        SpecificPlatform::UboExtChrome,
+        SpecificPlatform::UboExtFirefox,
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::UboExtSafariMv3,
+    ] {
+        for flag in ["d", "g", "s", "y"] {
+            let input = format!("example.org#?#.ad:has-text(/x/{flag})");
+            let result = ExtendedCssValidator::validate(&parse(&input), &options(platform));
+            assert!(
+                result
+                    .errors
+                    .iter()
+                    .any(|error| error.message().contains("flag")
+                        && error.message().contains(flag)),
+                "{platform:?} {input}: {:?}",
+                result.errors
+            );
+        }
+
+        for input in [
+            "example.org#?#.ad:has-text(/x/i)",
+            "example.org#?#.ad:has-text(/x/m)",
+            "example.org#?#.ad:has-text(/x/u)",
+            "example.org#?#.ad:has-text(/(?s:x)/)",
+        ] {
+            let result = ExtendedCssValidator::validate(&parse(input), &options(platform));
+            assert!(
+                result.is_valid(),
+                "{platform:?} {input}: {:?}",
+                result.errors
+            );
+        }
+
+        let inline_u = "example.org#?#.ad:has-text(/(?u:x)/)";
+        let result = ExtendedCssValidator::validate(&parse(inline_u), &options(platform));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("inline flag `u`")),
+            "{platform:?}: {:?}",
+            result.errors
+        );
+    }
+
+    let adguard = parse("example.org#$?#.ad:has-text(/x/d) { color: red }");
+    assert!(
+        ExtendedCssValidator::validate(&adguard, &options(SpecificPlatform::AdgExtChrome),)
+            .is_valid(),
+        "AdGuard's JavaScript literal flag surface must remain unchanged"
+    );
+}
+
+#[test]
 fn validates_body_separator_and_custom_registry_overrides() {
     let mut separator = parse("example.org#?#.ad:has-text(x)");
     separator.exception = true;

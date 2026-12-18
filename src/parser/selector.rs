@@ -4,6 +4,7 @@ use crate::nodes::{
     ComplexSelector, CompoundSelector, PseudoClassArgument, PseudoClassSelector, QuoteKind,
     SelectorCombinator, SelectorList, SimpleSelector, Value,
 };
+use crate::utils::has_committed_regex_close;
 
 use super::ParserOptions;
 use super::scriptlet::Offsetter;
@@ -635,6 +636,8 @@ fn matching_delimiter(
     let bytes = input.as_bytes();
     let mut stack = vec![b')'];
     let mut quote = None;
+    let mut regex = false;
+    let mut regex_class = false;
     let mut index = open + 1;
     while index < end {
         let byte = bytes[index];
@@ -665,12 +668,31 @@ fn matching_delimiter(
             index += 1;
             continue;
         }
+        if regex {
+            match (regex_class, byte) {
+                (false, b'[') => regex_class = true,
+                (true, b']') => regex_class = false,
+                (false, b'/') => regex = false,
+                _ => {}
+            }
+            index += 1;
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
             index += 1;
             continue;
         }
         match byte {
+            b'/' if input.as_bytes()[open + 1..index]
+                .iter()
+                .rfind(|byte| !byte.is_ascii_whitespace())
+                .is_none_or(|byte| matches!(*byte, b'(' | b',' | b'=' | b':'))
+                && has_committed_regex_close(input, index + 1, end) =>
+            {
+                regex = true;
+                regex_class = false;
+            }
             b'(' => stack.push(b')'),
             b'[' => stack.push(b']'),
             b'{' => stack.push(b'}'),

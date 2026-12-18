@@ -41,6 +41,26 @@ fn supports_independent_custom_profile_configuration() {
 }
 
 #[test]
+fn exposes_the_observed_procedural_selector_flags() {
+    let profile = RegexProfile::procedural_selector();
+    assert_eq!(profile.allowed_flags(), "imu");
+    assert_eq!(profile.allowed_inline_flags(), "ims");
+    assert!(
+        analyze("/a/imu", profile.clone())
+            .issues()
+            .iter()
+            .all(|issue| { issue.kind() != RegexIssueKind::InvalidFlag })
+    );
+    assert!(["/a/g", "/(?u:a)/"].iter().any(|source| {
+        analyze(source, profile.clone())
+            .issues()
+            .iter()
+            .any(|issue| issue.kind() == RegexIssueKind::InvalidFlag)
+    }));
+    assert!(analyze("/(?s:a)/", profile).is_supported());
+}
+
+#[test]
 fn public_capability_facts_match_analyzer_policies() {
     let legacy = RegexProfile::ecmascript_legacy();
     assert_eq!(

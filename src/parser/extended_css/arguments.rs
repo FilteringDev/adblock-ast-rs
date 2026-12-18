@@ -252,11 +252,7 @@ fn parse_pattern(
             },
             start + 1,
             start + raw.len() - 1,
-            if raw.contains('*') {
-                ExtendedCssPatternKind::Wildcard
-            } else {
-                ExtendedCssPatternKind::Literal
-            },
+            ExtendedCssPatternKind::Literal,
         )
     } else {
         (
@@ -264,11 +260,7 @@ fn parse_pattern(
             QuoteKind::Unquoted,
             start,
             end,
-            if raw.contains('*') {
-                ExtendedCssPatternKind::Wildcard
-            } else {
-                ExtendedCssPatternKind::Literal
-            },
+            ExtendedCssPatternKind::Literal,
         )
     };
 
@@ -300,27 +292,31 @@ fn regex_end(input: &str) -> Option<usize> {
         return None;
     }
     let mut index = 1;
+    let mut in_class = false;
     while index < input.len() {
-        if input.as_bytes()[index] == b'/'
-            && input.as_bytes()[..index]
-                .iter()
-                .rev()
-                .take_while(|byte| **byte == b'\\')
-                .count()
-                % 2
-                == 0
-        {
+        let byte = input.as_bytes()[index];
+        if is_escaped(input, index) {
+            index += 1;
+            continue;
+        }
+        if byte == b'/' && !in_class {
             return Some(index);
+        }
+        match (in_class, byte) {
+            (false, b'[') => in_class = true,
+            (true, b']') => in_class = false,
+            _ => {}
         }
         index += 1;
     }
-    Some(input.len())
+    None
 }
 
 fn top_level_separator(input: &str, start: usize, end: usize, needle: u8) -> Option<usize> {
     let mut quote = None;
     let mut stack = Vec::new();
     let mut regex = false;
+    let mut regex_class = false;
     let bytes = input.as_bytes();
     for (index, &byte) in bytes.iter().enumerate().take(end).skip(start) {
         if is_escaped(input, index) {
@@ -333,14 +329,20 @@ fn top_level_separator(input: &str, start: usize, end: usize, needle: u8) -> Opt
             continue;
         }
         if regex {
-            if byte == b'/' {
-                regex = false;
+            match (regex_class, byte) {
+                (false, b'[') => regex_class = true,
+                (true, b']') => regex_class = false,
+                (false, b'/') => regex = false,
+                _ => {}
             }
             continue;
         }
         match byte {
             b'\'' | b'"' | b'`' => quote = Some(byte),
-            b'/' if stack.is_empty() => regex = true,
+            b'/' if stack.is_empty() && regex_end(&input[index..end]).is_some() => {
+                regex = true;
+                regex_class = false;
+            }
             b'(' | b'[' | b'{' => stack.push(byte),
             b')' | b']' | b'}' => {
                 stack.pop();

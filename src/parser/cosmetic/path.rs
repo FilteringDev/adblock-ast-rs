@@ -5,7 +5,7 @@ use crate::utils::is_escaped_at;
 use super::super::ParserOptions;
 use super::super::scriptlet::{Offsetter, trimmed_range};
 use super::common::{CosmeticParseContext, metadata, separator_range, separator_value};
-use super::scanner::{close_nested, matching_pair};
+use super::scanner::{advance_regex, can_start_regex, close_nested, matching_pair};
 use super::ubo_css::parse_ubo_css_body;
 
 pub(super) struct ParsedUboPath {
@@ -137,6 +137,8 @@ fn matches_path_pseudos(
     let mut pseudos = Vec::new();
     let mut stack = Vec::new();
     let mut quote = None;
+    let mut regex = false;
+    let mut regex_class = false;
     let mut index = start;
     while index < end {
         let byte = bytes[index];
@@ -151,8 +153,19 @@ fn matches_path_pseudos(
             index += 1;
             continue;
         }
+        if regex {
+            advance_regex(byte, &mut regex, &mut regex_class);
+            index += 1;
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
+            index += 1;
+            continue;
+        }
+        if byte == b'/' && can_start_regex(input, index, start, end) {
+            regex = true;
+            regex_class = false;
             index += 1;
             continue;
         }

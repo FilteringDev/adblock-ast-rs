@@ -537,6 +537,20 @@ impl RegexProfile {
         profile
     }
 
+    /// Creates the JavaScript syntax profile observed by procedural selectors.
+    ///
+    /// Pattern capabilities otherwise match [`Self::ecmascript_legacy`].
+    /// External literal flags are limited to the observed `i`, `m`, and `u`
+    /// spellings, while JavaScript inline modifier groups admit `i`, `m`, and
+    /// `s`.
+    #[must_use]
+    pub fn procedural_selector() -> Self {
+        Self::ecmascript_legacy()
+            .with_allowed_flags("imu")
+            .with_allowed_inline_flags("ims")
+            .with_capability_support(RegexCapability::InlineFlags, CapabilitySupport::Supported)
+    }
+
     /// Creates a Unicode ECMAScript syntax profile.
     ///
     /// This is a separately named profile with `dgimsuvy` flags, strict brace

@@ -124,6 +124,22 @@ enum OpenDelimiter {
     Regex { in_class: bool },
 }
 
+pub(crate) fn has_committed_regex_close(input: &str, start: usize, end: usize) -> bool {
+    let mut in_class = false;
+    for index in start..end.min(input.len()) {
+        if is_escaped_at(input, index) {
+            continue;
+        }
+        match (in_class, input.as_bytes()[index]) {
+            (false, b'[') => in_class = true,
+            (true, b']') => in_class = false,
+            (false, b'/') => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
 fn transition_delimiter(
     input: &str,
     index: usize,

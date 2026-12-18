@@ -4,6 +4,7 @@ use crate::nodes::{
     PseudoClassArgument, PseudoClassSelector, QuoteKind, SelectorCombinator, SelectorList,
     SimpleSelector, SourceSpan,
 };
+use crate::utils::has_committed_regex_close;
 
 pub(crate) fn generate_selector_list(list: &SelectorList) -> Result<String, GenerationError> {
     generate_selector_list_with_context(list, false)
@@ -328,6 +329,8 @@ fn validate_balanced_argument(
     let bytes = value.as_bytes();
     let mut delimiters = Vec::new();
     let mut quote = None;
+    let mut regex = false;
+    let mut regex_class = false;
     let mut index = 0;
     while index < bytes.len() {
         let byte = bytes[index];
@@ -357,12 +360,31 @@ fn validate_balanced_argument(
             index += 1;
             continue;
         }
+        if regex {
+            match (regex_class, byte) {
+                (false, b'[') => regex_class = true,
+                (true, b']') => regex_class = false,
+                (false, b'/') => regex = false,
+                _ => {}
+            }
+            index += 1;
+            continue;
+        }
         if matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
             index += 1;
             continue;
         }
         match byte {
+            b'/' if bytes[..index]
+                .iter()
+                .rfind(|byte| !byte.is_ascii_whitespace())
+                .is_none_or(|byte| matches!(*byte, b'(' | b',' | b'=' | b':'))
+                && has_committed_regex_close(value, index + 1, value.len()) =>
+            {
+                regex = true;
+                regex_class = false;
+            }
             b'(' => delimiters.push(b')'),
             b'[' => delimiters.push(b']'),
             b'{' => delimiters.push(b'}'),

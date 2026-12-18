@@ -377,6 +377,24 @@ fn html_selector_values_decode_css_escapes_from_retained_raw_lexemes() {
 }
 
 #[test]
+fn html_pseudo_balancing_ignores_closing_parens_in_regex_classes() {
+    let input = "example.org##^div:contains(/a[)]b/).ad";
+    round_trip(input, input);
+
+    let CosmeticRule::HtmlFiltering(html) = cosmetic(input) else {
+        panic!("HTML filtering");
+    };
+    let pseudo = &html.body.parsed_selector.as_ref().unwrap().children[0].compounds[0].children[1];
+    let SimpleSelector::PseudoClass(pseudo) = pseudo else {
+        panic!("contains pseudo");
+    };
+    let PseudoClassArgument::Raw(argument) = pseudo.argument.as_ref().unwrap() else {
+        panic!("opaque pseudo argument");
+    };
+    assert_eq!(argument.value, "/a[)]b/");
+}
+
+#[test]
 fn html_selector_locations_and_raw_follow_parser_toggles() {
     let options = ParserOptions {
         parse_html_filtering_bodies: true,
