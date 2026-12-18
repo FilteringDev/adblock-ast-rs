@@ -280,6 +280,13 @@ impl ExtendedCssDomAdapter for Fixture {
             .collect())
     }
 
+    fn is_others_traversal_boundary(
+        &self,
+        node: Self::Node,
+    ) -> Result<bool, ExtendedCssRuntimeError> {
+        Ok(node == 0)
+    }
+
     fn xpath(
         &self,
         node: Self::Node,
@@ -445,6 +452,121 @@ fn evaluates_path_media_xpath_content_and_shadow_boundaries() {
 }
 
 #[test]
+fn ubo_path_literals_search_anywhere_and_preserve_regex_and_unicode() {
+    let ubo = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::UBlockOrigin,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+    let mut fixture = Fixture {
+        path: "/offers/shop/items?campaign=caf%C3%A9".to_owned(),
+        ..Fixture::default()
+    };
+
+    for input in [
+        "example.org#?#:matches-path(shop) .ad",
+        "example.org#?#:matches-path(/shop/) .ad",
+        "example.org#?#:matches-path(\"shop\") .ad",
+        r#"example.org#?#:matches-path("/offers") .ad"#,
+        "example.org#?#:matches-path(café) .ad",
+    ] {
+        assert_eq!(
+            ExtendedCssRuntime
+                .evaluate(&parse(input), &fixture, &ubo)
+                .unwrap()
+                .matches,
+            [1, 3],
+            "{input}"
+        );
+    }
+
+    fixture.path = r#"/offers/a"b\c/items"#.to_owned();
+    for input in [
+        r#"example.org#?#:matches-path("a\"b") .ad"#,
+        r#"example.org#?#:matches-path("b\\c") .ad"#,
+    ] {
+        assert_eq!(
+            ExtendedCssRuntime
+                .evaluate(&parse(input), &fixture, &ubo)
+                .unwrap()
+                .matches,
+            [1, 3],
+            "{input}"
+        );
+    }
+
+    fixture.path = "/offers//items".to_owned();
+    assert_eq!(
+        ExtendedCssRuntime
+            .evaluate(
+                &parse("example.org#?#:matches-path(//) .ad"),
+                &fixture,
+                &ubo,
+            )
+            .unwrap()
+            .matches,
+        [1, 3]
+    );
+
+    fixture.path = "/offers/shop/g".to_owned();
+    assert_eq!(
+        ExtendedCssRuntime
+            .evaluate(
+                &parse("example.org#?#:matches-path(/shop/g) .ad"),
+                &fixture,
+                &ubo,
+            )
+            .unwrap()
+            .matches,
+        [1, 3]
+    );
+    fixture.path = "/offers/shop/items".to_owned();
+    assert!(
+        ExtendedCssRuntime
+            .evaluate(
+                &parse("example.org#?#:matches-path(/shop/g) .ad"),
+                &fixture,
+                &ubo,
+            )
+            .unwrap()
+            .matches
+            .is_empty()
+    );
+
+    fixture.path = "/offers/cafe/items".to_owned();
+    assert!(
+        ExtendedCssRuntime
+            .evaluate(
+                &parse("example.org#?#:matches-path(café) .ad"),
+                &fixture,
+                &ubo,
+            )
+            .unwrap()
+            .matches
+            .is_empty()
+    );
+
+    let adguard = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::AdGuard,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+    assert!(
+        ExtendedCssRuntime
+            .evaluate(
+                &parse("example.org#?#:matches-path(shop) .ad"),
+                &fixture,
+                &adguard,
+            )
+            .unwrap()
+            .matches
+            .is_empty()
+    );
+}
+
+#[test]
 fn adguard_has_uses_all_branches_while_other_dialects_use_any() {
     let mut rule = parse("example.org#?#.ad:has(.sponsor, .missing)");
     rule.dialect = ExtendedCssDialect::AdGuard;
@@ -552,6 +674,28 @@ fn runtime_types_are_send_sync_and_action_nodes_remain_stable() {
 }
 
 #[test]
+fn valid_unhandled_modifiers_are_runtime_unsupported() {
+    let rule = parse("example.org#?#:matches-path(shop) .ad");
+    let mut unsupported = rule.clone();
+    unsupported
+        .modifiers
+        .get_or_insert_with(|| adblock_ast::nodes::ModifierList::new(Vec::new()))
+        .children
+        .push(adblock_ast::nodes::Modifier::new("domain"));
+    let error = ExtendedCssRuntime
+        .evaluate(
+            &unsupported,
+            &Fixture::default(),
+            &ExtendedCssRuntimeOptions::default(),
+        )
+        .expect_err("valid unsupported modifier");
+    assert_eq!(
+        error.kind(),
+        ExtendedCssRuntimeErrorKind::UnsupportedCapability
+    );
+}
+
+#[test]
 fn product_profiles_add_others_and_observation_plans_and_restrict_content_support() {
     let ubo = ExtendedCssRuntimeOptions {
         profile: Some(ExtendedCssRuntimeProfile::for_dialect(
@@ -567,6 +711,15 @@ fn product_profiles_add_others_and_observation_plans_and_restrict_content_suppor
         )
         .unwrap();
     assert_eq!(others.matches, [6]);
+
+    let ancestor_others = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.sponsor:others()"),
+            &Fixture::default(),
+            &ubo,
+        )
+        .unwrap();
+    assert_eq!(ancestor_others.matches, [3, 6]);
 
     let observed = ExtendedCssRuntime
         .evaluate(

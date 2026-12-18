@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use crate::nodes::{
     ExtendedCssArgument, ExtendedCssArgumentValue, ExtendedCssPattern, ExtendedCssPatternKind,
     ExtendedCssSelectorList, SourceSpan, Value,
@@ -137,6 +139,130 @@ pub(super) fn matches_inline_pattern<A: ExtendedCssDomAdapter>(
     } else {
         Ok(pattern == subject)
     }
+}
+
+pub(super) fn matches_path_pattern<A: ExtendedCssDomAdapter>(
+    adapter: &A,
+    pattern: &ExtendedCssPattern,
+    subject: &str,
+    ublock: bool,
+) -> Result<bool, ExtendedCssRuntimeError> {
+    let encoded;
+    let value = if ublock {
+        encoded = encode_non_ascii(&pattern.value.value);
+        encoded.as_ref()
+    } else {
+        &pattern.value.value
+    };
+    match pattern.kind {
+        ExtendedCssPatternKind::Regex => adapter.matches_regex(
+            value,
+            pattern
+                .flags
+                .as_ref()
+                .map_or("", |flags| flags.value.as_str()),
+            subject,
+        ),
+        ExtendedCssPatternKind::Wildcard => Ok(wildcard_matches(value, subject)),
+        ExtendedCssPatternKind::Literal => Ok(if ublock {
+            subject.contains(value)
+        } else {
+            subject == value
+        }),
+    }
+}
+
+pub(super) fn matches_inline_path_pattern<A: ExtendedCssDomAdapter>(
+    adapter: &A,
+    pattern: &str,
+    subject: &str,
+    ublock: bool,
+) -> Result<bool, ExtendedCssRuntimeError> {
+    if !ublock {
+        return matches_inline_pattern(adapter, pattern, subject);
+    }
+    let pattern = unquote(pattern);
+    let pattern = encode_non_ascii(pattern.as_ref());
+    if let Some((pattern, flags)) = slash_regex_parts(&pattern) {
+        adapter.matches_regex(pattern, flags, subject)
+    } else {
+        Ok(subject.contains(pattern.as_ref()))
+    }
+}
+
+fn slash_regex_parts(pattern: &str) -> Option<(&str, &str)> {
+    let rest = pattern.strip_prefix('/')?;
+    let close = rest.rfind('/')?;
+    if close == 0 {
+        return None;
+    }
+    let flags = &rest[close + 1..];
+    if !flags.bytes().all(|flag| matches!(flag, b'i' | b'm' | b'u')) {
+        return None;
+    }
+    Some((&rest[..close], flags))
+}
+
+fn unquote(value: &str) -> Cow<'_, str> {
+    let bytes = value.as_bytes();
+    let Some((&quote, inner)) = bytes.first().zip(bytes.last()).and_then(|(first, last)| {
+        if first == last && matches!(first, b'\'' | b'"') {
+            Some((first, &value[1..value.len() - 1]))
+        } else {
+            None
+        }
+    }) else {
+        return Cow::Borrowed(value);
+    };
+    if !inner
+        .as_bytes()
+        .windows(2)
+        .any(|pair| pair[0] == b'\\' && matches!(pair[1], next if next == quote || next == b'\\'))
+    {
+        return Cow::Borrowed(inner);
+    }
+    let mut output = String::with_capacity(inner.len());
+    let mut escaped = false;
+    for character in inner.chars() {
+        if escaped {
+            if character == quote as char || character == '\\' {
+                output.push(character);
+            } else {
+                output.push('\\');
+                output.push(character);
+            }
+            escaped = false;
+        } else if character == '\\' {
+            escaped = true;
+        } else {
+            output.push(character);
+        }
+    }
+    if escaped {
+        output.push('\\');
+    }
+    Cow::Owned(output)
+}
+
+fn encode_non_ascii(value: &str) -> Cow<'_, str> {
+    if value.is_ascii() {
+        return Cow::Borrowed(value);
+    }
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut output = String::with_capacity(value.len());
+    let mut encoded = [0; 4];
+    for character in value.chars() {
+        if character.is_ascii() {
+            output.push(character);
+        } else {
+            for byte in character.encode_utf8(&mut encoded).as_bytes() {
+                output.push('%');
+                output.push(HEX[(byte >> 4) as usize] as char);
+                output.push(HEX[(byte & 0x0f) as usize] as char);
+            }
+        }
+    }
+    Cow::Owned(output)
 }
 
 fn wildcard_matches(pattern: &str, subject: &str) -> bool {

@@ -9,8 +9,9 @@ use crate::nodes::{
 };
 
 use super::values::{
-    MatchMode, css_property_argument, integer_argument, matches_inline_pattern, matches_pattern,
-    name_value_argument, pattern_argument, pattern_from_argument, raw_argument, selector_argument,
+    MatchMode, css_property_argument, integer_argument, matches_inline_path_pattern,
+    matches_inline_pattern, matches_path_pattern, matches_pattern, name_value_argument,
+    pattern_argument, pattern_from_argument, raw_argument, selector_argument,
 };
 use super::{
     ExtendedCssActionPlan, ExtendedCssDomAdapter, ExtendedCssObservationPlan,
@@ -32,7 +33,7 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
         for modifier in &modifiers.children {
             if modifier.name.value != "matches-path" {
                 return Err(error(
-                    ExtendedCssRuntimeErrorKind::InvalidModel,
+                    ExtendedCssRuntimeErrorKind::UnsupportedCapability,
                     format!(
                         "extended-CSS runtime cannot evaluate cosmetic modifier {:?}",
                         modifier.name.value
@@ -54,7 +55,12 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
                 path_pattern.span.or(modifier.span),
             )?;
             let path = adapter.document_path()?;
-            let path_matches = matches_inline_pattern(adapter, &path_pattern.value, &path)?;
+            let path_matches = matches_inline_path_pattern(
+                adapter,
+                &path_pattern.value,
+                &path,
+                profile.product == crate::nodes::ExtendedCssDialect::UBlockOrigin,
+            )?;
             if path_matches == modifier.exception {
                 return Ok(ExtendedCssRuntimeResult {
                     matches: Vec::new(),
@@ -314,7 +320,12 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
         ExtendedCssOperatorKind::MatchesPath => {
             let pattern = pattern_argument(argument, operator.span)?;
             let path = adapter.document_path()?;
-            if matches_pattern(adapter, pattern, &path, MatchMode::Exact)? {
+            if matches_path_pattern(
+                adapter,
+                pattern,
+                &path,
+                profile.product == crate::nodes::ExtendedCssDialect::UBlockOrigin,
+            )? {
                 Ok(candidates)
             } else {
                 Ok(Vec::new())
@@ -341,15 +352,21 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
                     operator.span,
                 ));
             }
-            let selected = candidates.clone();
-            let mut output = Vec::new();
-            for candidate in candidates {
-                for sibling in adapter.sibling_nodes(candidate)? {
-                    if !selected.contains(&sibling) {
-                        extend_unique(&mut output, [sibling]);
+            let output = if profile.product == crate::nodes::ExtendedCssDialect::UBlockOrigin {
+                super::others::evaluate_ubo_others(adapter, candidates, budget)?
+            } else {
+                let selected = candidates.clone();
+                let mut output = Vec::new();
+                for candidate in candidates {
+                    for sibling in adapter.sibling_nodes(candidate)? {
+                        if !selected.contains(&sibling) {
+                            extend_unique(&mut output, [sibling]);
+                        }
                     }
                 }
-            }
+                output
+            };
+            budget.candidates(output.len())?;
             Ok(output)
         }
         ExtendedCssOperatorKind::Content | ExtendedCssOperatorKind::Shadow => {
@@ -858,7 +875,7 @@ impl OptionalSpan for ExtendedCssRuntimeError {
     }
 }
 
-struct Budget<'a> {
+pub(super) struct Budget<'a> {
     options: &'a ExtendedCssRuntimeOptions,
     operations: usize,
     action_targets: usize,
@@ -873,7 +890,7 @@ impl<'a> Budget<'a> {
         }
     }
 
-    fn operation(&mut self) -> Result<(), ExtendedCssRuntimeError> {
+    pub(super) fn operation(&mut self) -> Result<(), ExtendedCssRuntimeError> {
         self.operations = self.operations.checked_add(1).ok_or_else(|| {
             error(
                 ExtendedCssRuntimeErrorKind::CapacityExceeded,
@@ -891,7 +908,7 @@ impl<'a> Budget<'a> {
         Ok(())
     }
 
-    fn candidates(&self, count: usize) -> Result<(), ExtendedCssRuntimeError> {
+    pub(super) fn candidates(&self, count: usize) -> Result<(), ExtendedCssRuntimeError> {
         if count > self.options.max_candidates {
             Err(error(
                 ExtendedCssRuntimeErrorKind::CapacityExceeded,

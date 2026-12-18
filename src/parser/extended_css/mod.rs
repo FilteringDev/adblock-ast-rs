@@ -173,7 +173,7 @@ impl ExtendedCssParser {
                     base_offset + selector_offset,
                     &mut context,
                 )?;
-                Ok(ExtendedCssRule::new(
+                let parsed = ExtendedCssRule::new(
                     rule.metadata,
                     rule.domains,
                     rule.separator,
@@ -182,7 +182,11 @@ impl ExtendedCssParser {
                     ExtendedCssRuleBody::new(selector)
                         .with_optional_span(rule.body.span)
                         .with_optional_raw(rule.body.raw),
-                ))
+                );
+                Ok(match rule.modifiers {
+                    Some(modifiers) => parsed.with_modifiers(modifiers),
+                    None => parsed,
+                })
             }
             CosmeticRule::CssInjection(rule) => parse_css_rule(input, rule, options, base_offset),
             _ => Err(ParseError::new(
@@ -246,14 +250,18 @@ fn parse_css_rule(
     if !matches!(rule.metadata.syntax, AdblockSyntax::UBlockOrigin) {
         body = body.with_declarations(rule.body.declarations);
     }
-    Ok(ExtendedCssRule::new(
+    let parsed = ExtendedCssRule::new(
         rule.metadata,
         rule.domains,
         rule.separator,
         rule.exception,
         dialect,
         body,
-    ))
+    );
+    Ok(match rule.modifiers {
+        Some(modifiers) => parsed.with_modifiers(modifiers),
+        None => parsed,
+    })
 }
 
 fn retained_value_offset(
