@@ -329,6 +329,9 @@ pub struct RegexProfile {
     maximum_counted_repetition: Option<usize>,
     maximum_any_counted_repetition: Option<usize>,
     maximum_alternations: Option<usize>,
+    maximum_group_depth: Option<usize>,
+    maximum_wide_steps: Option<usize>,
+    maximum_pattern_length: Option<usize>,
     word_boundary_policy: RegexWordBoundaryPolicy,
 }
 
@@ -358,6 +361,9 @@ impl RegexProfile {
             maximum_counted_repetition: None,
             maximum_any_counted_repetition: None,
             maximum_alternations: None,
+            maximum_group_depth: None,
+            maximum_wide_steps: None,
+            maximum_pattern_length: None,
             word_boundary_policy: RegexWordBoundaryPolicy::Unknown,
         }
     }
@@ -479,6 +485,24 @@ impl RegexProfile {
         self.maximum_alternations
     }
 
+    /// Returns the maximum statically admitted nested-group depth.
+    #[must_use]
+    pub const fn maximum_group_depth(&self) -> Option<usize> {
+        self.maximum_group_depth
+    }
+
+    /// Returns the maximum statically admitted cumulative translated wide steps.
+    #[must_use]
+    pub const fn maximum_wide_steps(&self) -> Option<usize> {
+        self.maximum_wide_steps
+    }
+
+    /// Returns the maximum statically admitted translated filter length.
+    #[must_use]
+    pub const fn maximum_pattern_length(&self) -> Option<usize> {
+        self.maximum_pattern_length
+    }
+
     /// Returns the position policy for word-boundary escapes.
     #[must_use]
     pub const fn word_boundary_policy(&self) -> RegexWordBoundaryPolicy {
@@ -590,6 +614,27 @@ impl RegexProfile {
     #[must_use]
     pub const fn with_maximum_alternations(mut self, maximum: Option<usize>) -> Self {
         self.maximum_alternations = maximum;
+        self
+    }
+
+    /// Sets the largest statically admitted nested-group depth.
+    #[must_use]
+    pub const fn with_maximum_group_depth(mut self, maximum: Option<usize>) -> Self {
+        self.maximum_group_depth = maximum;
+        self
+    }
+
+    /// Sets the maximum cumulative translated wide-step count.
+    #[must_use]
+    pub const fn with_maximum_wide_steps(mut self, maximum: Option<usize>) -> Self {
+        self.maximum_wide_steps = maximum;
+        self
+    }
+
+    /// Sets the maximum translated filter length.
+    #[must_use]
+    pub const fn with_maximum_pattern_length(mut self, maximum: Option<usize>) -> Self {
+        self.maximum_pattern_length = maximum;
         self
     }
 

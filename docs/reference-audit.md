@@ -99,7 +99,7 @@ execution. None establishes an actual browser installation or match.
 | `$reason` | Current product documentation describes support, while the crate only retains lexical spelling | Add product-specific evidence before semantic support or conversion |
 | Differential updates | AdGuard protocol and consumers disagree on absolute references and directive framing | Add admitted consumer fixtures, then choose explicit generic or product-profile behavior |
 | uBlock pin families | Long-pattern engine and exact scriptlet catalog additions were reviewed with focused evidence | Move uBO and the uBOL parent/child pair to the reviewed exact revision |
-| wBlock pin families | AST/parser/compiler/runtime hardening changed while WebKit blob stayed exact | Review extended-CSS and regex families independently |
+| wBlock pin families | AST/parser/compiler/runtime hardening changed while WebKit blob stayed exact | Refresh both pins at the shared reviewed HEAD with wide-repeat/group-depth fixtures and current cosmetic fixtures |
 
 ## Non-actions
 

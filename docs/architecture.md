@@ -85,8 +85,8 @@ in [the cached reference audit](reference-audit.md). The reviewed public
 
 | Source | Pinned snapshot | `HEAD` review | Decision |
 | --- | --- | --- | --- |
-| wBlock regex oracle | `04aa9ceac013a6a7e1b9c481c4f19b59e3f48520` | `f00169f643a6b550c411697a0708e7f1cb0370b8`; selected regex/network blobs changed while `webkit.rs` remained exact | Keep the reviewed snapshot. Current hardening changes need a separate fixture/profile review rather than an implicit pin lift. |
-| wBlock extended CSS oracle | `c199f159f723e4851a53287511fb8a25b6b38173` | The selected AST/parser/compiler blobs changed at the reviewed `HEAD` | Keep the reviewed parser/cosmetic snapshot; later compiler and runtime hardening is not evidence for the completed layer. |
+| wBlock regex oracle | `f00169f643a6b550c411697a0708e7f1cb0370b8` | Selected regex/network blobs now enforce wide-step, expansion, and group-depth bounds while `webkit.rs` remains exact | Refresh the pin with matching static profile limits and focused DNR fixtures. |
+| wBlock extended CSS oracle | `f00169f643a6b550c411697a0708e7f1cb0370b8` | Selected AST/parser/compiler blobs were reviewed at the same exact `HEAD` | Refresh the cosmetic pin without changing the parser/runtime evidence boundary. |
 | Brave `adblock-resources` | `65b02464a4e9a26d7d030adeda029efa444927f0` | Selected metadata/generated resource blobs were verified at the exact cached `HEAD`; the source contains 60 resource names versus the earlier 41 | Refresh the independently authored redirect-name facts and generated catalog. No resource payload or implementation is copied. |
 | uBlock network/scriptlets | `092e026a64b2e35afddd4c44bb02c65800e242b7` | Reviewed long-plain-pattern representation and the exact `zee-media-video.js` addition; procedural parser/runtime selected blobs remained exact | Move the reference, regex, extended-CSS, and uBOL child pins together with focused matching/DNR and scriptlet-arity evidence. |
 | AdGuard syntax documentation | `c5b4779445739b2ac66c2723ea17684aff03ef60` | `f8718d375ed44cd7e248e05ee2ca6d3553b3e5c3`; the selected document changed | Retain the admitted source document until product-specific semantics and provenance are reviewed. |
@@ -550,6 +550,11 @@ This preserves structural acceptance of `a{,}` while recording its later drop
 or runtime no-match. Rust 1.100.1 and the Node.js 24.24.0 simulator runtime are
 both admitted for this source; neither substitutes for an actual macOS
 `WKContentRuleListStore` compile or application run.
+
+The current admitted WebKit translation profile additionally models wBlock's
+32-level group-depth cap, 4096-byte translated-filter limit, and cumulative
+DFA-wide-step limit for dot, negated, and overlapping positive character-class
+atoms. Anchored non-overlapping classes remain admissible.
 
 Brave is admitted as a consumer pair rather than an isolated library claim.
 The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and

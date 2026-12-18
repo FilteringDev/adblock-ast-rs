@@ -114,8 +114,8 @@ repository = "0xCUB3/wBlock"
 checkout = "https://github.com/0xCUB3/wBlock"
 environment = "ADBLOCK_AST_EXTCSS_WBLOCK_ROOT"
 adapter = "wblock-extended-css"
-commit = "c199f159f723e4851a53287511fb8a25b6b38173"
-snapshot = "2026-12-12"
+commit = "f00169f643a6b550c411697a0708e7f1cb0370b8"
+snapshot = "2026-12-18"
 runtime = "rust"
 runtime_version = "1.100.1"
 license = "GPL-3.0-or-later"
@@ -124,9 +124,9 @@ authority = "Pinned wBlock cosmetic parse, normalization, native/runtime classif
 blobs = [
     { kind = "license", path = "LICENSE", sha = "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7" },
     { kind = "manifest", path = "Packages/wblock-engine/crates/wbe/Cargo.toml", sha = "9c102f1373111c1ee7b25b644eabb8a0758ca2e2" },
-    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/ast.rs", sha = "309a9d887161e22e37cbc075073b62f9ae3c29cc" },
-    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/parse/cosmetic.rs", sha = "94c218f6598829959025fa13424e0bbf448e0b5e" },
-    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/cosmetic.rs", sha = "e98a8d1b8451aad202cd3996f826f9f7ff1bc78a" },
+    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/ast.rs", sha = "85aef210db0ebc12f64ee3a460b71997487c48d5" },
+    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/parse/cosmetic.rs", sha = "3b91b3cdcdd362a5b61330d725652e1f45cf87da" },
+    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/cosmetic.rs", sha = "d72231d85f5d7f9ec763b5f09f2d42097f9625c3" },
 ]
 
 [[source]]

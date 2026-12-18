@@ -528,6 +528,8 @@ fn wblock_webkit_models_supported_translation_and_rejections() {
         r"/[0-9]\b/",
         r"/a\-/",
         "/a{32}/",
+        r"/a\/[a-f0-9]{32}b/",
+        r"/^a[a-z0-9]{32}b/",
     ] {
         assert!(
             analyze(source, profile.clone()).is_supported(),
@@ -538,6 +540,11 @@ fn wblock_webkit_models_supported_translation_and_rejections() {
     for source in [
         "/a{33}/",
         "/.{13}/",
+        r"/a[^\/]{32}b/",
+        r"/a[a-z0-9]{32}b/",
+        r"/a[\w]{32}b/",
+        r"/a\W{13}b/",
+        r"/a[^/]{7}b[^/]{6}c/",
         r"/\q/",
         r"/a\B/",
         r"/\b[^0-9]/",
@@ -573,6 +580,15 @@ fn wblock_webkit_models_supported_translation_and_rejections() {
         (0..17).map(|n| n.to_string()).collect::<Vec<_>>().join("|")
     );
     assert!(!analyze(&seventeen_alternatives, profile).is_supported());
+    let accepted_length = format!("/{}/", "a".repeat(4096));
+    assert!(analyze(&accepted_length, RegexProfile::wblock_webkit()).is_supported());
+    let rejected_length = format!("/{}/", "a".repeat(4097));
+    assert!(!analyze(&rejected_length, RegexProfile::wblock_webkit()).is_supported());
+    let nested = format!("/{}a{}/", "(".repeat(33), ")".repeat(33));
+    assert!(
+        !analyze(&nested, RegexProfile::wblock_webkit()).is_supported(),
+        "group-depth translation bound must be enforced"
+    );
 }
 
 #[test]
