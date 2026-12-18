@@ -7,8 +7,8 @@ repository = "gorhill/uBlock"
 checkout = "https://github.com/gorhill/uBlock.git"
 environment = "ADBLOCK_AST_UBO_ROOT"
 adapter = "ubo"
-commit = "81f8231aa46a9147121b190c364fb644831f1c19"
-snapshot = "2026-12-11"
+commit = "092e026a64b2e35afddd4c44bb02c65800e242b7"
+snapshot = "2026-12-18"
 runtime = "node"
 runtime_version = "26.14.0"
 license = "GPL-3.0"
@@ -18,7 +18,7 @@ blobs = [
     { kind = "license", path = "LICENSE.txt", sha = "5e1c8e218d28dd1ff6451be169a0670119787225" },
     { kind = "manifest", path = "package.json", sha = "456b526f2b96772b02c6b501f29e459e53ad72ad" },
     { kind = "code-entry", path = "src/js/static-filtering-parser.js", sha = "6bb4e13e7aaaaa7809aed19b54d1c111bf64f619" },
-    { kind = "code-entry", path = "src/js/static-net-filtering.js", sha = "4ad3a9fd411e99a4dfe421612610968c6512f08a" },
+    { kind = "code-entry", path = "src/js/static-net-filtering.js", sha = "72c781638729d061e5cf9ac538a97769065e2492" },
     { kind = "code-entry", path = "src/js/static-dnr-filtering.js", sha = "1c1fd2320e9a5453c70f9c950f74f7efb7e02e28" },
 ]
 
@@ -29,8 +29,8 @@ repository = "uBlockOrigin/uBOL-home"
 checkout = "https://github.com/uBlockOrigin/uBOL-home"
 environment = "ADBLOCK_AST_UBOL_ROOT"
 adapter = "ubol"
-commit = "7c0382c42a09636051e67ddabfd5bee616a29296"
-snapshot = "2026-12-11"
+commit = "9b20b6a99057b446036fdeecdf060464dfbaef95"
+snapshot = "2026-12-18"
 runtime = "node"
 runtime_version = "26.14.0"
 license = "GPL-3.0"
@@ -43,7 +43,7 @@ blobs = [
     { kind = "code-entry", path = "chromium/js/offscreen/compile-filters.js", sha = "0a4b792a81a58e9b347ecb12e4863485d97da767" },
 ]
 submodules = [
-    { path = "uBlock", provider = "github", repository = "gorhill/uBlock", checkout = "https://github.com/gorhill/uBlock.git", commit = "25949b66a46f3ffffe70986cf77c4f1d3529b8b3" },
+    { path = "uBlock", provider = "github", repository = "gorhill/uBlock", checkout = "https://github.com/gorhill/uBlock.git", commit = "092e026a64b2e35afddd4c44bb02c65800e242b7" },
 ]
 
 [[source]]

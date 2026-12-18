@@ -32,7 +32,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
     assert_eq!(scriptlet_rows.len(), SCRIPTLET_ROW_COUNT);
     assert_eq!(
         (MODIFIER_ROW_COUNT, REDIRECT_ROW_COUNT, SCRIPTLET_ROW_COUNT),
-        (58, 65, 92)
+        (58, 65, 93)
     );
     assert_eq!(
         modifier_rows
@@ -61,17 +61,17 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             REDIRECT_ENTRY_COUNT,
             SCRIPTLET_ENTRY_COUNT
         ),
-        (150, 107, 141)
+        (150, 107, 142)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 225);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 226);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
         .collect();
     let manifest_identities: HashSet<_> =
         SOURCE_ROW_MANIFEST.iter().map(|row| row.identity).collect();
-    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len() - 3);
+    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len() - 4);
     assert_eq!(manifest_identities.len(), SOURCE_ROW_MANIFEST.len());
     for source in SOURCE_ROW_MANIFEST {
         assert_eq!(source.provenance.blob_sha.len(), 40);
@@ -84,7 +84,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             "gorhill/uBlock" => {
                 assert_eq!(
                     source.provenance.commit,
-                    "81f8231aa46a9147121b190c364fb644831f1c19"
+                    "092e026a64b2e35afddd4c44bb02c65800e242b7"
                 );
                 assert_eq!(source.provenance.license, "GPL-3.0");
                 assert_eq!(

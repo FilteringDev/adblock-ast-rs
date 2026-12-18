@@ -79,6 +79,19 @@ requires_trust = true
   required = false
   role = "Mode"
 
+[[scriptlet]]
+source_key = "ublock"
+source_manifest = "reference-sources.toml"
+source_path = "src/js/resources/scriptlets.js"
+identity = "scriptlets/zee-media-video"
+platforms = "ubo_any"
+name = "zee-media-video.js"
+aliases = ["zee-media-video"]
+description = "Invoke a Zee media player's ad tag callback."
+parameters_known = true
+parameters_variadic = false
+requires_trust = false
+
 [[resource_catalog]]
 source_key = "adblock-resources"
 source_manifest = "regex-oracle-sources.toml"

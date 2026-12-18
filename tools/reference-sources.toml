@@ -281,8 +281,8 @@ key = "ublock"
 environment = "ADBLOCK_AST_UBO_ROOT"
 repository = "gorhill/uBlock"
 url = "https://github.com/gorhill/uBlock.git"
-commit = "81f8231aa46a9147121b190c364fb644831f1c19"
-snapshot = "2026-12-11"
+commit = "092e026a64b2e35afddd4c44bb02c65800e242b7"
+snapshot = "2026-12-18"
 license = "GPL-3.0"
 admitted_use = "behavior-only"
 authority = "Normative uBO parser, argument, resource, scriptlet, and JSONPath execution behavior"
@@ -293,7 +293,7 @@ blobs = [
     { path = "src/js/arglist-parser.js", sha = "708029e2d9a51d60cce682ce6f039a330b75b2bd" },
     { path = "src/js/scriptlet-filtering-core.js", sha = "9236348052a078d18a3301335264ddb02657b2c8" },
     { path = "src/js/jsonpath.js", sha = "bcdb90c578956f95978bb1b544bd97351c4b65e0" },
-    { path = "src/js/resources/scriptlets.js", sha = "cbb415a16e093ce4f5facfc745cdefe89e3c2e05" },
+    { path = "src/js/resources/scriptlets.js", sha = "22af3c77719f2cac73fb5f7368234f6e2d45efc9" },
 ]
 
 [[source]]

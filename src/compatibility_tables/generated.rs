@@ -14,8 +14,8 @@ pub const MODIFIER_ROW_COUNT: usize = 58;
 pub const MODIFIER_ENTRY_COUNT: usize = 150;
 pub const REDIRECT_ROW_COUNT: usize = 65;
 pub const REDIRECT_ENTRY_COUNT: usize = 107;
-pub const SCRIPTLET_ROW_COUNT: usize = 92;
-pub const SCRIPTLET_ENTRY_COUNT: usize = 141;
+pub const SCRIPTLET_ROW_COUNT: usize = 93;
+pub const SCRIPTLET_ENTRY_COUNT: usize = 142;
 
 pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
     SourceRowManifest {
@@ -2908,9 +2908,9 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-override-element-method",
         provenance: Provenance {
             repository: "gorhill/uBlock",
-            commit: "81f8231aa46a9147121b190c364fb644831f1c19",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
             path: "src/js/resources/scriptlets.js",
-            blob_sha: "cbb415a16e093ce4f5facfc745cdefe89e3c2e05",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
             license: "GPL-3.0",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
@@ -2921,9 +2921,9 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-prevent-dom-bypass",
         provenance: Provenance {
             repository: "gorhill/uBlock",
-            commit: "81f8231aa46a9147121b190c364fb644831f1c19",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
             path: "src/js/resources/scriptlets.js",
-            blob_sha: "cbb415a16e093ce4f5facfc745cdefe89e3c2e05",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
             license: "GPL-3.0",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
@@ -2934,9 +2934,22 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-replace-outbound-text",
         provenance: Provenance {
             repository: "gorhill/uBlock",
-            commit: "81f8231aa46a9147121b190c364fb644831f1c19",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
             path: "src/js/resources/scriptlets.js",
-            blob_sha: "cbb415a16e093ce4f5facfc745cdefe89e3c2e05",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
+            license: "GPL-3.0",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Scriptlet,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "scriptlets/zee-media-video",
+        provenance: Provenance {
+            repository: "gorhill/uBlock",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
+            path: "src/js/resources/scriptlets.js",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
             license: "GPL-3.0",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
@@ -19440,9 +19453,9 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-override-element-method",
         provenance: Provenance {
             repository: "gorhill/uBlock",
-            commit: "81f8231aa46a9147121b190c364fb644831f1c19",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
             path: "src/js/resources/scriptlets.js",
-            blob_sha: "cbb415a16e093ce4f5facfc745cdefe89e3c2e05",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
             license: "GPL-3.0",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
@@ -19511,9 +19524,9 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-prevent-dom-bypass",
         provenance: Provenance {
             repository: "gorhill/uBlock",
-            commit: "81f8231aa46a9147121b190c364fb644831f1c19",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
             path: "src/js/resources/scriptlets.js",
-            blob_sha: "cbb415a16e093ce4f5facfc745cdefe89e3c2e05",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
             license: "GPL-3.0",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
@@ -19806,9 +19819,9 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-replace-outbound-text",
         provenance: Provenance {
             repository: "gorhill/uBlock",
-            commit: "81f8231aa46a9147121b190c364fb644831f1c19",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
             path: "src/js/resources/scriptlets.js",
-            blob_sha: "cbb415a16e093ce4f5facfc745cdefe89e3c2e05",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
             license: "GPL-3.0",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
@@ -20533,6 +20546,43 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
                         role_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
                     }
                 ],
+                    parameters_known: true,
+                    parameters_variadic: false,
+                    requires_trust: false,
+                    trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
+        identity: "scriptlets/zee-media-video",
+        provenance: Provenance {
+            repository: "gorhill/uBlock",
+            commit: "092e026a64b2e35afddd4c44bb02c65800e242b7",
+            path: "src/js/resources/scriptlets.js",
+            blob_sha: "22af3c77719f2cac73fb5f7368234f6e2d45efc9",
+            license: "GPL-3.0",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Scriptlet,
+        },
+        names: &["zee-media-video", "zee-media-video.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x03c00).expect("generated platform mask"),
+                data: ScriptletData {
+                    metadata: CompatibilityMetadata {
+                        name: "zee-media-video.js",
+                        aliases: &["zee-media-video"],
+                        description: Some("Invoke a Zee media player's ad tag callback."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    parameters: &[],
                     parameters_known: true,
                     parameters_variadic: false,
                     requires_trust: false,

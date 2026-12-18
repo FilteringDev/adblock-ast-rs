@@ -28,8 +28,8 @@ repository = "gorhill/uBlock"
 checkout = "https://github.com/gorhill/uBlock"
 environment = "ADBLOCK_AST_EXTCSS_UBO_ROOT"
 adapter = "ubo-extended-css"
-commit = "fbdfcc85242bd5b2113e1da0c6b3a21135a02b4c"
-snapshot = "2026-12-12"
+commit = "092e026a64b2e35afddd4c44bb02c65800e242b7"
+snapshot = "2026-12-18"
 runtime = "node"
 runtime_version = "26.14.0"
 license = "GPL-3.0"
@@ -49,8 +49,8 @@ repository = "uBlockOrigin/uBOL-home"
 checkout = "https://github.com/uBlockOrigin/uBOL-home"
 environment = "ADBLOCK_AST_EXTCSS_UBOL_ROOT"
 adapter = "ubol-extended-css"
-commit = "7c0382c42a09636051e67ddabfd5bee616a29296"
-snapshot = "2026-12-12"
+commit = "9b20b6a99057b446036fdeecdf060464dfbaef95"
+snapshot = "2026-12-18"
 runtime = "node"
 runtime_version = "26.14.0"
 license = "GPL-3.0"
@@ -63,7 +63,7 @@ blobs = [
     { kind = "code-entry", path = "chromium/js/scripting/css-procedural-api.js", sha = "040eafdc89540ff1bcfd2c1effa62a622f80b771" },
 ]
 submodules = [
-    { path = "uBlock", provider = "github", repository = "gorhill/uBlock", checkout = "https://github.com/gorhill/uBlock", commit = "25949b66a46f3ffffe70986cf77c4f1d3529b8b3" },
+    { path = "uBlock", provider = "github", repository = "gorhill/uBlock", checkout = "https://github.com/gorhill/uBlock.git", commit = "092e026a64b2e35afddd4c44bb02c65800e242b7" },
 ]
 
 [[source]]
