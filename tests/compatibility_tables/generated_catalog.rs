@@ -13,8 +13,8 @@ fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) 
 
 #[test]
 fn generated_manifest_has_complete_set_and_provenance_coverage() {
-    assert_eq!(GENERATED_SCHEMA_VERSION, 2);
-    assert_eq!(GENERATOR_VERSION, 2);
+    assert_eq!(GENERATED_SCHEMA_VERSION, 3);
+    assert_eq!(GENERATOR_VERSION, 3);
     assert_eq!(
         GENERATED_AT_SOURCE_COMMIT,
         "0df6bfec6a1321499de025486a16851a90a59fe3"
@@ -32,7 +32,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
     assert_eq!(scriptlet_rows.len(), SCRIPTLET_ROW_COUNT);
     assert_eq!(
         (MODIFIER_ROW_COUNT, REDIRECT_ROW_COUNT, SCRIPTLET_ROW_COUNT),
-        (58, 65, 89)
+        (58, 65, 92)
     );
     assert_eq!(
         modifier_rows
@@ -61,24 +61,50 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             REDIRECT_ENTRY_COUNT,
             SCRIPTLET_ENTRY_COUNT
         ),
-        (150, 107, 138)
+        (150, 107, 141)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 220);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 224);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
         .collect();
     let manifest_identities: HashSet<_> =
         SOURCE_ROW_MANIFEST.iter().map(|row| row.identity).collect();
-    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len());
+    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len() - 2);
     assert_eq!(manifest_identities.len(), SOURCE_ROW_MANIFEST.len());
     for source in SOURCE_ROW_MANIFEST {
-        assert_eq!(source.provenance.repository, "AdguardTeam/tsurlfilter");
-        assert_eq!(source.provenance.commit, GENERATED_AT_SOURCE_COMMIT);
-        assert_eq!(source.provenance.license, "MIT");
         assert_eq!(source.provenance.blob_sha.len(), 40);
-        assert_eq!(source.provenance.kind, ProvenanceKind::CopiedMitData);
+        match source.provenance.repository {
+            "AdguardTeam/tsurlfilter" => {
+                assert_eq!(source.provenance.commit, GENERATED_AT_SOURCE_COMMIT);
+                assert_eq!(source.provenance.license, "MIT");
+                assert_eq!(source.provenance.kind, ProvenanceKind::CopiedMitData);
+            }
+            "gorhill/uBlock" => {
+                assert_eq!(
+                    source.provenance.commit,
+                    "81f8231aa46a9147121b190c364fb644831f1c19"
+                );
+                assert_eq!(source.provenance.license, "GPL-3.0");
+                assert_eq!(
+                    source.provenance.kind,
+                    ProvenanceKind::IndependentlyAuthoredFactualMetadata
+                );
+            }
+            "brave/adblock-resources" => {
+                assert_eq!(
+                    source.provenance.commit,
+                    "3e3920c2d40f391f761efff27e72055cbef2fe26"
+                );
+                assert_eq!(source.provenance.license, "MPL-2.0");
+                assert_eq!(
+                    source.provenance.kind,
+                    ProvenanceKind::IndependentlyAuthoredFactualMetadata
+                );
+            }
+            repository => panic!("unexpected compatibility source {repository}"),
+        }
     }
 
     assert_rows_have_manifest_coverage(modifier_rows);
@@ -98,6 +124,13 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             .count(),
         8
     );
+    let brave = SOURCE_ROW_MANIFEST
+        .iter()
+        .find(|source| source.identity == "consumer/brave/adblock-resources")
+        .expect("pinned Brave consumer resource manifest");
+    assert_eq!(brave.entry_count, 41);
+    assert_eq!(brave.provenance.path, "metadata.json");
+    assert_eq!(brave.provenance.category, CompatibilityCategory::Redirect);
 }
 
 #[test]

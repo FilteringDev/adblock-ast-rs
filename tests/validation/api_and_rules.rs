@@ -83,14 +83,22 @@ fn brave_targets_validate_native_syntax_and_rust_regex_boundaries() {
     ] {
         for input in [
             "||example.org^$domain=example.org",
-            "example.org##+js(set-constant.js, ads, true)",
-            "example.org#$#override-property-read ads true",
+            "||example.org^$redirect=brave-fix.js",
         ] {
             let result = validate_rule(&parse(input), &options(platform));
             assert!(
                 result.is_valid(),
                 "{platform:?} {input}: {:?}",
                 result.errors
+            );
+        }
+        for input in [
+            "example.org##+js(set-constant.js, ads, true)",
+            "example.org#$#override-property-read ads true",
+        ] {
+            assert!(
+                !validate_rule(&parse(input), &options(platform)).is_valid(),
+                "Brave has no admitted scriptlet template for {input}"
             );
         }
 

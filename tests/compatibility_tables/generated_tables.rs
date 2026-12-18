@@ -333,6 +333,57 @@ fn redirect_queries_normalize_prefix_priority_and_preserve_product_variants() {
 }
 
 #[test]
+fn brave_resources_are_exact_and_never_union_legacy_redirects_or_scriptlets() {
+    let registry = PlatformRegistry::builtins();
+    for platform in [
+        SpecificPlatform::BraveOsLinux,
+        SpecificPlatform::BraveOsWindows,
+        SpecificPlatform::BraveOsMacos,
+        SpecificPlatform::BraveOsAndroid,
+        SpecificPlatform::BraveOsIos,
+    ] {
+        let public_platform = Platform::from(platform);
+        let resources = redirects().all_for_platform(platform);
+        assert_eq!(resources.len(), 41);
+        let names: HashSet<_> = resources
+            .iter()
+            .map(|resource| resource.metadata.name)
+            .collect();
+        assert_eq!(names.len(), 41);
+        for name in names {
+            assert_eq!(
+                redirects()
+                    .row_for_platform(name, platform)
+                    .map(|data| data.metadata.name),
+                Some(name)
+            );
+            assert!(redirects().supports(name, &public_platform));
+            assert!(redirects().has(name));
+            assert_eq!(
+                registry
+                    .concrete_support(platform, SyntaxFeature::redirect(name))
+                    .expect("exact Brave resource"),
+                FeatureSupport::Supported
+            );
+            assert_eq!(
+                redirects()
+                    .query(name, public_platform.clone(), &registry)
+                    .expect("direct consumer query")
+                    .map(|data| data.metadata.name),
+                Some(name)
+            );
+        }
+
+        assert!(redirects().single("noop.js", platform).is_none());
+        assert!(redirects().row_for_platform("noop.js", platform).is_none());
+        assert!(!redirects().supports("noop.js", &public_platform));
+        assert!(scriptlets().single("set-constant", platform).is_none());
+        assert!(!scriptlets().supports("set-constant", &public_platform));
+        assert!(scriptlets().all_for_platform(platform).is_empty());
+    }
+}
+
+#[test]
 fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
     let adg = SpecificPlatform::AdgOsWindows;
     let ubo = SpecificPlatform::UboExtChrome;
@@ -396,6 +447,59 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
     assert_eq!(
         trusted.trust_provenance,
         ProvenanceKind::IndependentlyAuthoredFactualMetadata
+    );
+    for (name, parameter_count, variadic) in [
+        ("trusted-prevent-dom-bypass", 2, false),
+        ("trusted-replace-outbound-text", 3, true),
+        ("trusted-override-element-method", 3, true),
+    ] {
+        let data = scriptlets()
+            .one(name, ubo)
+            .unwrap_or_else(|| panic!("pinned uBO scriptlet {name}"));
+        assert_eq!(data.metadata.name, format!("{name}.js"));
+        assert!(data.parameters_known);
+        assert_eq!(data.parameters.len(), parameter_count);
+        assert_eq!(data.parameters_variadic, variadic);
+        assert!(data.requires_trust);
+        assert_eq!(
+            data.trust_provenance,
+            ProvenanceKind::IndependentlyAuthoredFactualMetadata
+        );
+        let row = scriptlets().row(name).expect("supplemental logical row");
+        assert_eq!(row.provenance.repository, "gorhill/uBlock");
+        assert_eq!(
+            row.provenance.commit,
+            "81f8231aa46a9147121b190c364fb644831f1c19"
+        );
+        assert_eq!(row.provenance.license, "GPL-3.0");
+        assert_eq!(
+            row.provenance.kind,
+            ProvenanceKind::IndependentlyAuthoredFactualMetadata
+        );
+    }
+    assert_eq!(
+        scriptlets()
+            .one("trusted-prevent-dom-bypass", ubo)
+            .expect("DOM bypass guard")
+            .parameters[0]
+            .name,
+        "methodPath"
+    );
+    assert_eq!(
+        scriptlets()
+            .one("trusted-replace-outbound-text", ubo)
+            .expect("outbound text guard")
+            .parameters[1]
+            .role,
+        ArgumentRole::RegularExpression
+    );
+    assert_eq!(
+        scriptlets()
+            .one("trusted-override-element-method", ubo)
+            .expect("element method guard")
+            .parameters[1]
+            .role,
+        ArgumentRole::Selector
     );
     let xml = scriptlets().one("xml-prune", adg).expect("XML pruner");
     assert_eq!(xml.parameters[0].role, ArgumentRole::Selector);

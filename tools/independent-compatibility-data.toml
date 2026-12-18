@@ -1,0 +1,130 @@
+schema_version = 1
+
+[[scriptlet]]
+source_key = "ublock"
+source_manifest = "reference-sources.toml"
+source_path = "src/js/resources/scriptlets.js"
+identity = "scriptlets/trusted-prevent-dom-bypass"
+platforms = "ubo_any"
+name = "trusted-prevent-dom-bypass.js"
+aliases = ["trusted-prevent-dom-bypass"]
+description = "Prevent scriptlet patches from being bypassed through an embedded browsing context."
+parameters_known = true
+parameters_variadic = false
+requires_trust = true
+
+  [[scriptlet.parameter]]
+  name = "methodPath"
+  required = true
+  role = "Value"
+
+  [[scriptlet.parameter]]
+  name = "targetProps"
+  required = false
+  role = "Value"
+
+[[scriptlet]]
+source_key = "ublock"
+source_manifest = "reference-sources.toml"
+source_path = "src/js/resources/scriptlets.js"
+identity = "scriptlets/trusted-replace-outbound-text"
+platforms = "ubo_any"
+name = "trusted-replace-outbound-text.js"
+aliases = ["trusted-replace-outbound-text"]
+description = "Intercept and optionally replace text returned by a native method."
+parameters_known = true
+parameters_variadic = true
+requires_trust = true
+
+  [[scriptlet.parameter]]
+  name = "propChain"
+  required = true
+  role = "Value"
+
+  [[scriptlet.parameter]]
+  name = "rawPattern"
+  required = false
+  role = "RegularExpression"
+
+  [[scriptlet.parameter]]
+  name = "rawReplacement"
+  required = false
+  role = "Value"
+
+[[scriptlet]]
+source_key = "ublock"
+source_manifest = "reference-sources.toml"
+source_path = "src/js/resources/scriptlets.js"
+identity = "scriptlets/trusted-override-element-method"
+platforms = "ubo_any"
+name = "trusted-override-element-method.js"
+aliases = ["trusted-override-element-method"]
+description = "Override a native method on elements selected by a CSS selector."
+parameters_known = true
+parameters_variadic = true
+requires_trust = true
+
+  [[scriptlet.parameter]]
+  name = "methodPath"
+  required = true
+  role = "Value"
+
+  [[scriptlet.parameter]]
+  name = "selector"
+  required = false
+  role = "Selector"
+
+  [[scriptlet.parameter]]
+  name = "disposition"
+  required = false
+  role = "Mode"
+
+[[resource_catalog]]
+source_key = "adblock-resources"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "metadata.json"
+identity = "consumer/brave/adblock-resources"
+category = "redirect"
+names = [
+  "ampconsent-reject-unblock.js",
+  "appconsent-reject.js",
+  "async-sugarcoat-04394153a7ce417b88e3fe1790a4e6a269bfebe5.js",
+  "async-sugarcoat-8a459c41783885dc83d30f5b7da2359091f4e607.js",
+  "brave-auto-pip.js",
+  "brave-disable-pageview-api.js",
+  "brave-fix.js",
+  "brave-google-maps-fix.js",
+  "brave-video-bg-play-update.js",
+  "brave-video-bg-play.js",
+  "brave-youtube-navigation-fix.js",
+  "brave-youtube-playback-speed-fix.js",
+  "brave-youtube-theater-fix.js",
+  "brave-yt-sabr-fix.js",
+  "chcookieconsent-reject.js",
+  "civic-reject-unblock.js",
+  "consentmanager-reject-unblock.js",
+  "cookieyes-reject-unblock.js",
+  "cookiez-reject-unblock.js",
+  "de-amp.js",
+  "didomi-reject.js",
+  "fundingchoices-reject.js",
+  "inmobi-reject.js",
+  "iubenda-reject-unblock.js",
+  "ketch-reject-unblock.js",
+  "onetrust-reject-unblock.js",
+  "osano-reject.js",
+  "pubtech-reject.js",
+  "securiti-reject.js",
+  "sourcepoint-reject.js",
+  "tarteaucitron-reject-unblock.js",
+  "termly-reject.js",
+  "touch-fix.js",
+  "transcend-reject.js",
+  "trusted_types.js",
+  "usercentrics-reject.js",
+  "vaft-ublock-origin.js",
+  "video-swap-new-ublock-origin.js",
+  "webtoffee-reject-unblock.js",
+  "zdconsent-accept.js",
+  "zdconsent-reject.js",
+]

@@ -90,7 +90,8 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
     /// Returns whether a normalized name or alias exists on any platform.
     #[must_use]
     pub fn exists_any(&self, name: &str) -> bool {
-        self.find_row(name).is_some()
+        let normalized = self.normalize(name);
+        self.find_row(normalized.as_ref()).is_some() || T::consumer_exists(normalized.as_ref())
     }
 
     /// Returns whether a name exists on at least one platform in `platforms`.
@@ -117,6 +118,9 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
     /// Exact lookup by a concrete platform and canonical name or alias.
     #[must_use]
     pub fn single(&self, name: &str, platform: SpecificPlatform) -> Option<&T> {
+        if T::uses_consumer_catalog(platform) {
+            return T::consumer_single(self.normalize(name).as_ref(), platform);
+        }
         let legacy_base = platform.legacy_base();
         self.multiple(name, platform.mask())
             .into_iter()
@@ -177,10 +181,43 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
         self.first(name, platforms)
     }
 
-    /// Returns the complete logical row selected by canonical name or alias.
+    /// Returns the complete global logical row selected by canonical name or alias.
+    ///
+    /// This does not resolve a runtime platform. Use [`Self::row_for_platform`]
+    /// or [`Self::single`] when a concrete consumer identity is known.
     #[must_use]
     pub fn row(&self, name: &str) -> Option<&CompatibilityRow<T>> {
         self.find_row(name)
+    }
+
+    /// Resolves one exact platform-specific compatibility data row.
+    ///
+    /// Consumer-specific catalogs are checked before legacy generated masks, so
+    /// runtime targets never inherit an unrelated UBO/ABP union.
+    #[must_use]
+    pub fn row_for_platform(&self, name: &str, platform: SpecificPlatform) -> Option<&T> {
+        self.single(name, platform)
+    }
+
+    /// Returns every exact record admitted for one concrete consumer.
+    ///
+    /// For legacy catalog platforms this is the generated row data matching
+    /// the platform mask. Consumer-specific platforms use their exact resource
+    /// catalog and never inherit a legacy base union.
+    #[must_use]
+    pub fn all_for_platform(&self, platform: SpecificPlatform) -> Vec<&T> {
+        if T::uses_consumer_catalog(platform) {
+            return T::consumer_all(platform).iter().collect();
+        }
+        self.rows
+            .iter()
+            .filter_map(|row| {
+                row.entries
+                    .iter()
+                    .find(|entry| entry.platforms.contains(platform.mask()))
+                    .map(|entry| &entry.data)
+            })
+            .collect()
     }
 
     /// Returns all platform variants for the logical row selected by name.

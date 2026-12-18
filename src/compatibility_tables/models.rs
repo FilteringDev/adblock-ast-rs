@@ -35,9 +35,9 @@ pub struct Provenance {
     pub commit: &'static str,
     /// Repository-relative source path.
     pub path: &'static str,
-    /// Git blob SHA of the exact copied metadata source.
+    /// Git blob SHA of the exact copied metadata or behavior-evidence source.
     pub blob_sha: &'static str,
-    /// SPDX license identifier for the copied metadata.
+    /// SPDX license identifier for the source.
     pub license: &'static str,
     /// Provenance/license disposition for this source row.
     pub kind: ProvenanceKind,
@@ -285,6 +285,8 @@ pub struct ScriptletData {
     /// An empty slice with `parameters_known == false` represents omitted
     /// metadata, not a declaration that zero arguments are the only valid use.
     pub parameters_known: bool,
+    /// Whether additional positional parameters are admitted after `parameters`.
+    pub parameters_variadic: bool,
     /// Whether the canonical product-specific scriptlet requires a trusted context.
     pub requires_trust: bool,
     /// Provenance disposition for the `requires_trust` annotation.
@@ -335,6 +337,52 @@ pub struct ResolvedPlatformMatch<'a, T> {
 pub trait CompatibilityRecord {
     /// Returns the base metadata used by lookup.
     fn metadata(&self) -> &CompatibilityMetadata;
+
+    /// Whether `platform` is governed by a consumer-specific resource catalog.
+    #[doc(hidden)]
+    fn uses_consumer_catalog(_platform: SpecificPlatform) -> bool
+    where
+        Self: Sized,
+    {
+        false
+    }
+
+    /// Resolves one exact consumer-resource name for `platform`.
+    #[doc(hidden)]
+    fn consumer_single(_name: &str, _platform: SpecificPlatform) -> Option<&'static Self>
+    where
+        Self: Sized,
+    {
+        None
+    }
+
+    /// Whether a consumer-specific catalog recognizes `name`, including names
+    /// known to be resource payloads in another category.
+    #[doc(hidden)]
+    fn consumer_name_known(_name: &str, _platform: SpecificPlatform) -> bool
+    where
+        Self: Sized,
+    {
+        false
+    }
+
+    /// Whether `name` exists in any consumer-specific catalog for this record.
+    #[doc(hidden)]
+    fn consumer_exists(_name: &str) -> bool
+    where
+        Self: Sized,
+    {
+        false
+    }
+
+    /// Returns the complete consumer-specific catalog for `platform`.
+    #[doc(hidden)]
+    fn consumer_all(_platform: SpecificPlatform) -> &'static [Self]
+    where
+        Self: Sized,
+    {
+        &[]
+    }
 }
 
 impl CompatibilityRecord for ModifierData {
@@ -347,10 +395,49 @@ impl CompatibilityRecord for RedirectData {
     fn metadata(&self) -> &CompatibilityMetadata {
         &self.metadata
     }
+
+    fn uses_consumer_catalog(platform: SpecificPlatform) -> bool {
+        platform.product() == crate::nodes::AdblockProduct::Brave
+    }
+
+    fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
+        Self::consumer_all(platform)
+            .iter()
+            .find(|data| data.metadata.name == name)
+    }
+
+    fn consumer_name_known(name: &str, platform: SpecificPlatform) -> bool {
+        Self::consumer_single(name, platform).is_some()
+    }
+
+    fn consumer_exists(name: &str) -> bool {
+        super::generated::BRAVE_REDIRECT_DATA
+            .iter()
+            .any(|data| data.metadata.name == name)
+    }
+
+    fn consumer_all(platform: SpecificPlatform) -> &'static [Self] {
+        if Self::uses_consumer_catalog(platform) {
+            super::generated::BRAVE_REDIRECT_DATA
+        } else {
+            &[]
+        }
+    }
 }
 
 impl CompatibilityRecord for ScriptletData {
     fn metadata(&self) -> &CompatibilityMetadata {
         &self.metadata
+    }
+
+    fn uses_consumer_catalog(platform: SpecificPlatform) -> bool {
+        platform.product() == crate::nodes::AdblockProduct::Brave
+    }
+
+    fn consumer_name_known(name: &str, platform: SpecificPlatform) -> bool {
+        Self::uses_consumer_catalog(platform)
+            && super::generated::BRAVE_REDIRECT_DATA
+                .iter()
+                .any(|data| data.metadata.name == name)
     }
 }

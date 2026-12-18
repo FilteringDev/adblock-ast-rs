@@ -19,6 +19,7 @@ __all__ = [
     'split_mapping',
     'AuditedYamlParser',
     'source_manifest',
+    'reference_source',
     'git',
     'verify_reference',
     'approved_paths',
@@ -255,9 +256,8 @@ class AuditedYamlParser:
         return value
 
 
-def source_manifest(path: Path) -> SourceSpec:
-    """Load and validate the AGTree admission used by this generator."""
-
+def _manifest(path: Path) -> dict[str, Any]:
+    """Load one supported reference manifest."""
     try:
         with path.open("rb") as source_file:
             manifest = tomllib.load(source_file)
@@ -267,26 +267,33 @@ def source_manifest(path: Path) -> SourceSpec:
         ) from error
     if manifest.get("schema_version") != 1 or not isinstance(manifest.get("source"), list):
         fail("reference manifest schema is unsupported")
+    return manifest
+
+
+def reference_source(path: Path, key: str) -> SourceSpec:
+    """Load and normalize one exact source admission from the manifest."""
+
+    manifest = _manifest(path)
     matches = [
         source
         for source in manifest["source"]
-        if isinstance(source, dict) and source.get("key") == "agtree"
+        if isinstance(source, dict) and source.get("key") == key
     ]
     if len(matches) != 1:
-        fail("reference manifest must contain exactly one AGTree source")
+        fail(f"reference manifest must contain exactly one {key} source")
     source = matches[0]
     blobs_value = source.get("blobs")
     if not isinstance(blobs_value, list):
-        fail("AGTree source blobs must be a list")
+        fail(f"{key} source blobs must be a list")
     blobs: list[BlobSpec] = []
     for raw in blobs_value:
         if not isinstance(raw, dict):
-            fail("AGTree source blob must be a table")
+            fail(f"{key} source blob must be a table")
         path_value = raw.get("path")
         sha = raw.get("sha")
         admitted_use = raw.get("admitted_use", source.get("admitted_use"))
         if not all(isinstance(value, str) and value for value in (path_value, sha, admitted_use)):
-            fail("AGTree blob is missing path, sha, or admitted_use")
+            fail(f"{key} blob is missing path, sha, or admitted_use")
         blobs.append(BlobSpec(path_value, sha, admitted_use))
     return SourceSpec(
         source.get("repository", ""),
@@ -295,6 +302,13 @@ def source_manifest(path: Path) -> SourceSpec:
         source.get("admitted_use", ""),
         tuple(blobs),
     )
+
+
+def source_manifest(path: Path) -> SourceSpec:
+    """Load and validate the AGTree admission used by this generator."""
+
+    source = reference_source(path, "agtree")
+    return source
 
 
 def git(root: Path, *arguments: str) -> str:

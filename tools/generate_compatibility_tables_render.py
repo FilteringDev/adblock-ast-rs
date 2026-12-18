@@ -23,6 +23,7 @@ __all__ = [
     'render_scriptlet',
     'render_row',
     'render_source_manifest',
+    'render_brave_redirect',
     'generate_source',
 ]
 
@@ -166,7 +167,12 @@ def render_parameter(
 ) -> str:
     """Render scriptlet parameter and audited semantic role metadata."""
 
-    role, json_path = argument_role(scriptlet, parameter["name"])
+    explicit_role = parameter.get("role")
+    if explicit_role is None:
+        role, json_path = argument_role(scriptlet, parameter["name"])
+    else:
+        role = explicit_role
+        json_path = role in {"JsonPath", "JsonPathNeedle"}
     dialect_value = (
         f"Some(JsonPathDialect::{dialect})" if json_path else "None"
     )
@@ -206,7 +212,8 @@ def render_scriptlet(data: dict[str, Any], platforms: int) -> str:
             indent("metadata: " + render_metadata(data) + ","),
             f"    parameters: {parameter_slice},",
             f'    parameters_known: {str(data["parameters_known"]).lower()},',
-            f'    requires_trust: {str(data["name"].lower().startswith("trusted-")).lower()},',
+            f'    parameters_variadic: {str(data.get("parameters_variadic", False)).lower()},',
+            f'    requires_trust: {str(data.get("requires_trust", data["name"].lower().startswith("trusted-"))).lower()},',
             "    trust_provenance: "
             "ProvenanceKind::IndependentlyAuthoredFactualMetadata,",
             "}",
@@ -241,12 +248,12 @@ def render_row(row: Row) -> str:
             "CompatibilityRow {",
             f"    identity: {rust_string(row.identity)},",
             "    provenance: Provenance {",
-            f'        repository: {rust_string(SOURCE_REPOSITORY)},',
-            f'        commit: {rust_string(SOURCE_COMMIT)},',
+            f'        repository: {rust_string(row.repository)},',
+            f'        commit: {rust_string(row.commit)},',
             f'        path: {rust_string(row.path)},',
             f'        blob_sha: {rust_string(row.blob_sha)},',
-            f'        license: "{SOURCE_LICENSE}",',
-            "        kind: ProvenanceKind::CopiedMitData,",
+            f'        license: {rust_string(row.license)},',
+            f"        kind: ProvenanceKind::{row.provenance_kind},",
             f"        category: CompatibilityCategory::{kind},",
             "    },",
             f"    names: {names},",
@@ -269,12 +276,12 @@ def render_source_manifest(rows: Sequence[ManifestRow]) -> str:
                     "SourceRowManifest {",
                     f"    identity: {rust_string(row.identity)},",
                     "    provenance: Provenance {",
-                    f'        repository: {rust_string(SOURCE_REPOSITORY)},',
-                    f'        commit: {rust_string(SOURCE_COMMIT)},',
+                    f'        repository: {rust_string(row.repository)},',
+                    f'        commit: {rust_string(row.commit)},',
                     f'        path: {rust_string(row.path)},',
                     f'        blob_sha: {rust_string(row.blob_sha)},',
-                    f'        license: "{SOURCE_LICENSE}",',
-                    "        kind: ProvenanceKind::CopiedMitData,",
+                    f'        license: {rust_string(row.license)},',
+                    f"        kind: ProvenanceKind::{row.provenance_kind},",
                     f"        category: CompatibilityCategory::{row.kind},",
                     "    },",
                     f"    entry_count: {row.entry_count},",
@@ -285,8 +292,31 @@ def render_source_manifest(rows: Sequence[ManifestRow]) -> str:
     return "&[\n" + ",\n".join(indent(row, 4) for row in rendered) + "\n]"
 
 
+def render_brave_redirect(name: str) -> str:
+    """Render one name-only redirect from the admitted Brave MIME resource manifest."""
+
+    data = {
+        "name": name,
+        "aliases": [],
+        "description": None,
+        "docs": None,
+        "version_added": None,
+        "version_removed": None,
+        "deprecated": False,
+        "deprecation_message": None,
+        "removed": False,
+        "removal_message": None,
+        "is_blocking": False,
+        "resource_types": ["script"],
+    }
+    return render_redirect(data)
+
+
 def generate_source(
-    rows: dict[str, list[Row]], manifest_rows: Sequence[ManifestRow], aggregate: str
+    rows: dict[str, list[Row]],
+    manifest_rows: Sequence[ManifestRow],
+    aggregate: str,
+    resource_catalogs: Sequence[ResourceCatalog] = (),
 ) -> str:
     """Render the deterministic generated Rust module."""
 
@@ -317,6 +347,22 @@ def generate_source(
         + render_source_manifest(manifest_rows)
         + ";",
     ]
+    for resource_catalog in resource_catalogs:
+        if (
+            resource_catalog.identity == "consumer/brave/adblock-resources"
+            and resource_catalog.category == "Redirect"
+        ):
+            lines.extend(
+                [
+                    "",
+                    "pub static BRAVE_REDIRECT_DATA: &[RedirectData] = &[\n"
+                    + ",\n".join(
+                        indent(render_brave_redirect(name), 4)
+                        for name in resource_catalog.names
+                    )
+                    + "\n];",
+                ]
+            )
     for group, type_name in (
         ("modifiers", "Modifier"),
         ("redirects", "Redirect"),

@@ -1,7 +1,9 @@
-//! MIT-derived compatibility metadata for supported adblock products.
+//! Generated compatibility metadata and independently authored annotations.
 //!
-//! The tables are generated from the pinned AGTree compatibility data and are
-//! embedded as static Rust values. [`PlatformRegistry`] provides the v5-style
+//! The tables are generated from pinned AGTree compatibility data plus
+//! behavior-derived factual annotations admitted under the reference policy,
+//! then embedded as static Rust values. GPL reference code and resource
+//! payloads are never copied. [`PlatformRegistry`] provides the v5-style
 //! immutable query context for built-in or custom platform/group definitions;
 //! capability support can be queried per concrete member without folding mixed
 //! group states into a Boolean. Runtime lookup does not read files, invoke

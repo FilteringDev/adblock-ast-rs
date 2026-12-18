@@ -339,20 +339,43 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
         assert_eq!(
             registry
                 .concrete_support(platform, SyntaxFeature::redirect("noop.js"))
-                .expect("Brave uBO resource"),
-            FeatureSupport::Supported
+                .expect("pinned manifest excludes unrelated uBO resource"),
+            FeatureSupport::Unsupported
         );
         assert_eq!(
             registry
                 .concrete_support(platform, SyntaxFeature::redirect("blank-js"))
-                .expect("Brave ABP resource"),
+                .expect("pinned manifest excludes unrelated ABP resource"),
+            FeatureSupport::Unsupported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::redirect("brave-fix.js"))
+                .expect("pinned Brave manifest resource"),
             FeatureSupport::Supported
         );
-        assert!(matches!(
+        assert_eq!(
             registry
-                .concrete_support(platform, SyntaxFeature::scriptlet_injection("brave-fix.js"),),
+                .concrete_support(platform, SyntaxFeature::redirect("brave-fix.js:17"),)
+                .expect("redirect priority preserves manifest identity"),
+            FeatureSupport::Supported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::scriptlet_injection("set-constant"),)
+                .expect("manifest has no scriptlet template evidence"),
+            FeatureSupport::Unsupported
+        );
+        assert!(matches!(
+            registry.concrete_support(platform, SyntaxFeature::redirect("not-a-brave-resource"),),
             Err(PlatformQueryError::UndefinedSupport { .. })
         ));
+        assert_eq!(
+            registry
+                .concrete_support(platform, SyntaxFeature::scriptlet_injection("brave-fix.js"),)
+                .expect("MIME redirect is not a scriptlet template"),
+            FeatureSupport::Unsupported
+        );
     }
 
     for platform in [
@@ -449,6 +472,17 @@ fn syntax_feature_categories_are_independent_and_trust_gated() {
                 SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet("set-constant")),
             )
             .expect("known non-trusted scriptlet"),
+        FeatureSupport::Unsupported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::BraveOsLinux,
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet(
+                    "trusted-set-cookie",
+                )),
+            )
+            .expect("known scriptlet lacks Brave consumer evidence"),
         FeatureSupport::Unsupported
     );
 }
