@@ -17,11 +17,11 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
     assert_eq!(GENERATOR_VERSION, 2);
     assert_eq!(
         GENERATED_AT_SOURCE_COMMIT,
-        "97adc0ad93458b2723f5badca95458ea99e9664e"
+        "0df6bfec6a1321499de025486a16851a90a59fe3"
     );
     assert_eq!(
         GENERATED_AGGREGATE_SHA256,
-        "9e2cb3d407be610881abaaa83414a1872434b6b9ea72e4adc296b193cb5aa91b"
+        "802783cb0d3998e0d9b881b6322e42731bc389b48e42aaf320bb31afe612ee21"
     );
 
     let modifier_rows = modifiers().rows();
@@ -32,7 +32,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
     assert_eq!(scriptlet_rows.len(), SCRIPTLET_ROW_COUNT);
     assert_eq!(
         (MODIFIER_ROW_COUNT, REDIRECT_ROW_COUNT, SCRIPTLET_ROW_COUNT),
-        (58, 53, 89)
+        (58, 65, 89)
     );
     assert_eq!(
         modifier_rows
@@ -61,10 +61,10 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             REDIRECT_ENTRY_COUNT,
             SCRIPTLET_ENTRY_COUNT
         ),
-        (150, 94, 138)
+        (150, 107, 138)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 208);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 220);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)

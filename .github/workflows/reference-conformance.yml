@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: AdguardTeam/tsurlfilter
-          ref: 97adc0ad93458b2723f5badca95458ea99e9664e
+          ref: 0df6bfec6a1321499de025486a16851a90a59fe3
           path: reference-stage/agtree
           persist-credentials: false
 

@@ -148,6 +148,10 @@ impl FilterListConverter {
 }
 
 /// Parse/convert/generate convenience facade for raw rule text.
+///
+/// Raw input parsing enables the optional structured HTML body solely so the
+/// converter can apply its bounded text-selector bridges without reparsing a
+/// semantic AST.
 #[derive(Copy, Clone, Debug, Default)]
 pub struct RawRuleConverter;
 
@@ -163,9 +167,11 @@ impl RawRuleConverter {
         parse_options: &ParseOptions,
         conversion_options: &ConversionOptions,
     ) -> Result<ConversionResult<Vec<String>>, ConversionError> {
+        let mut parse_options = parse_options.clone();
+        parse_options.parse_html_filtering_bodies = true;
         let mut parser = RuleParserPipeline::default();
         let rule = parser
-            .parse_with_options(raw_rule, parse_options)
+            .parse_with_options(raw_rule, &parse_options)
             .map_err(conversion_error_from_parse)?;
         let converted = RuleConverter::convert(&rule, conversion_options)?;
         if !converted.converted {
@@ -203,6 +209,9 @@ impl RawRuleConverter {
 }
 
 /// Parse/convert/generate convenience facade for raw filter-list text.
+///
+/// Each parsed HTML filtering body is structured for the same bounded
+/// conversion contract as [`RawRuleConverter`].
 #[derive(Copy, Clone, Debug, Default)]
 pub struct RawFilterListConverter;
 
@@ -217,8 +226,10 @@ impl RawFilterListConverter {
         parse_options: &FilterListParseOptions,
         conversion_options: &ConversionOptions,
     ) -> Result<ConversionResult<String>, ConversionError> {
+        let mut parse_options = parse_options.clone();
+        parse_options.parser.parse_html_filtering_bodies = true;
         let list = FilterListPipeline::default()
-            .parse_with_options(raw_filter_list, parse_options)
+            .parse_with_options(raw_filter_list, &parse_options)
             .map_err(conversion_error_from_parse)?;
         let converted = FilterListConverter::convert(&list, conversion_options)?;
         if !converted.converted {

@@ -8,12 +8,12 @@ use super::{
 
 pub const GENERATED_SCHEMA_VERSION: u32 = 2;
 pub const GENERATOR_VERSION: u32 = 2;
-pub const GENERATED_AT_SOURCE_COMMIT: &str = "97adc0ad93458b2723f5badca95458ea99e9664e";
-pub const GENERATED_AGGREGATE_SHA256: &str = "9e2cb3d407be610881abaaa83414a1872434b6b9ea72e4adc296b193cb5aa91b";
+pub const GENERATED_AT_SOURCE_COMMIT: &str = "0df6bfec6a1321499de025486a16851a90a59fe3";
+pub const GENERATED_AGGREGATE_SHA256: &str = "802783cb0d3998e0d9b881b6322e42731bc389b48e42aaf320bb31afe612ee21";
 pub const MODIFIER_ROW_COUNT: usize = 58;
 pub const MODIFIER_ENTRY_COUNT: usize = 150;
-pub const REDIRECT_ROW_COUNT: usize = 53;
-pub const REDIRECT_ENTRY_COUNT: usize = 94;
+pub const REDIRECT_ROW_COUNT: usize = 65;
+pub const REDIRECT_ENTRY_COUNT: usize = 107;
 pub const SCRIPTLET_ROW_COUNT: usize = 89;
 pub const SCRIPTLET_ENTRY_COUNT: usize = 138;
 
@@ -22,7 +22,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/all",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/all.yml",
             blob_sha: "d81345ceaf10f5584618716c7a66e17919422d7d",
             license: "MIT",
@@ -35,7 +35,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/app",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/app.yml",
             blob_sha: "ec7778a2f6ac8ebd8eac17635b0f28d193149649",
             license: "MIT",
@@ -48,7 +48,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/badfilter",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/badfilter.yml",
             blob_sha: "eb8c57199153fcfdcb84d2105f565d945ff01f91",
             license: "MIT",
@@ -61,7 +61,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/cname",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/cname.yml",
             blob_sha: "7e81301e2e9185be4d66c99c6b661de2b42e040f",
             license: "MIT",
@@ -74,7 +74,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/content",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/content.yml",
             blob_sha: "12a3a8dbfff807676be7e4ef5920cbfded4864a5",
             license: "MIT",
@@ -87,7 +87,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/cookie.yml",
             blob_sha: "d8145e7990495d56e14cfeb1fb7f6ab0395e37aa",
             license: "MIT",
@@ -100,7 +100,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/csp",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/csp.yml",
             blob_sha: "3789d682d22a4a38a6b5a574971d7195794c3e01",
             license: "MIT",
@@ -113,7 +113,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/denyallow",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/denyallow.yml",
             blob_sha: "4e7a3be5b97cc9b4ba406d3d6833cfef07f835cd",
             license: "MIT",
@@ -126,7 +126,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/document",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/document.yml",
             blob_sha: "f6feba06b6253ae46754733815889d71fb2a5cac",
             license: "MIT",
@@ -139,7 +139,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/domain",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/domain.yml",
             blob_sha: "8aafffabce0f859b2096d432ee46415feb776128",
             license: "MIT",
@@ -152,7 +152,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/elemhide",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/elemhide.yml",
             blob_sha: "3d629312aaced265955e18032e2b40811ddb9aec",
             license: "MIT",
@@ -165,7 +165,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/empty",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/empty.yml",
             blob_sha: "e8b6af748b1be8ff52cb281815c6658a6daf669e",
             license: "MIT",
@@ -178,7 +178,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/extension",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/extension.yml",
             blob_sha: "d48ad0869728f7528e13ecf9820388ddf79aede8",
             license: "MIT",
@@ -191,7 +191,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/first-party",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/first-party.yml",
             blob_sha: "ac8e5ecc1df296ad4417cb548418075c42972686",
             license: "MIT",
@@ -204,7 +204,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/font",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/font.yml",
             blob_sha: "05531ba18a4bf050b17ff15e5b9a05675049f86e",
             license: "MIT",
@@ -217,7 +217,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/genericblock",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/genericblock.yml",
             blob_sha: "4b724b90e6ebc75a9a152406a4b2ff094b09d8db",
             license: "MIT",
@@ -230,7 +230,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/generichide",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/generichide.yml",
             blob_sha: "78e02d73ee11de30eca805493cda79d17ee27907",
             license: "MIT",
@@ -243,7 +243,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/header",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/header.yml",
             blob_sha: "dbdc7c9c7af3543bce3d8aac6709f3f8a1708ff1",
             license: "MIT",
@@ -256,7 +256,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/hls",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/hls.yml",
             blob_sha: "33b92fb07e59e60b647b0d26808b15a683cb678e",
             license: "MIT",
@@ -269,7 +269,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/image",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/image.yml",
             blob_sha: "22332a2843501f9ee6cef0655e42982ed24079f6",
             license: "MIT",
@@ -282,7 +282,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/important",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/important.yml",
             blob_sha: "7f312625839716ffefcfb010345278b7a61d804a",
             license: "MIT",
@@ -295,7 +295,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/inline-font",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/inline-font.yml",
             blob_sha: "caed3fd3e6a2d59a6f2c78f4e4eae0d59a0d7599",
             license: "MIT",
@@ -308,7 +308,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/inline-script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/inline-script.yml",
             blob_sha: "1dfb723d71c2c63f7cf50d2066ba71f8de1b767c",
             license: "MIT",
@@ -321,7 +321,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/jsinject",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/jsinject.yml",
             blob_sha: "3b81a434405a00a270e2418b032b872892afa6a2",
             license: "MIT",
@@ -334,7 +334,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/jsonprune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/jsonprune.yml",
             blob_sha: "b886b2c211bc7c23e7dd23114632f29f89e8d6e0",
             license: "MIT",
@@ -347,7 +347,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/matchcase",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/matchcase.yml",
             blob_sha: "940d125f1632a5731ea0e882f3e9db21c4667ac5",
             license: "MIT",
@@ -360,7 +360,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/media",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/media.yml",
             blob_sha: "f5bfd34eedc2e515bc1dcc38ff935ae18b471856",
             license: "MIT",
@@ -373,7 +373,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/method",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/method.yml",
             blob_sha: "b86260a4266492e1ef001ecdec2cb3b90a5874fd",
             license: "MIT",
@@ -386,7 +386,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/mp4",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/mp4.yml",
             blob_sha: "d71ca459e452aa9fd7f8333f65eb5261c92e9e12",
             license: "MIT",
@@ -399,7 +399,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/network",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/network.yml",
             blob_sha: "e600bb9277485723428f3e032be4e8987ad931ec",
             license: "MIT",
@@ -412,7 +412,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/noop",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/noop.yml",
             blob_sha: "75a442516ee1b720239660dbe0191c36429011ae",
             license: "MIT",
@@ -425,7 +425,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/object-subrequest",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/object-subrequest.yml",
             blob_sha: "52a4b7df75581e67379f097c5c57e5fe700e3e98",
             license: "MIT",
@@ -438,7 +438,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/object",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/object.yml",
             blob_sha: "57c9de171728223bd74e10d4ed16295f6429695a",
             license: "MIT",
@@ -451,7 +451,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/other",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/other.yml",
             blob_sha: "59953f5ea7d90bed15ca7f33b15484cd3ce2514b",
             license: "MIT",
@@ -464,7 +464,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/permissions",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/permissions.yml",
             blob_sha: "a3ccff5ada7928b584a515bc45ce7c9f60da28a0",
             license: "MIT",
@@ -477,7 +477,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/ping",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/ping.yml",
             blob_sha: "090563e935210a795c48a8fba1b04e63ea867f80",
             license: "MIT",
@@ -490,7 +490,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/popunder",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/popunder.yml",
             blob_sha: "a8bc8750f1f6912a2583c7123b8505ffdda45dc9",
             license: "MIT",
@@ -503,7 +503,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/popup",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/popup.yml",
             blob_sha: "7e25ef20261ea68e82b6d8a4d405c896e114815f",
             license: "MIT",
@@ -516,7 +516,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/redirect-rule",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/redirect-rule.yml",
             blob_sha: "817553141231c66a55f49308a36984a99cfd4449",
             license: "MIT",
@@ -529,7 +529,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/redirect",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/redirect.yml",
             blob_sha: "e056715599f1b664d0fa1e9ed2693c9bad8f38b6",
             license: "MIT",
@@ -542,7 +542,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/referrerpolicy",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/referrerpolicy.yml",
             blob_sha: "ec52a4b678f2aff672d52063e55717e639035f2a",
             license: "MIT",
@@ -555,7 +555,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/removeheader",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/removeheader.yml",
             blob_sha: "de64ceefba1fd1fb28e0cc104d22d51341653423",
             license: "MIT",
@@ -568,7 +568,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/removeparam",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/removeparam.yml",
             blob_sha: "4d76fb940151f47a56e2e4f61560cad572bae95e",
             license: "MIT",
@@ -581,7 +581,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/replace",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/replace.yml",
             blob_sha: "e8d089445cddbd7d54d217f4e3aff19ff08e8021",
             license: "MIT",
@@ -594,7 +594,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/script.yml",
             blob_sha: "46837fe5e1733b745550d5980c60eb6eaa8d7610",
             license: "MIT",
@@ -607,7 +607,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/specifichide",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/specifichide.yml",
             blob_sha: "708b09b74dc834c55f5498565f95cdd7051456d5",
             license: "MIT",
@@ -620,7 +620,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/stealth",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/stealth.yml",
             blob_sha: "0ec321577034aa0d3ed36d079580f8c2ddc28122",
             license: "MIT",
@@ -633,7 +633,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/strict1p",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/strict1p.yml",
             blob_sha: "38241db37993e6f0021317fb35f6aedd7be02c2f",
             license: "MIT",
@@ -646,7 +646,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/strict3p",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/strict3p.yml",
             blob_sha: "8b97370e6dac50fa8aff4fd9afdcc31791efba87",
             license: "MIT",
@@ -659,7 +659,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/stylesheet",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/stylesheet.yml",
             blob_sha: "6bb92fa731fc97ec473a6df3e3c1ba5f20bcefd7",
             license: "MIT",
@@ -672,7 +672,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/subdocument",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/subdocument.yml",
             blob_sha: "720ed9031182c2912e28fe04400bed12066d66da",
             license: "MIT",
@@ -685,7 +685,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/third-party",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/third-party.yml",
             blob_sha: "dd12acd416b56005da9635ad6d60b3d4892859d8",
             license: "MIT",
@@ -698,7 +698,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/to",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/to.yml",
             blob_sha: "833ac1af2f6947fbd2d6e844a105a8e327cf1c50",
             license: "MIT",
@@ -711,7 +711,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/urlblock",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/urlblock.yml",
             blob_sha: "7121223accd46e6ae2aedf3e933bbd72f7f3ffa1",
             license: "MIT",
@@ -724,7 +724,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/urltransform",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/urltransform.yml",
             blob_sha: "f1a45f5e27a637038406ce35b2fb6d8c914e9375",
             license: "MIT",
@@ -737,7 +737,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/webrtc",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/webrtc.yml",
             blob_sha: "82685f7b0dd3e7f94c8c08c5c5f9df3f7f94462c",
             license: "MIT",
@@ -750,7 +750,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/websocket",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/websocket.yml",
             blob_sha: "b38032f07876b38a0f8ecae700dd551296d546f8",
             license: "MIT",
@@ -763,7 +763,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "modifiers/xmlhttprequest",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/xmlhttprequest.yml",
             blob_sha: "a4e7e1ec2c8676ec878eb91e0cb3cc0d902d0fa6",
             license: "MIT",
@@ -776,7 +776,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/platforms",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/platforms.ts",
             blob_sha: "e3b938a2e41fc0beeb0df45f71e11dcad78997f5",
             license: "MIT",
@@ -789,7 +789,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/1x1-transparent.gif",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/1x1-transparent.gif.yml",
             blob_sha: "245ef2234621b11366dcdb90941a9f7de0d143f8",
             license: "MIT",
@@ -802,7 +802,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/2x2-transparent.png",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/2x2-transparent.png.yml",
             blob_sha: "a5640f29e1415de6e276d11a0df3cf2ada20e1a8",
             license: "MIT",
@@ -815,7 +815,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/32x32-transparent.png",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/32x32-transparent.png.yml",
             blob_sha: "da96e599aef002bcd353c778fec6527fe086e1a4",
             license: "MIT",
@@ -828,7 +828,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/3x2-transparent.png",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/3x2-transparent.png.yml",
             blob_sha: "370e6c4ecc893e8c90987c20ba818b23ff9de592",
             license: "MIT",
@@ -838,10 +838,62 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 3,
     },
     SourceRowManifest {
+        identity: "redirects/adobe-analytics",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-analytics.yml",
+            blob_sha: "6c29a2fe93847f013057f47bd19dbba0b881eca4",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/adobe-tags",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-tags.yml",
+            blob_sha: "fa0b905829b51e652a9665c86f301a13cad5e6d1",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/adobe-target",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-target.yml",
+            blob_sha: "c39cdf1997941bdf05e331fd3342b9382d33630d",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/adobe-visitor",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-visitor.yml",
+            blob_sha: "e8ddac03bc67766bb09f899cd7f5f0d9ad625e1e",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "redirects/amazon-apstag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/amazon-apstag.yml",
             blob_sha: "5401414811e33847d1c5fb10ab826871807e5749",
             license: "MIT",
@@ -854,7 +906,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/amazon_ads.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/amazon_ads.js.yml",
             blob_sha: "3c1bdd1f5684216f0bf310b29d6af04f247ae781",
             license: "MIT",
@@ -867,7 +919,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/ampproject_v0.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/ampproject_v0.js.yml",
             blob_sha: "2c65f3e5c16f323249d1358828782bd8c3595693",
             license: "MIT",
@@ -880,7 +932,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/ati-smarttag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/ati-smarttag.yml",
             blob_sha: "a880c2c8e927a62cbd1943269b85ad6a90898b02",
             license: "MIT",
@@ -893,20 +945,20 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/chartbeat.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/chartbeat.js.yml",
-            blob_sha: "0c3d3cc44b1f632a8e86c070ab5405576aa0a965",
+            blob_sha: "82c9248b3e95aa4270e8f5e6e4216659efb70b7e",
             license: "MIT",
             kind: ProvenanceKind::CopiedMitData,
             category: CompatibilityCategory::Redirect,
         },
-        entry_count: 1,
+        entry_count: 2,
     },
     SourceRowManifest {
         identity: "redirects/click2load.html",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/click2load.html.yml",
             blob_sha: "ab7ff3194d628bf977fe12e764ec6475322c91c0",
             license: "MIT",
@@ -916,10 +968,23 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 2,
     },
     SourceRowManifest {
+        identity: "redirects/cxense",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/cxense.yml",
+            blob_sha: "42961312bda873b10b04da4dca31bbb2d4d8960f",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "redirects/didomi-loader",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/didomi-loader.yml",
             blob_sha: "793f2d6c0cf2d2d79bc84da32d7629dec839c895",
             license: "MIT",
@@ -932,7 +997,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/empty",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/empty.yml",
             blob_sha: "0df445f8b14ce11ccd25db5972b9862f86fa1faf",
             license: "MIT",
@@ -945,7 +1010,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/fingerprintjs2",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/fingerprintjs2.yml",
             blob_sha: "385dca496a6af23990de216cf517b8cd80c44a4b",
             license: "MIT",
@@ -958,7 +1023,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/fingerprintjs3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/fingerprintjs3.yml",
             blob_sha: "7c693cb7e643b179493634edfb159aef777e45c4",
             license: "MIT",
@@ -971,7 +1036,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/gemius",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/gemius.yml",
             blob_sha: "931880526fc7239cea76a7d413023d15df176567",
             license: "MIT",
@@ -984,7 +1049,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/google-analytics-ga",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics-ga.yml",
             blob_sha: "07a7ac4b861ceb802fcc4e2c93dc6de5dd7d89f3",
             license: "MIT",
@@ -997,7 +1062,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/google-analytics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics.yml",
             blob_sha: "6c137b1528088658e3ddaf5fa854c37156aece2c",
             license: "MIT",
@@ -1010,7 +1075,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/google-analytics_cx_api.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics_cx_api.js.yml",
             blob_sha: "d6b69e95650261ec6a13a397cd3b5e36b3f37b02",
             license: "MIT",
@@ -1023,7 +1088,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/google-analytics_inpage_linkid.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics_inpage_linkid.js.yml",
             blob_sha: "3fc56ea9e1576b393c3bbf705ecf11600a1335dc",
             license: "MIT",
@@ -1036,7 +1101,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/google-ima3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-ima3.yml",
             blob_sha: "f4d290d7306af25d3749ac5a03aec0ff0767a343",
             license: "MIT",
@@ -1049,7 +1114,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/googlesyndication-adsbygoogle",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/googlesyndication-adsbygoogle.yml",
             blob_sha: "f62d2ad5e60ca8adeee4c36eaa2fb149074c03cc",
             license: "MIT",
@@ -1062,7 +1127,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/googletagservices-gpt",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/googletagservices-gpt.yml",
             blob_sha: "63b8d01f82746bb0e06fb43cca97edfff7e8d4b9",
             license: "MIT",
@@ -1075,9 +1140,35 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/hd-main.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/hd-main.js.yml",
             blob_sha: "ebad96512df8ca64675f61c5cca162d65f53a6eb",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/jad",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/jad.yml",
+            blob_sha: "5450b5cba6e8e10f289917f0bb643e7e421c5ffe",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/kameleoon",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/kameleoon.yml",
+            blob_sha: "26da9db89c646de22ed5e84bb49547ddf773b1cc",
             license: "MIT",
             kind: ProvenanceKind::CopiedMitData,
             category: CompatibilityCategory::Redirect,
@@ -1088,7 +1179,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/matomo",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/matomo.yml",
             blob_sha: "b4e57a3dd5708699e40055306e312686ebc4ecf1",
             license: "MIT",
@@ -1101,7 +1192,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/metrika-yandex-tag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/metrika-yandex-tag.yml",
             blob_sha: "e6cbe3971079302967789f48660f88091c852f9f",
             license: "MIT",
@@ -1114,7 +1205,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/metrika-yandex-watch",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/metrika-yandex-watch.yml",
             blob_sha: "054fee0a9da4049817fe387d9e314bd316e674b6",
             license: "MIT",
@@ -1127,7 +1218,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/naver-wcslog",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/naver-wcslog.yml",
             blob_sha: "85b3fe7f0ec4c119b3014cad68f9be532a661718",
             license: "MIT",
@@ -1140,7 +1231,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/no-protected-audience",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/no-protected-audience.yml",
             blob_sha: "fc712dadf8d7112b82a76355afe0029fe084da90",
             license: "MIT",
@@ -1153,7 +1244,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/no-topics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/no-topics.yml",
             blob_sha: "5c5ef8a93bbda09b4389a62c439b7e3eb784ce73",
             license: "MIT",
@@ -1166,7 +1257,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noeval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noeval.yml",
             blob_sha: "7a3db5e1d02d1d432cb523c8c20929efc532b62b",
             license: "MIT",
@@ -1179,7 +1270,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noop-0.5s.mp3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noop-0.5s.mp3.yml",
             blob_sha: "cdd82f6e16c14c89bcd4037c13fd81c5c47479e3",
             license: "MIT",
@@ -1192,7 +1283,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopcss",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopcss.yml",
             blob_sha: "0c1e6f1cb5ec51d1e12aeda1d8c74fcc5e4fe998",
             license: "MIT",
@@ -1205,7 +1296,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopframe",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopframe.yml",
             blob_sha: "d5ae1dfad936e19f782e2b1e775cc3d2b6cb9d9c",
             license: "MIT",
@@ -1218,7 +1309,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopjs",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopjs.yml",
             blob_sha: "f1f5a1a4dd23bfb033641ced6323bdb73368d29f",
             license: "MIT",
@@ -1231,7 +1322,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopjson",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopjson.yml",
             blob_sha: "c8724a269183131855e97f4d922fd82c7fd5ca28",
             license: "MIT",
@@ -1244,7 +1335,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopmp3-0.1s",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopmp3-0.1s.yml",
             blob_sha: "c39d868f79e0ef69859453f13846b9fc058e6565",
             license: "MIT",
@@ -1257,7 +1348,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopmp4-1s",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopmp4-1s.yml",
             blob_sha: "c2ae2cb53b2bdb967d175a591511502555ad41d8",
             license: "MIT",
@@ -1270,7 +1361,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/nooptext",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/nooptext.yml",
             blob_sha: "9c912ebb92515e122b63424fb0ac81cb1b3459ea",
             license: "MIT",
@@ -1283,7 +1374,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopvast-2.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvast-2.0.yml",
             blob_sha: "e6dacb007dc4bb7b811c8d5baba08d6b83c96d55",
             license: "MIT",
@@ -1296,7 +1387,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopvast-3.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvast-3.0.yml",
             blob_sha: "aa7f43bcccbf5d76a0f1986f539383d4ca180313",
             license: "MIT",
@@ -1309,7 +1400,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopvast-4.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvast-4.0.yml",
             blob_sha: "bca2b9c7f671986664b9f7b1dc47fda7542a0928",
             license: "MIT",
@@ -1322,7 +1413,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/noopvmap-1.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvmap-1.0.yml",
             blob_sha: "2aa1a921ac67e06af7e95cf601019b568adfbf4b",
             license: "MIT",
@@ -1335,7 +1426,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/nowebrtc",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/nowebrtc.yml",
             blob_sha: "627b1e8399bccfd74a42d5059ce422aeb0f297fb",
             license: "MIT",
@@ -1345,10 +1436,23 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 2,
     },
     SourceRowManifest {
+        identity: "redirects/optimizely",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/optimizely.yml",
+            blob_sha: "7e3b73aac02361af36185472cb411283e0bedde4",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "redirects/outbrain-widget.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/outbrain-widget.js.yml",
             blob_sha: "43bef297c35b0f20fc62e30afd15f5673f315d75",
             license: "MIT",
@@ -1361,9 +1465,22 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/pardot-1.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/pardot-1.0.yml",
             blob_sha: "acf7c50fc506e9ac30ef876f75df48e581b13ba1",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/piano-analytics",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/piano-analytics.yml",
+            blob_sha: "aa773ca32989d523a81efdb0d2c847aa6c796416",
             license: "MIT",
             kind: ProvenanceKind::CopiedMitData,
             category: CompatibilityCategory::Redirect,
@@ -1374,7 +1491,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/prebid-ads",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prebid-ads.yml",
             blob_sha: "15d41af193b1bd934c4ef7dc214edc623b6ff7fc",
             license: "MIT",
@@ -1387,7 +1504,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/prebid",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prebid.yml",
             blob_sha: "2a0325b3eac5339f92a8cf38cc6769ebf7164ae9",
             license: "MIT",
@@ -1400,7 +1517,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/prevent-bab",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-bab.yml",
             blob_sha: "5d7727799e917c445eeaaee3a0f08efdf0f4da76",
             license: "MIT",
@@ -1413,7 +1530,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/prevent-bab2",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-bab2.yml",
             blob_sha: "68abf1e4698cb673d1f4d220a39e96ef462678f4",
             license: "MIT",
@@ -1426,7 +1543,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/prevent-fab-3.2.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-fab-3.2.0.yml",
             blob_sha: "562f3b5ad5ecfcfadda886a889e564af9f1012c5",
             license: "MIT",
@@ -1439,7 +1556,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/prevent-popads-net",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-popads-net.yml",
             blob_sha: "d5edfbdf699d3f73af5cb7c0847932e4827d9273",
             license: "MIT",
@@ -1452,7 +1569,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "redirects/scorecardresearch-beacon",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/scorecardresearch-beacon.yml",
             blob_sha: "6a01587ba9a3e34a799e46259cd8011e81a5a160",
             license: "MIT",
@@ -1462,10 +1579,23 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 2,
     },
     SourceRowManifest {
+        identity: "redirects/sensors-analytics",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/sensors-analytics.yml",
+            blob_sha: "d8ff0786226f26da1ff6c37487e484d30a523a56",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "redirects/set-popads-dummy",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/set-popads-dummy.yml",
             blob_sha: "57c2c46c854cfc1afd6d470401d40e586243d244",
             license: "MIT",
@@ -1475,10 +1605,36 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 2,
     },
     SourceRowManifest {
+        identity: "redirects/vwo",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/vwo.yml",
+            blob_sha: "6ec15816aefe5c58d425e5f4cc6e9bb3fa7ff1e0",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "redirects/wurfl",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/wurfl.yml",
+            blob_sha: "c9354a0d12fa8b02c35ae5e8155f47eabb031d90",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "schema/base",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/base.ts",
             blob_sha: "9cdf3ab92a5e473ff9a86fe9a8217aabb44ab427",
             license: "MIT",
@@ -1491,7 +1647,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/index",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/index.ts",
             blob_sha: "483d731e5e0576ec4a1fb46055c05598ac801f7e",
             license: "MIT",
@@ -1504,7 +1660,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/modifier",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/modifier.ts",
             blob_sha: "5c4ee35f729ddcb48ad0426d67b73b7ce29d2b9d",
             license: "MIT",
@@ -1517,7 +1673,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/platform",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/platform.ts",
             blob_sha: "73c7866d9e47c06cd1e540f3dae072fd0461dcad",
             license: "MIT",
@@ -1530,7 +1686,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/redirect",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/redirect.ts",
             blob_sha: "04540c94311ea5103f60b32d3aa9e7ee08fab5a5",
             license: "MIT",
@@ -1543,7 +1699,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/resource-type",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/resource-type.ts",
             blob_sha: "6990dc543e43d1346635f9a0a490fe2dc94ea009",
             license: "MIT",
@@ -1556,7 +1712,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "schema/scriptlet",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/schemas/scriptlet.ts",
             blob_sha: "d14e481d20e4fd8a5c4501e22439d9a9b1b43fef",
             license: "MIT",
@@ -1569,7 +1725,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/abort-current-inline-script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-current-inline-script.yml",
             blob_sha: "4b37983a4e0a9b75a4e097e132452c69c573c53f",
             license: "MIT",
@@ -1582,7 +1738,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/abort-on-property-read",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-on-property-read.yml",
             blob_sha: "b90537702946123445dc8b62ef3553dacb3cd7a6",
             license: "MIT",
@@ -1595,7 +1751,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/abort-on-property-write",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-on-property-write.yml",
             blob_sha: "64fd673982beabc6bfda1e44ed10ef23146fdce6",
             license: "MIT",
@@ -1608,7 +1764,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/abort-on-stack-trace",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-on-stack-trace.yml",
             blob_sha: "b43f04f13afb12206efb36b471fc8d54e1ad6a25",
             license: "MIT",
@@ -1621,7 +1777,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/adjust-setInterval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/adjust-setInterval.yml",
             blob_sha: "83eb709a6d3e63ef4feb612bb34200f246e8a49a",
             license: "MIT",
@@ -1634,7 +1790,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/adjust-setTimeout",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/adjust-setTimeout.yml",
             blob_sha: "a5d60e74843a60da541b0c4342a1f48dcefe555d",
             license: "MIT",
@@ -1647,7 +1803,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/amazon-apstag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/amazon-apstag.yml",
             blob_sha: "f1af7267c99a4ba9e7cedeb0b93c2b15601381a2",
             license: "MIT",
@@ -1660,7 +1816,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/call-nothrow",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/call-nothrow.yml",
             blob_sha: "04cca544e80c5b93ec061fb7475c58df5c5e34b2",
             license: "MIT",
@@ -1673,7 +1829,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/close-window",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/close-window.yml",
             blob_sha: "ab4796bb9b6117a66bd988a43e2f6326f606d750",
             license: "MIT",
@@ -1686,7 +1842,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/debug-current-inline-script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/debug-current-inline-script.yml",
             blob_sha: "d8a012cd5ff105d17e273c1e4f86501e3a635f2f",
             license: "MIT",
@@ -1699,7 +1855,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/debug-on-property-read",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/debug-on-property-read.yml",
             blob_sha: "1f4c4ed23c67f97978ad5d6b27771233ba72f171",
             license: "MIT",
@@ -1712,7 +1868,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/debug-on-property-write",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/debug-on-property-write.yml",
             blob_sha: "a43f6becb158e86086dfbe5d08536d3305f32750",
             license: "MIT",
@@ -1725,7 +1881,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/didomi-loader",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/didomi-loader.yml",
             blob_sha: "34d5533f437b0a887867d05023187d59ea3a6eae",
             license: "MIT",
@@ -1738,7 +1894,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/dir-string",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/dir-string.yml",
             blob_sha: "905cdbb00b3d85868403cc5b0c40ca939cfcfa4c",
             license: "MIT",
@@ -1751,7 +1907,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/disable-newtab-links",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/disable-newtab-links.yml",
             blob_sha: "5bd7ec0895ba798d22bdadecc4bb509ba55d5318",
             license: "MIT",
@@ -1764,7 +1920,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/evaldata-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/evaldata-prune.yml",
             blob_sha: "1a1f396c0682b0d01884db8a9e874d29dce2d23a",
             license: "MIT",
@@ -1777,7 +1933,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/fingerprintjs2",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/fingerprintjs2.yml",
             blob_sha: "5b8f6fbb8fcff3be230fc06aa455db230923c01a",
             license: "MIT",
@@ -1790,7 +1946,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/fingerprintjs3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/fingerprintjs3.yml",
             blob_sha: "dd823bbdeb23676f4ea14acd046b338450c86163",
             license: "MIT",
@@ -1803,7 +1959,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/gemius",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/gemius.yml",
             blob_sha: "8d512cb5261fc762881493aa83fd1f97b655608d",
             license: "MIT",
@@ -1816,7 +1972,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/google-analytics-ga",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/google-analytics-ga.yml",
             blob_sha: "0102f246374a8411fc9e14cb3e06a7ae23dbabcb",
             license: "MIT",
@@ -1829,7 +1985,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/google-analytics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/google-analytics.yml",
             blob_sha: "4015ad32038472d5a8c9349d29876a057dc6d18b",
             license: "MIT",
@@ -1842,7 +1998,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/google-ima3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/google-ima3.yml",
             blob_sha: "00f5745cdbb92c1f4fd5a3e00775ac050c2e8cb1",
             license: "MIT",
@@ -1855,7 +2011,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/googlesyndication-adsbygoogle",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/googlesyndication-adsbygoogle.yml",
             blob_sha: "3c275e11cd837bb68f39ad13d5b1cbabf9230279",
             license: "MIT",
@@ -1868,7 +2024,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/googletagservices-gpt",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/googletagservices-gpt.yml",
             blob_sha: "b5330943187d18fc2b66bd2d4fd1bd13ec128a58",
             license: "MIT",
@@ -1881,7 +2037,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/hide-in-shadow-dom",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/hide-in-shadow-dom.yml",
             blob_sha: "b62bf97d263468b7da2a0c884f4534f160eae5af",
             license: "MIT",
@@ -1894,7 +2050,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/href-sanitizer",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/href-sanitizer.yml",
             blob_sha: "119489faa96a9f44bb8ce461f7126e4ff9a2dc0e",
             license: "MIT",
@@ -1907,7 +2063,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/inject-css-in-shadow-dom",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/inject-css-in-shadow-dom.yml",
             blob_sha: "80087a5c2807d671bbb8670076f71cecd83adc63",
             license: "MIT",
@@ -1920,7 +2076,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/json-prune-fetch-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/json-prune-fetch-response.yml",
             blob_sha: "95918b87939eb939816fa967fab960ba39561224",
             license: "MIT",
@@ -1933,7 +2089,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/json-prune-xhr-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/json-prune-xhr-response.yml",
             blob_sha: "877fa6ac4aa0169aafeeee46882e5910ed7ebd6a",
             license: "MIT",
@@ -1946,7 +2102,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/json-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/json-prune.yml",
             blob_sha: "a7bf603f74e9ce7053b8f9e98c783267b63b2b43",
             license: "MIT",
@@ -1959,7 +2115,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/log-addEventListener",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log-addEventListener.yml",
             blob_sha: "7125694e6d3bbff26108b6007b372ce1afb99a75",
             license: "MIT",
@@ -1972,7 +2128,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/log-eval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log-eval.yml",
             blob_sha: "798a5d5db164b720f4d87574a5fd982e4c4108e2",
             license: "MIT",
@@ -1985,7 +2141,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/log-on-stack-trace",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log-on-stack-trace.yml",
             blob_sha: "5006665c4f39f0671b800f7732591be719f780b7",
             license: "MIT",
@@ -1998,7 +2154,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/log",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log.yml",
             blob_sha: "84f1ae669e324c6ee0152199518a74d8dbce2a60",
             license: "MIT",
@@ -2011,7 +2167,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/m3u-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/m3u-prune.yml",
             blob_sha: "47c067e5a5b7cfc4c4263d83728b956c07f58122",
             license: "MIT",
@@ -2024,7 +2180,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/matomo",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/matomo.yml",
             blob_sha: "91152210720aca117cfba777046a9981dba7926f",
             license: "MIT",
@@ -2037,7 +2193,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/metrika-yandex-tag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/metrika-yandex-tag.yml",
             blob_sha: "2d60b7fd1aad75fd6e462b3eb37e02accedbd9a6",
             license: "MIT",
@@ -2050,7 +2206,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/metrika-yandex-watch",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/metrika-yandex-watch.yml",
             blob_sha: "18eec57f50924254d7c7ca1a995711bf2dd409f2",
             license: "MIT",
@@ -2063,7 +2219,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/naver-wcslog",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/naver-wcslog.yml",
             blob_sha: "95dc4e1f966a255e652384ee3c1f686a7ef2b800",
             license: "MIT",
@@ -2076,7 +2232,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/no-protected-audience",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/no-protected-audience.yml",
             blob_sha: "9088e5368e6b2b55133d96fc61cd154099f1f926",
             license: "MIT",
@@ -2089,7 +2245,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/no-topics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/no-topics.yml",
             blob_sha: "e0ccc5e04b4b877928a65ccb17f269cac48acaef",
             license: "MIT",
@@ -2102,7 +2258,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/noeval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/noeval.yml",
             blob_sha: "11328198dedda7890c658ce28595118bace7a5b3",
             license: "MIT",
@@ -2115,7 +2271,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/nowebrtc",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/nowebrtc.yml",
             blob_sha: "7effb2925ea247a29c198374d2a99ae448db51a8",
             license: "MIT",
@@ -2128,7 +2284,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/pardot-1.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/pardot-1.0.yml",
             blob_sha: "6d0c43c1fe4045cf86b6711a64d933e6df88c7ca",
             license: "MIT",
@@ -2141,7 +2297,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prebid",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prebid.yml",
             blob_sha: "18270eed79d455ce383eda5dda97892db38e654a",
             license: "MIT",
@@ -2154,7 +2310,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-addEventListener",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-addEventListener.yml",
             blob_sha: "8f5a67c8d2afd467f4646aee265cc06c5f000942",
             license: "MIT",
@@ -2167,7 +2323,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-adfly",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-adfly.yml",
             blob_sha: "d4e7d4fab50eb8626f1d094cf37191319b00f67f",
             license: "MIT",
@@ -2180,7 +2336,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-bab",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-bab.yml",
             blob_sha: "b63888445af99773d020ff6f6e88ca1b4ed8a6e4",
             license: "MIT",
@@ -2193,7 +2349,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-canvas",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-canvas.yml",
             blob_sha: "3f60bd2965b22a4564e0bee2cac5755451ac4490",
             license: "MIT",
@@ -2206,7 +2362,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-element-src-loading",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-element-src-loading.yml",
             blob_sha: "a245f4ec0ef9ce6d5efc1ca0660ec0554a3c59e9",
             license: "MIT",
@@ -2219,7 +2375,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-eval-if",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-eval-if.yml",
             blob_sha: "71529a6dcb60e1afc173f6a5aab4822c9d0f5c98",
             license: "MIT",
@@ -2232,7 +2388,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-fab-3.2.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-fab-3.2.0.yml",
             blob_sha: "ec194974f6a9a2ef367f7cdc948b4e08abb64145",
             license: "MIT",
@@ -2245,7 +2401,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-fetch",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-fetch.yml",
             blob_sha: "2bef5268ad128134373ab852259eec7ad3b2201c",
             license: "MIT",
@@ -2258,7 +2414,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-innerHTML",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-innerHTML.yml",
             blob_sha: "38bf0138af088d21b8496f71d04f7982f8c3070e",
             license: "MIT",
@@ -2271,7 +2427,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-popads-net",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-popads-net.yml",
             blob_sha: "f7491b23fca6cc6fe0356c77b354e9f0b03ffa12",
             license: "MIT",
@@ -2284,7 +2440,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-refresh",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-refresh.yml",
             blob_sha: "d1361a4a4635d909748ec7611c62eb7f7b43c79f",
             license: "MIT",
@@ -2297,7 +2453,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-requestAnimationFrame",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-requestAnimationFrame.yml",
             blob_sha: "5bb52b26c4223a8085d933f4e2855735671de5e1",
             license: "MIT",
@@ -2310,7 +2466,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-setInterval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-setInterval.yml",
             blob_sha: "c83732e6ffc9e34ce5c33a0d9d656ac259f9736a",
             license: "MIT",
@@ -2323,7 +2479,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-setTimeout",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-setTimeout.yml",
             blob_sha: "46475eed8bcef5714d7a6c4876600f3ad4e70ed3",
             license: "MIT",
@@ -2336,7 +2492,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-window-open",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-window-open.yml",
             blob_sha: "c4e7000c336bbdade6d9babc1a400879cfcca2b2",
             license: "MIT",
@@ -2349,7 +2505,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/prevent-xhr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-xhr.yml",
             blob_sha: "c3dfcbd10b00cbfca5caf06338cf7d2bbdb9e269",
             license: "MIT",
@@ -2362,7 +2518,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/remove-attr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-attr.yml",
             blob_sha: "d244d399ec46730cf0a30dd519384fdd05a110bb",
             license: "MIT",
@@ -2375,7 +2531,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/remove-class",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-class.yml",
             blob_sha: "61f54f066dfbbb95a6e946ed2c0f5c0fbae0bc93",
             license: "MIT",
@@ -2388,7 +2544,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/remove-cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-cookie.yml",
             blob_sha: "e3476f56b3b39f60b8a68ae3445dd91a0d701e6b",
             license: "MIT",
@@ -2401,7 +2557,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/remove-in-shadow-dom",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-in-shadow-dom.yml",
             blob_sha: "8a2db392c64b2f3148e4845eef97531cebb5d455",
             license: "MIT",
@@ -2414,7 +2570,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/remove-node-text",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-node-text.yml",
             blob_sha: "c8bd2234ac749d1bab43d49e861d2b6345d880e9",
             license: "MIT",
@@ -2427,7 +2583,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/scorecardresearch-beacon",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/scorecardresearch-beacon.yml",
             blob_sha: "f071d36c703228a438b14f2cf40cb9a5a189ead1",
             license: "MIT",
@@ -2440,7 +2596,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-attr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-attr.yml",
             blob_sha: "8fae3b4f7c1a5fb6e741d5d1a438015c3b8c9261",
             license: "MIT",
@@ -2453,7 +2609,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-constant",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-constant.yml",
             blob_sha: "5410c37913cd4e7be7e88ca8b26958b55066d60e",
             license: "MIT",
@@ -2466,7 +2622,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-cookie-reload",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-cookie-reload.yml",
             blob_sha: "7e2200b4289f22e87fcb96788fc39d6b4de95590",
             license: "MIT",
@@ -2479,7 +2635,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-cookie.yml",
             blob_sha: "95f8b6a794089cd508135b36125713c7411ea972",
             license: "MIT",
@@ -2492,7 +2648,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-local-storage-item",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-local-storage-item.yml",
             blob_sha: "c566b63cf2af0b20d198332a2d7967b70bf4c0a0",
             license: "MIT",
@@ -2505,7 +2661,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-popads-dummy",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-popads-dummy.yml",
             blob_sha: "646543cdfa6eb86de54fb82f6f08d59c3f2efa59",
             license: "MIT",
@@ -2518,7 +2674,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/set-session-storage-item",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-session-storage-item.yml",
             blob_sha: "e2d4aec2d79ed7cfe1eb1f199b8538ba10433313",
             license: "MIT",
@@ -2531,7 +2687,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/spoof-css",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/spoof-css.yml",
             blob_sha: "07410145e1a206605582b3ad651e19c84e6e307e",
             license: "MIT",
@@ -2544,7 +2700,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-click-element",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-click-element.yml",
             blob_sha: "fc5d72f67589dfb4289a299b47b0c7d55b81f03d",
             license: "MIT",
@@ -2557,7 +2713,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-create-element",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-create-element.yml",
             blob_sha: "37f9cc102d71187880c69fb8fce1994695685254",
             license: "MIT",
@@ -2570,7 +2726,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-dispatch-event",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-dispatch-event.yml",
             blob_sha: "9bb66bdf00cc2a8cf93289157fb91e713cca5976",
             license: "MIT",
@@ -2583,7 +2739,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-prune-inbound-object",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-prune-inbound-object.yml",
             blob_sha: "d6b2db538199bd338ca40e6d688253a2d17a743e",
             license: "MIT",
@@ -2596,7 +2752,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-replace-fetch-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-replace-fetch-response.yml",
             blob_sha: "27073ab1096b9b50b3b275db8c3925830291af0b",
             license: "MIT",
@@ -2609,7 +2765,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-replace-node-text",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-replace-node-text.yml",
             blob_sha: "4443363cbb67f0b08149b4821940c0e003a26ae2",
             license: "MIT",
@@ -2622,7 +2778,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-replace-xhr-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-replace-xhr-response.yml",
             blob_sha: "1d0ddd77678a890ef5fe74a1318545eb7e2d5252",
             license: "MIT",
@@ -2635,7 +2791,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-set-attr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-attr.yml",
             blob_sha: "5b3e95230ff663c103f9b53c7dc4d0539bbd4e0b",
             license: "MIT",
@@ -2648,7 +2804,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-set-constant",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-constant.yml",
             blob_sha: "d5897b0a828d42ec6d2d7b1bc04b463964136801",
             license: "MIT",
@@ -2661,7 +2817,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-set-cookie-reload",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-cookie-reload.yml",
             blob_sha: "773f67891146fda6c7848857eb79e3c78d0d2818",
             license: "MIT",
@@ -2674,7 +2830,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-set-cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-cookie.yml",
             blob_sha: "79dac2fda3e44592da92f3814404ecc770d02d37",
             license: "MIT",
@@ -2687,7 +2843,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-set-local-storage-item",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-local-storage-item.yml",
             blob_sha: "68be3e4a9ee063cff462522686ab2a59d896cf2b",
             license: "MIT",
@@ -2700,7 +2856,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/trusted-suppress-native-method",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-suppress-native-method.yml",
             blob_sha: "96e2a9bbbc723c823ddc849397b4da5a43780a2f",
             license: "MIT",
@@ -2713,7 +2869,7 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         identity: "scriptlets/xml-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/xml-prune.yml",
             blob_sha: "50bc276622f92d4a967919dcd8c5369d96ef77b2",
             license: "MIT",
@@ -2729,7 +2885,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/all",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/all.yml",
             blob_sha: "d81345ceaf10f5584618716c7a66e17919422d7d",
             license: "MIT",
@@ -2800,7 +2956,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/app",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/app.yml",
             blob_sha: "ec7778a2f6ac8ebd8eac17635b0f28d193149649",
             license: "MIT",
@@ -2843,7 +2999,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/badfilter",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/badfilter.yml",
             blob_sha: "eb8c57199153fcfdcb84d2105f565d945ff01f91",
             license: "MIT",
@@ -2914,7 +3070,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/cname",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/cname.yml",
             blob_sha: "7e81301e2e9185be4d66c99c6b661de2b42e040f",
             license: "MIT",
@@ -2957,7 +3113,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/content",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/content.yml",
             blob_sha: "12a3a8dbfff807676be7e4ef5920cbfded4864a5",
             license: "MIT",
@@ -3000,7 +3156,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/cookie.yml",
             blob_sha: "d8145e7990495d56e14cfeb1fb7f6ab0395e37aa",
             license: "MIT",
@@ -3043,7 +3199,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/csp",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/csp.yml",
             blob_sha: "3789d682d22a4a38a6b5a574971d7195794c3e01",
             license: "MIT",
@@ -3142,7 +3298,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/denyallow",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/denyallow.yml",
             blob_sha: "4e7a3be5b97cc9b4ba406d3d6833cfef07f835cd",
             license: "MIT",
@@ -3213,7 +3369,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/document",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/document.yml",
             blob_sha: "f6feba06b6253ae46754733815889d71fb2a5cac",
             license: "MIT",
@@ -3396,7 +3552,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/domain",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/domain.yml",
             blob_sha: "8aafffabce0f859b2096d432ee46415feb776128",
             license: "MIT",
@@ -3495,7 +3651,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/elemhide",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/elemhide.yml",
             blob_sha: "3d629312aaced265955e18032e2b40811ddb9aec",
             license: "MIT",
@@ -3594,7 +3750,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/empty",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/empty.yml",
             blob_sha: "e8b6af748b1be8ff52cb281815c6658a6daf669e",
             license: "MIT",
@@ -3693,7 +3849,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/extension",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/extension.yml",
             blob_sha: "d48ad0869728f7528e13ecf9820388ddf79aede8",
             license: "MIT",
@@ -3736,7 +3892,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/first-party",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/first-party.yml",
             blob_sha: "ac8e5ecc1df296ad4417cb548418075c42972686",
             license: "MIT",
@@ -3807,7 +3963,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/font",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/font.yml",
             blob_sha: "05531ba18a4bf050b17ff15e5b9a05675049f86e",
             license: "MIT",
@@ -3906,7 +4062,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/genericblock",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/genericblock.yml",
             blob_sha: "4b724b90e6ebc75a9a152406a4b2ff094b09d8db",
             license: "MIT",
@@ -4061,7 +4217,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/generichide",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/generichide.yml",
             blob_sha: "78e02d73ee11de30eca805493cda79d17ee27907",
             license: "MIT",
@@ -4160,7 +4316,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/header",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/header.yml",
             blob_sha: "dbdc7c9c7af3543bce3d8aac6709f3f8a1708ff1",
             license: "MIT",
@@ -4259,7 +4415,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/hls",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/hls.yml",
             blob_sha: "33b92fb07e59e60b647b0d26808b15a683cb678e",
             license: "MIT",
@@ -4302,7 +4458,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/image",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/image.yml",
             blob_sha: "22332a2843501f9ee6cef0655e42982ed24079f6",
             license: "MIT",
@@ -4401,7 +4557,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/important",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/important.yml",
             blob_sha: "7f312625839716ffefcfb010345278b7a61d804a",
             license: "MIT",
@@ -4472,7 +4628,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/inline-font",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/inline-font.yml",
             blob_sha: "caed3fd3e6a2d59a6f2c78f4e4eae0d59a0d7599",
             license: "MIT",
@@ -4571,7 +4727,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/inline-script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/inline-script.yml",
             blob_sha: "1dfb723d71c2c63f7cf50d2066ba71f8de1b767c",
             license: "MIT",
@@ -4670,7 +4826,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/jsinject",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/jsinject.yml",
             blob_sha: "3b81a434405a00a270e2418b032b872892afa6a2",
             license: "MIT",
@@ -4797,7 +4953,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/jsonprune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/jsonprune.yml",
             blob_sha: "b886b2c211bc7c23e7dd23114632f29f89e8d6e0",
             license: "MIT",
@@ -4840,7 +4996,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/matchcase",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/matchcase.yml",
             blob_sha: "940d125f1632a5731ea0e882f3e9db21c4667ac5",
             license: "MIT",
@@ -4939,7 +5095,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/media",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/media.yml",
             blob_sha: "f5bfd34eedc2e515bc1dcc38ff935ae18b471856",
             license: "MIT",
@@ -5038,7 +5194,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/method",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/method.yml",
             blob_sha: "b86260a4266492e1ef001ecdec2cb3b90a5874fd",
             license: "MIT",
@@ -5137,7 +5293,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/mp4",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/mp4.yml",
             blob_sha: "d71ca459e452aa9fd7f8333f65eb5261c92e9e12",
             license: "MIT",
@@ -5236,7 +5392,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/network",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/network.yml",
             blob_sha: "e600bb9277485723428f3e032be4e8987ad931ec",
             license: "MIT",
@@ -5279,7 +5435,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/noop",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/noop.yml",
             blob_sha: "75a442516ee1b720239660dbe0191c36429011ae",
             license: "MIT",
@@ -5434,7 +5590,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/object",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/object.yml",
             blob_sha: "57c9de171728223bd74e10d4ed16295f6429695a",
             license: "MIT",
@@ -5533,7 +5689,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/object-subrequest",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/object-subrequest.yml",
             blob_sha: "52a4b7df75581e67379f097c5c57e5fe700e3e98",
             license: "MIT",
@@ -5576,7 +5732,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/other",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/other.yml",
             blob_sha: "59953f5ea7d90bed15ca7f33b15484cd3ce2514b",
             license: "MIT",
@@ -5675,7 +5831,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/permissions",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/permissions.yml",
             blob_sha: "a3ccff5ada7928b584a515bc45ce7c9f60da28a0",
             license: "MIT",
@@ -5718,7 +5874,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/ping",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/ping.yml",
             blob_sha: "090563e935210a795c48a8fba1b04e63ea867f80",
             license: "MIT",
@@ -5817,7 +5973,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/popunder",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/popunder.yml",
             blob_sha: "a8bc8750f1f6912a2583c7123b8505ffdda45dc9",
             license: "MIT",
@@ -5860,7 +6016,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/popup",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/popup.yml",
             blob_sha: "7e25ef20261ea68e82b6d8a4d405c896e114815f",
             license: "MIT",
@@ -5959,7 +6115,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/redirect",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/redirect.yml",
             blob_sha: "e056715599f1b664d0fa1e9ed2693c9bad8f38b6",
             license: "MIT",
@@ -6086,7 +6242,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/redirect-rule",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/redirect-rule.yml",
             blob_sha: "817553141231c66a55f49308a36984a99cfd4449",
             license: "MIT",
@@ -6185,7 +6341,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/referrerpolicy",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/referrerpolicy.yml",
             blob_sha: "ec52a4b678f2aff672d52063e55717e639035f2a",
             license: "MIT",
@@ -6228,7 +6384,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/removeheader",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/removeheader.yml",
             blob_sha: "de64ceefba1fd1fb28e0cc104d22d51341653423",
             license: "MIT",
@@ -6299,7 +6455,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/removeparam",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/removeparam.yml",
             blob_sha: "4d76fb940151f47a56e2e4f61560cad572bae95e",
             license: "MIT",
@@ -6398,7 +6554,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/replace",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/replace.yml",
             blob_sha: "e8d089445cddbd7d54d217f4e3aff19ff08e8021",
             license: "MIT",
@@ -6497,7 +6653,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/script.yml",
             blob_sha: "46837fe5e1733b745550d5980c60eb6eaa8d7610",
             license: "MIT",
@@ -6596,7 +6752,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/specifichide",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/specifichide.yml",
             blob_sha: "708b09b74dc834c55f5498565f95cdd7051456d5",
             license: "MIT",
@@ -6667,7 +6823,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/stealth",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/stealth.yml",
             blob_sha: "0ec321577034aa0d3ed36d079580f8c2ddc28122",
             license: "MIT",
@@ -6822,7 +6978,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/strict1p",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/strict1p.yml",
             blob_sha: "38241db37993e6f0021317fb35f6aedd7be02c2f",
             license: "MIT",
@@ -6865,7 +7021,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/strict3p",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/strict3p.yml",
             blob_sha: "8b97370e6dac50fa8aff4fd9afdcc31791efba87",
             license: "MIT",
@@ -6908,7 +7064,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/stylesheet",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/stylesheet.yml",
             blob_sha: "6bb92fa731fc97ec473a6df3e3c1ba5f20bcefd7",
             license: "MIT",
@@ -7007,7 +7163,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/subdocument",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/subdocument.yml",
             blob_sha: "720ed9031182c2912e28fe04400bed12066d66da",
             license: "MIT",
@@ -7106,7 +7262,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/third-party",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/third-party.yml",
             blob_sha: "dd12acd416b56005da9635ad6d60b3d4892859d8",
             license: "MIT",
@@ -7205,7 +7361,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/to",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/to.yml",
             blob_sha: "833ac1af2f6947fbd2d6e844a105a8e327cf1c50",
             license: "MIT",
@@ -7304,7 +7460,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/urlblock",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/urlblock.yml",
             blob_sha: "7121223accd46e6ae2aedf3e933bbd72f7f3ffa1",
             license: "MIT",
@@ -7347,7 +7503,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/urltransform",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/urltransform.yml",
             blob_sha: "f1a45f5e27a637038406ce35b2fb6d8c914e9375",
             license: "MIT",
@@ -7418,7 +7574,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/webrtc",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/webrtc.yml",
             blob_sha: "82685f7b0dd3e7f94c8c08c5c5f9df3f7f94462c",
             license: "MIT",
@@ -7517,7 +7673,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/websocket",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/websocket.yml",
             blob_sha: "b38032f07876b38a0f8ecae700dd551296d546f8",
             license: "MIT",
@@ -7700,7 +7856,7 @@ pub static MODIFIER_ROWS: &[CompatibilityRow<ModifierData>] = &[
         identity: "modifiers/xmlhttprequest",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/modifiers/xmlhttprequest.yml",
             blob_sha: "a4e7e1ec2c8676ec878eb91e0cb3cc0d902d0fa6",
             license: "MIT",
@@ -7802,7 +7958,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/1x1-transparent.gif",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/1x1-transparent.gif.yml",
             blob_sha: "245ef2234621b11366dcdb90941a9f7de0d143f8",
             license: "MIT",
@@ -7874,7 +8030,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/2x2-transparent.png",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/2x2-transparent.png.yml",
             blob_sha: "a5640f29e1415de6e276d11a0df3cf2ada20e1a8",
             license: "MIT",
@@ -7946,7 +8102,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/32x32-transparent.png",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/32x32-transparent.png.yml",
             blob_sha: "da96e599aef002bcd353c778fec6527fe086e1a4",
             license: "MIT",
@@ -8018,7 +8174,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/3x2-transparent.png",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/3x2-transparent.png.yml",
             blob_sha: "370e6c4ecc893e8c90987c20ba818b23ff9de592",
             license: "MIT",
@@ -8087,10 +8243,146 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         ],
     },
     CompatibilityRow {
+        identity: "redirects/adobe-analytics",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-analytics.yml",
+            blob_sha: "6c29a2fe93847f013057f47bd19dbba0b881eca4",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["adobe-analytics", "adobe-analytics.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "adobe-analytics",
+                        aliases: &["adobe-analytics.js"],
+                        description: Some("Mocks AppMeasurement of Adobe Analytics."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
+        identity: "redirects/adobe-tags",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-tags.yml",
+            blob_sha: "fa0b905829b51e652a9665c86f301a13cad5e6d1",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["adobe-tags", "adobe-tags.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "adobe-tags",
+                        aliases: &["adobe-tags.js"],
+                        description: Some("Mocks the Adobe Tags library, `_satellite`."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
+        identity: "redirects/adobe-target",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-target.yml",
+            blob_sha: "c39cdf1997941bdf05e331fd3342b9382d33630d",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["adobe-target", "adobe-target.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "adobe-target",
+                        aliases: &["adobe-target.js"],
+                        description: Some("Mocks at.js of Adobe Target."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
+        identity: "redirects/adobe-visitor",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/adobe-visitor.yml",
+            blob_sha: "e8ddac03bc67766bb09f899cd7f5f0d9ad625e1e",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["adobe-visitor", "adobe-visitor.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "adobe-visitor",
+                        aliases: &["adobe-visitor.js"],
+                        description: Some("Mocks the Experience Cloud Identity Service of Adobe."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
         identity: "redirects/amazon-apstag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/amazon-apstag.yml",
             blob_sha: "5401414811e33847d1c5fb10ab826871807e5749",
             license: "MIT",
@@ -8143,7 +8435,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/amazon_ads.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/amazon_ads.js.yml",
             blob_sha: "3c1bdd1f5684216f0bf310b29d6af04f247ae781",
             license: "MIT",
@@ -8177,7 +8469,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/ampproject_v0.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/ampproject_v0.js.yml",
             blob_sha: "2c65f3e5c16f323249d1358828782bd8c3595693",
             license: "MIT",
@@ -8211,7 +8503,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/ati-smarttag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/ati-smarttag.yml",
             blob_sha: "a880c2c8e927a62cbd1943269b85ad6a90898b02",
             license: "MIT",
@@ -8245,15 +8537,34 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/chartbeat.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/chartbeat.js.yml",
-            blob_sha: "0c3d3cc44b1f632a8e86c070ab5405576aa0a965",
+            blob_sha: "82c9248b3e95aa4270e8f5e6e4216659efb70b7e",
             license: "MIT",
             kind: ProvenanceKind::CopiedMitData,
             category: CompatibilityCategory::Redirect,
         },
-        names: &["chartbeat.js"],
+        names: &["chartbeat", "chartbeat.js"],
         entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "chartbeat",
+                        aliases: &["chartbeat.js"],
+                        description: Some("Mocks the Chartbeat analytics library."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            },
             PlatformData {
                 platforms: PlatformMask::new(0x03c00).expect("generated platform mask"),
                 data: RedirectData {
@@ -8279,7 +8590,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/click2load.html",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/click2load.html.yml",
             blob_sha: "ab7ff3194d628bf977fe12e764ec6475322c91c0",
             license: "MIT",
@@ -8329,10 +8640,44 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         ],
     },
     CompatibilityRow {
+        identity: "redirects/cxense",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/cxense.yml",
+            blob_sha: "42961312bda873b10b04da4dca31bbb2d4d8960f",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["cxense", "cxense.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "cxense",
+                        aliases: &["cxense.js"],
+                        description: Some("Mocks `cx.js` and `cx.cce.js` of Cxense (Piano)."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
         identity: "redirects/didomi-loader",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/didomi-loader.yml",
             blob_sha: "793f2d6c0cf2d2d79bc84da32d7629dec839c895",
             license: "MIT",
@@ -8366,7 +8711,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/empty",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/empty.yml",
             blob_sha: "0df445f8b14ce11ccd25db5972b9862f86fa1faf",
             license: "MIT",
@@ -8419,7 +8764,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/fingerprintjs2",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/fingerprintjs2.yml",
             blob_sha: "385dca496a6af23990de216cf517b8cd80c44a4b",
             license: "MIT",
@@ -8472,7 +8817,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/fingerprintjs3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/fingerprintjs3.yml",
             blob_sha: "7c693cb7e643b179493634edfb159aef777e45c4",
             license: "MIT",
@@ -8525,7 +8870,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/gemius",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/gemius.yml",
             blob_sha: "931880526fc7239cea76a7d413023d15df176567",
             license: "MIT",
@@ -8559,7 +8904,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/google-analytics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics.yml",
             blob_sha: "6c137b1528088658e3ddaf5fa854c37156aece2c",
             license: "MIT",
@@ -8612,7 +8957,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/google-analytics-ga",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics-ga.yml",
             blob_sha: "07a7ac4b861ceb802fcc4e2c93dc6de5dd7d89f3",
             license: "MIT",
@@ -8665,7 +9010,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/google-analytics_cx_api.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics_cx_api.js.yml",
             blob_sha: "d6b69e95650261ec6a13a397cd3b5e36b3f37b02",
             license: "MIT",
@@ -8699,7 +9044,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/google-analytics_inpage_linkid.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-analytics_inpage_linkid.js.yml",
             blob_sha: "3fc56ea9e1576b393c3bbf705ecf11600a1335dc",
             license: "MIT",
@@ -8733,7 +9078,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/google-ima3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/google-ima3.yml",
             blob_sha: "f4d290d7306af25d3749ac5a03aec0ff0767a343",
             license: "MIT",
@@ -8786,7 +9131,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/googlesyndication-adsbygoogle",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/googlesyndication-adsbygoogle.yml",
             blob_sha: "f62d2ad5e60ca8adeee4c36eaa2fb149074c03cc",
             license: "MIT",
@@ -8839,7 +9184,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/googletagservices-gpt",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/googletagservices-gpt.yml",
             blob_sha: "63b8d01f82746bb0e06fb43cca97edfff7e8d4b9",
             license: "MIT",
@@ -8892,7 +9237,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/hd-main.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/hd-main.js.yml",
             blob_sha: "ebad96512df8ca64675f61c5cca162d65f53a6eb",
             license: "MIT",
@@ -8923,10 +9268,78 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         ],
     },
     CompatibilityRow {
+        identity: "redirects/jad",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/jad.yml",
+            blob_sha: "5450b5cba6e8e10f289917f0bb643e7e421c5ffe",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["jad", "jad.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "jad",
+                        aliases: &["jad.js"],
+                        description: Some("Mocks JAD, the ad library of Webedia, as with ads disabled."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
+        identity: "redirects/kameleoon",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/kameleoon.yml",
+            blob_sha: "26da9db89c646de22ed5e84bb49547ddf773b1cc",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["kameleoon", "kameleoon.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "kameleoon",
+                        aliases: &["kameleoon.js"],
+                        description: Some("Mocks the Kameleoon Web Experimentation engine."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
         identity: "redirects/matomo",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/matomo.yml",
             blob_sha: "b4e57a3dd5708699e40055306e312686ebc4ecf1",
             license: "MIT",
@@ -8960,7 +9373,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/metrika-yandex-tag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/metrika-yandex-tag.yml",
             blob_sha: "e6cbe3971079302967789f48660f88091c852f9f",
             license: "MIT",
@@ -8994,7 +9407,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/metrika-yandex-watch",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/metrika-yandex-watch.yml",
             blob_sha: "054fee0a9da4049817fe387d9e314bd316e674b6",
             license: "MIT",
@@ -9028,7 +9441,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/naver-wcslog",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/naver-wcslog.yml",
             blob_sha: "85b3fe7f0ec4c119b3014cad68f9be532a661718",
             license: "MIT",
@@ -9062,7 +9475,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/no-protected-audience",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/no-protected-audience.yml",
             blob_sha: "fc712dadf8d7112b82a76355afe0029fe084da90",
             license: "MIT",
@@ -9096,7 +9509,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/no-topics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/no-topics.yml",
             blob_sha: "5c5ef8a93bbda09b4389a62c439b7e3eb784ce73",
             license: "MIT",
@@ -9130,7 +9543,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noeval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noeval.yml",
             blob_sha: "7a3db5e1d02d1d432cb523c8c20929efc532b62b",
             license: "MIT",
@@ -9183,7 +9596,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noop-0.5s.mp3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noop-0.5s.mp3.yml",
             blob_sha: "cdd82f6e16c14c89bcd4037c13fd81c5c47479e3",
             license: "MIT",
@@ -9217,7 +9630,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopcss",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopcss.yml",
             blob_sha: "0c1e6f1cb5ec51d1e12aeda1d8c74fcc5e4fe998",
             license: "MIT",
@@ -9289,7 +9702,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopframe",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopframe.yml",
             blob_sha: "d5ae1dfad936e19f782e2b1e775cc3d2b6cb9d9c",
             license: "MIT",
@@ -9361,7 +9774,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopjs",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopjs.yml",
             blob_sha: "f1f5a1a4dd23bfb033641ced6323bdb73368d29f",
             license: "MIT",
@@ -9433,7 +9846,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopjson",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopjson.yml",
             blob_sha: "c8724a269183131855e97f4d922fd82c7fd5ca28",
             license: "MIT",
@@ -9486,7 +9899,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopmp3-0.1s",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopmp3-0.1s.yml",
             blob_sha: "c39d868f79e0ef69859453f13846b9fc058e6565",
             license: "MIT",
@@ -9558,7 +9971,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopmp4-1s",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopmp4-1s.yml",
             blob_sha: "c2ae2cb53b2bdb967d175a591511502555ad41d8",
             license: "MIT",
@@ -9630,7 +10043,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/nooptext",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/nooptext.yml",
             blob_sha: "9c912ebb92515e122b63424fb0ac81cb1b3459ea",
             license: "MIT",
@@ -9702,7 +10115,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopvast-2.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvast-2.0.yml",
             blob_sha: "e6dacb007dc4bb7b811c8d5baba08d6b83c96d55",
             license: "MIT",
@@ -9736,7 +10149,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopvast-3.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvast-3.0.yml",
             blob_sha: "aa7f43bcccbf5d76a0f1986f539383d4ca180313",
             license: "MIT",
@@ -9770,7 +10183,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopvast-4.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvast-4.0.yml",
             blob_sha: "bca2b9c7f671986664b9f7b1dc47fda7542a0928",
             license: "MIT",
@@ -9804,7 +10217,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/noopvmap-1.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/noopvmap-1.0.yml",
             blob_sha: "2aa1a921ac67e06af7e95cf601019b568adfbf4b",
             license: "MIT",
@@ -9857,7 +10270,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/nowebrtc",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/nowebrtc.yml",
             blob_sha: "627b1e8399bccfd74a42d5059ce422aeb0f297fb",
             license: "MIT",
@@ -9907,10 +10320,44 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         ],
     },
     CompatibilityRow {
+        identity: "redirects/optimizely",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/optimizely.yml",
+            blob_sha: "7e3b73aac02361af36185472cb411283e0bedde4",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["optimizely", "optimizely.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "optimizely",
+                        aliases: &["optimizely.js"],
+                        description: Some("Mocks the Optimizely Web Experimentation snippet and the API of Optimizely Classic."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
         identity: "redirects/outbrain-widget.js",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/outbrain-widget.js.yml",
             blob_sha: "43bef297c35b0f20fc62e30afd15f5673f315d75",
             license: "MIT",
@@ -9944,7 +10391,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/pardot-1.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/pardot-1.0.yml",
             blob_sha: "acf7c50fc506e9ac30ef876f75df48e581b13ba1",
             license: "MIT",
@@ -9975,10 +10422,44 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         ],
     },
     CompatibilityRow {
+        identity: "redirects/piano-analytics",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/piano-analytics.yml",
+            blob_sha: "aa773ca32989d523a81efdb0d2c847aa6c796416",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["piano-analytics", "piano-analytics.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "piano-analytics",
+                        aliases: &["piano-analytics.js"],
+                        description: Some("Mocks the JavaScript SDK of Piano Analytics."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
         identity: "redirects/prebid",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prebid.yml",
             blob_sha: "2a0325b3eac5339f92a8cf38cc6769ebf7164ae9",
             license: "MIT",
@@ -10012,7 +10493,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/prebid-ads",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prebid-ads.yml",
             blob_sha: "15d41af193b1bd934c4ef7dc214edc623b6ff7fc",
             license: "MIT",
@@ -10065,7 +10546,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/prevent-bab",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-bab.yml",
             blob_sha: "5d7727799e917c445eeaaee3a0f08efdf0f4da76",
             license: "MIT",
@@ -10118,7 +10599,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/prevent-bab2",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-bab2.yml",
             blob_sha: "68abf1e4698cb673d1f4d220a39e96ef462678f4",
             license: "MIT",
@@ -10171,7 +10652,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/prevent-fab-3.2.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-fab-3.2.0.yml",
             blob_sha: "562f3b5ad5ecfcfadda886a889e564af9f1012c5",
             license: "MIT",
@@ -10224,7 +10705,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/prevent-popads-net",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/prevent-popads-net.yml",
             blob_sha: "d5edfbdf699d3f73af5cb7c0847932e4827d9273",
             license: "MIT",
@@ -10277,7 +10758,7 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         identity: "redirects/scorecardresearch-beacon",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/scorecardresearch-beacon.yml",
             blob_sha: "6a01587ba9a3e34a799e46259cd8011e81a5a160",
             license: "MIT",
@@ -10327,10 +10808,44 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
         ],
     },
     CompatibilityRow {
+        identity: "redirects/sensors-analytics",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/sensors-analytics.yml",
+            blob_sha: "d8ff0786226f26da1ff6c37487e484d30a523a56",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["sensors-analytics", "sensors-analytics.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "sensors-analytics",
+                        aliases: &["sensors-analytics.js"],
+                        description: Some("Mocks the JavaScript SDK of Sensors Analytics."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
         identity: "redirects/set-popads-dummy",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/redirects/set-popads-dummy.yml",
             blob_sha: "57c2c46c854cfc1afd6d470401d40e586243d244",
             license: "MIT",
@@ -10378,6 +10893,74 @@ pub static REDIRECT_ROWS: &[CompatibilityRow<RedirectData>] = &[
                 },
             }
         ],
+    },
+    CompatibilityRow {
+        identity: "redirects/vwo",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/vwo.yml",
+            blob_sha: "6ec15816aefe5c58d425e5f4cc6e9bb3fa7ff1e0",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["vwo", "vwo.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "vwo",
+                        aliases: &["vwo.js"],
+                        description: Some("Mocks the library of VWO (Visual Website Optimizer)."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
+    },
+    CompatibilityRow {
+        identity: "redirects/wurfl",
+        provenance: Provenance {
+            repository: "AdguardTeam/tsurlfilter",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
+            path: "packages/agtree/src/compatibility-tables/redirects/wurfl.yml",
+            blob_sha: "c9354a0d12fa8b02c35ae5e8155f47eabb031d90",
+            license: "MIT",
+            kind: ProvenanceKind::CopiedMitData,
+            category: CompatibilityCategory::Redirect,
+        },
+        names: &["wurfl", "wurfl.js"],
+        entries: &[
+            PlatformData {
+                platforms: PlatformMask::new(0x0007f).expect("generated platform mask"),
+                data: RedirectData {
+                    metadata: CompatibilityMetadata {
+                        name: "wurfl",
+                        aliases: &["wurfl.js"],
+                        description: Some("Mocks WURFL.js Lite of ScientiaMobile."),
+                        docs: None,
+                        version_added: None,
+                        version_removed: None,
+                        deprecated: false,
+                        deprecation_message: None,
+                        removed: false,
+                        removal_message: None,
+                    },
+                    is_blocking: false,
+                    resource_types: &[],
+                },
+            }
+        ],
     }
 ];
 
@@ -10386,7 +10969,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/abort-current-inline-script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-current-inline-script.yml",
             blob_sha: "4b37983a4e0a9b75a4e097e132452c69c573c53f",
             license: "MIT",
@@ -10533,7 +11116,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/abort-on-property-read",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-on-property-read.yml",
             blob_sha: "b90537702946123445dc8b62ef3553dacb3cd7a6",
             license: "MIT",
@@ -10658,7 +11241,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/abort-on-property-write",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-on-property-write.yml",
             blob_sha: "64fd673982beabc6bfda1e44ed10ef23146fdce6",
             license: "MIT",
@@ -10783,7 +11366,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/abort-on-stack-trace",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/abort-on-stack-trace.yml",
             blob_sha: "b43f04f13afb12206efb36b471fc8d54e1ad6a25",
             license: "MIT",
@@ -10886,7 +11469,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/adjust-setInterval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/adjust-setInterval.yml",
             blob_sha: "83eb709a6d3e63ef4feb612bb34200f246e8a49a",
             license: "MIT",
@@ -11011,7 +11594,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/adjust-setTimeout",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/adjust-setTimeout.yml",
             blob_sha: "a5d60e74843a60da541b0c4342a1f48dcefe555d",
             license: "MIT",
@@ -11136,7 +11719,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/amazon-apstag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/amazon-apstag.yml",
             blob_sha: "f1af7267c99a4ba9e7cedeb0b93c2b15601381a2",
             license: "MIT",
@@ -11172,7 +11755,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/call-nothrow",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/call-nothrow.yml",
             blob_sha: "04cca544e80c5b93ec061fb7475c58df5c5e34b2",
             license: "MIT",
@@ -11253,7 +11836,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/close-window",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/close-window.yml",
             blob_sha: "ab4796bb9b6117a66bd988a43e2f6326f606d750",
             license: "MIT",
@@ -11334,7 +11917,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/debug-current-inline-script",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/debug-current-inline-script.yml",
             blob_sha: "d8a012cd5ff105d17e273c1e4f86501e3a635f2f",
             license: "MIT",
@@ -11393,7 +11976,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/debug-on-property-read",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/debug-on-property-read.yml",
             blob_sha: "1f4c4ed23c67f97978ad5d6b27771233ba72f171",
             license: "MIT",
@@ -11441,7 +12024,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/debug-on-property-write",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/debug-on-property-write.yml",
             blob_sha: "a43f6becb158e86086dfbe5d08536d3305f32750",
             license: "MIT",
@@ -11489,7 +12072,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/didomi-loader",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/didomi-loader.yml",
             blob_sha: "34d5533f437b0a887867d05023187d59ea3a6eae",
             license: "MIT",
@@ -11525,7 +12108,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/dir-string",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/dir-string.yml",
             blob_sha: "905cdbb00b3d85868403cc5b0c40ca939cfcfa4c",
             license: "MIT",
@@ -11573,7 +12156,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/disable-newtab-links",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/disable-newtab-links.yml",
             blob_sha: "5bd7ec0895ba798d22bdadecc4bb509ba55d5318",
             license: "MIT",
@@ -11630,7 +12213,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/evaldata-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/evaldata-prune.yml",
             blob_sha: "1a1f396c0682b0d01884db8a9e874d29dce2d23a",
             license: "MIT",
@@ -11755,7 +12338,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/fingerprintjs2",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/fingerprintjs2.yml",
             blob_sha: "5b8f6fbb8fcff3be230fc06aa455db230923c01a",
             license: "MIT",
@@ -11791,7 +12374,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/fingerprintjs3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/fingerprintjs3.yml",
             blob_sha: "dd823bbdeb23676f4ea14acd046b338450c86163",
             license: "MIT",
@@ -11827,7 +12410,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/gemius",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/gemius.yml",
             blob_sha: "8d512cb5261fc762881493aa83fd1f97b655608d",
             license: "MIT",
@@ -11863,7 +12446,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/google-analytics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/google-analytics.yml",
             blob_sha: "4015ad32038472d5a8c9349d29876a057dc6d18b",
             license: "MIT",
@@ -11899,7 +12482,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/google-analytics-ga",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/google-analytics-ga.yml",
             blob_sha: "0102f246374a8411fc9e14cb3e06a7ae23dbabcb",
             license: "MIT",
@@ -11935,7 +12518,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/google-ima3",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/google-ima3.yml",
             blob_sha: "00f5745cdbb92c1f4fd5a3e00775ac050c2e8cb1",
             license: "MIT",
@@ -11992,7 +12575,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/googlesyndication-adsbygoogle",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/googlesyndication-adsbygoogle.yml",
             blob_sha: "3c275e11cd837bb68f39ad13d5b1cbabf9230279",
             license: "MIT",
@@ -12028,7 +12611,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/googletagservices-gpt",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/googletagservices-gpt.yml",
             blob_sha: "b5330943187d18fc2b66bd2d4fd1bd13ec128a58",
             license: "MIT",
@@ -12064,7 +12647,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/hide-in-shadow-dom",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/hide-in-shadow-dom.yml",
             blob_sha: "b62bf97d263468b7da2a0c884f4534f160eae5af",
             license: "MIT",
@@ -12123,7 +12706,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/href-sanitizer",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/href-sanitizer.yml",
             blob_sha: "119489faa96a9f44bb8ce461f7126e4ff9a2dc0e",
             license: "MIT",
@@ -12226,7 +12809,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/inject-css-in-shadow-dom",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/inject-css-in-shadow-dom.yml",
             blob_sha: "80087a5c2807d671bbb8670076f71cecd83adc63",
             license: "MIT",
@@ -12285,7 +12868,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/json-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/json-prune.yml",
             blob_sha: "a7bf603f74e9ce7053b8f9e98c783267b63b2b43",
             license: "MIT",
@@ -12454,7 +13037,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/json-prune-fetch-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/json-prune-fetch-response.yml",
             blob_sha: "95918b87939eb939816fa967fab960ba39561224",
             license: "MIT",
@@ -12601,7 +13184,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/json-prune-xhr-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/json-prune-xhr-response.yml",
             blob_sha: "877fa6ac4aa0169aafeeee46882e5910ed7ebd6a",
             license: "MIT",
@@ -12748,7 +13331,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/log",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log.yml",
             blob_sha: "84f1ae669e324c6ee0152199518a74d8dbce2a60",
             license: "MIT",
@@ -12796,7 +13379,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/log-addEventListener",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log-addEventListener.yml",
             blob_sha: "7125694e6d3bbff26108b6007b372ce1afb99a75",
             license: "MIT",
@@ -12832,7 +13415,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/log-eval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log-eval.yml",
             blob_sha: "798a5d5db164b720f4d87574a5fd982e4c4108e2",
             license: "MIT",
@@ -12868,7 +13451,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/log-on-stack-trace",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/log-on-stack-trace.yml",
             blob_sha: "5006665c4f39f0671b800f7732591be719f780b7",
             license: "MIT",
@@ -12916,7 +13499,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/m3u-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/m3u-prune.yml",
             blob_sha: "47c067e5a5b7cfc4c4263d83728b956c07f58122",
             license: "MIT",
@@ -13019,7 +13602,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/matomo",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/matomo.yml",
             blob_sha: "91152210720aca117cfba777046a9981dba7926f",
             license: "MIT",
@@ -13055,7 +13638,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/metrika-yandex-tag",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/metrika-yandex-tag.yml",
             blob_sha: "2d60b7fd1aad75fd6e462b3eb37e02accedbd9a6",
             license: "MIT",
@@ -13091,7 +13674,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/metrika-yandex-watch",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/metrika-yandex-watch.yml",
             blob_sha: "18eec57f50924254d7c7ca1a995711bf2dd409f2",
             license: "MIT",
@@ -13127,7 +13710,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/naver-wcslog",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/naver-wcslog.yml",
             blob_sha: "95dc4e1f966a255e652384ee3c1f686a7ef2b800",
             license: "MIT",
@@ -13163,7 +13746,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/no-protected-audience",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/no-protected-audience.yml",
             blob_sha: "9088e5368e6b2b55133d96fc61cd154099f1f926",
             license: "MIT",
@@ -13199,7 +13782,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/no-topics",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/no-topics.yml",
             blob_sha: "e0ccc5e04b4b877928a65ccb17f269cac48acaef",
             license: "MIT",
@@ -13235,7 +13818,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/noeval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/noeval.yml",
             blob_sha: "11328198dedda7890c658ce28595118bace7a5b3",
             license: "MIT",
@@ -13271,7 +13854,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/nowebrtc",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/nowebrtc.yml",
             blob_sha: "7effb2925ea247a29c198374d2a99ae448db51a8",
             license: "MIT",
@@ -13328,7 +13911,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/pardot-1.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/pardot-1.0.yml",
             blob_sha: "6d0c43c1fe4045cf86b6711a64d933e6df88c7ca",
             license: "MIT",
@@ -13364,7 +13947,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prebid",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prebid.yml",
             blob_sha: "18270eed79d455ce383eda5dda97892db38e654a",
             license: "MIT",
@@ -13400,7 +13983,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-addEventListener",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-addEventListener.yml",
             blob_sha: "8f5a67c8d2afd467f4646aee265cc06c5f000942",
             license: "MIT",
@@ -13558,7 +14141,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-adfly",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-adfly.yml",
             blob_sha: "d4e7d4fab50eb8626f1d094cf37191319b00f67f",
             license: "MIT",
@@ -13594,7 +14177,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-bab",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-bab.yml",
             blob_sha: "b63888445af99773d020ff6f6e88ca1b4ed8a6e4",
             license: "MIT",
@@ -13651,7 +14234,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-canvas",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-canvas.yml",
             blob_sha: "3f60bd2965b22a4564e0bee2cac5755451ac4490",
             license: "MIT",
@@ -13732,7 +14315,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-element-src-loading",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-element-src-loading.yml",
             blob_sha: "a245f4ec0ef9ce6d5efc1ca0660ec0554a3c59e9",
             license: "MIT",
@@ -13791,7 +14374,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-eval-if",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-eval-if.yml",
             blob_sha: "71529a6dcb60e1afc173f6a5aab4822c9d0f5c98",
             license: "MIT",
@@ -13872,7 +14455,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-fab-3.2.0",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-fab-3.2.0.yml",
             blob_sha: "ec194974f6a9a2ef367f7cdc948b4e08abb64145",
             license: "MIT",
@@ -13929,7 +14512,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-fetch",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-fetch.yml",
             blob_sha: "2bef5268ad128134373ab852259eec7ad3b2201c",
             license: "MIT",
@@ -14054,7 +14637,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-innerHTML",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-innerHTML.yml",
             blob_sha: "38bf0138af088d21b8496f71d04f7982f8c3070e",
             license: "MIT",
@@ -14157,7 +14740,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-popads-net",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-popads-net.yml",
             blob_sha: "f7491b23fca6cc6fe0356c77b354e9f0b03ffa12",
             license: "MIT",
@@ -14193,7 +14776,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-refresh",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-refresh.yml",
             blob_sha: "d1361a4a4635d909748ec7611c62eb7f7b43c79f",
             license: "MIT",
@@ -14274,7 +14857,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-requestAnimationFrame",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-requestAnimationFrame.yml",
             blob_sha: "5bb52b26c4223a8085d933f4e2855735671de5e1",
             license: "MIT",
@@ -14355,7 +14938,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-setInterval",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-setInterval.yml",
             blob_sha: "c83732e6ffc9e34ce5c33a0d9d656ac259f9736a",
             license: "MIT",
@@ -14458,7 +15041,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-setTimeout",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-setTimeout.yml",
             blob_sha: "46475eed8bcef5714d7a6c4876600f3ad4e70ed3",
             license: "MIT",
@@ -14561,7 +15144,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-window-open",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-window-open.yml",
             blob_sha: "c4e7000c336bbdade6d9babc1a400879cfcca2b2",
             license: "MIT",
@@ -14686,7 +15269,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/prevent-xhr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/prevent-xhr.yml",
             blob_sha: "c3dfcbd10b00cbfca5caf06338cf7d2bbdb9e269",
             license: "MIT",
@@ -14789,7 +15372,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/remove-attr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-attr.yml",
             blob_sha: "d244d399ec46730cf0a30dd519384fdd05a110bb",
             license: "MIT",
@@ -14914,7 +15497,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/remove-class",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-class.yml",
             blob_sha: "61f54f066dfbbb95a6e946ed2c0f5c0fbae0bc93",
             license: "MIT",
@@ -15039,7 +15622,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/remove-cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-cookie.yml",
             blob_sha: "e3476f56b3b39f60b8a68ae3445dd91a0d701e6b",
             license: "MIT",
@@ -15164,7 +15747,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/remove-in-shadow-dom",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-in-shadow-dom.yml",
             blob_sha: "8a2db392c64b2f3148e4845eef97531cebb5d455",
             license: "MIT",
@@ -15223,7 +15806,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/remove-node-text",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/remove-node-text.yml",
             blob_sha: "c8bd2234ac749d1bab43d49e861d2b6345d880e9",
             license: "MIT",
@@ -15326,7 +15909,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/scorecardresearch-beacon",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/scorecardresearch-beacon.yml",
             blob_sha: "f071d36c703228a438b14f2cf40cb9a5a189ead1",
             license: "MIT",
@@ -15362,7 +15945,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-attr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-attr.yml",
             blob_sha: "8fae3b4f7c1a5fb6e741d5d1a438015c3b8c9261",
             license: "MIT",
@@ -15487,7 +16070,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-constant",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-constant.yml",
             blob_sha: "5410c37913cd4e7be7e88ca8b26958b55066d60e",
             license: "MIT",
@@ -15689,7 +16272,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-cookie.yml",
             blob_sha: "95f8b6a794089cd508135b36125713c7411ea972",
             license: "MIT",
@@ -15814,7 +16397,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-cookie-reload",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-cookie-reload.yml",
             blob_sha: "7e2200b4289f22e87fcb96788fc39d6b4de95590",
             license: "MIT",
@@ -15961,7 +16544,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-local-storage-item",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-local-storage-item.yml",
             blob_sha: "c566b63cf2af0b20d198332a2d7967b70bf4c0a0",
             license: "MIT",
@@ -16064,7 +16647,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-popads-dummy",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-popads-dummy.yml",
             blob_sha: "646543cdfa6eb86de54fb82f6f08d59c3f2efa59",
             license: "MIT",
@@ -16100,7 +16683,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/set-session-storage-item",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/set-session-storage-item.yml",
             blob_sha: "e2d4aec2d79ed7cfe1eb1f199b8538ba10433313",
             license: "MIT",
@@ -16203,7 +16786,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/spoof-css",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/spoof-css.yml",
             blob_sha: "07410145e1a206605582b3ad651e19c84e6e307e",
             license: "MIT",
@@ -16339,7 +16922,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-click-element",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-click-element.yml",
             blob_sha: "fc5d72f67589dfb4289a299b47b0c7d55b81f03d",
             license: "MIT",
@@ -16409,7 +16992,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-create-element",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-create-element.yml",
             blob_sha: "37f9cc102d71187880c69fb8fce1994695685254",
             license: "MIT",
@@ -16501,7 +17084,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-dispatch-event",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-dispatch-event.yml",
             blob_sha: "9bb66bdf00cc2a8cf93289157fb91e713cca5976",
             license: "MIT",
@@ -16560,7 +17143,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-prune-inbound-object",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-prune-inbound-object.yml",
             blob_sha: "d6b2db538199bd338ca40e6d688253a2d17a743e",
             license: "MIT",
@@ -16641,7 +17224,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-replace-fetch-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-replace-fetch-response.yml",
             blob_sha: "27073ab1096b9b50b3b275db8c3925830291af0b",
             license: "MIT",
@@ -16711,7 +17294,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-replace-node-text",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-replace-node-text.yml",
             blob_sha: "4443363cbb67f0b08149b4821940c0e003a26ae2",
             license: "MIT",
@@ -16792,7 +17375,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-replace-xhr-response",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-replace-xhr-response.yml",
             blob_sha: "1d0ddd77678a890ef5fe74a1318545eb7e2d5252",
             license: "MIT",
@@ -16862,7 +17445,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-set-attr",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-attr.yml",
             blob_sha: "5b3e95230ff663c103f9b53c7dc4d0539bbd4e0b",
             license: "MIT",
@@ -16932,7 +17515,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-set-constant",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-constant.yml",
             blob_sha: "d5897b0a828d42ec6d2d7b1bc04b463964136801",
             license: "MIT",
@@ -17002,7 +17585,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-set-cookie",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-cookie.yml",
             blob_sha: "79dac2fda3e44592da92f3814404ecc770d02d37",
             license: "MIT",
@@ -17094,7 +17677,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-set-cookie-reload",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-cookie-reload.yml",
             blob_sha: "773f67891146fda6c7848857eb79e3c78d0d2818",
             license: "MIT",
@@ -17186,7 +17769,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-set-local-storage-item",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-set-local-storage-item.yml",
             blob_sha: "68be3e4a9ee063cff462522686ab2a59d896cf2b",
             license: "MIT",
@@ -17245,7 +17828,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/trusted-suppress-native-method",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/trusted-suppress-native-method.yml",
             blob_sha: "96e2a9bbbc723c823ddc849397b4da5a43780a2f",
             license: "MIT",
@@ -17326,7 +17909,7 @@ pub static SCRIPTLET_ROWS: &[CompatibilityRow<ScriptletData>] = &[
         identity: "scriptlets/xml-prune",
         provenance: Provenance {
             repository: "AdguardTeam/tsurlfilter",
-            commit: "97adc0ad93458b2723f5badca95458ea99e9664e",
+            commit: "0df6bfec6a1321499de025486a16851a90a59fe3",
             path: "packages/agtree/src/compatibility-tables/scriptlets/xml-prune.yml",
             blob_sha: "50bc276622f92d4a967919dcd8c5369d96ef77b2",
             license: "MIT",
