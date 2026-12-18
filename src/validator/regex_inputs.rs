@@ -4,6 +4,8 @@ use crate::errors::{ValidationError, ValidationErrorKind};
 use crate::nodes::{SourceSpan, Value};
 use crate::regex::{CapabilitySupport, RegexContext, RegexProfile};
 
+use crate::compatibility_tables::RegexStageAvailability;
+
 use super::diagnostics::{ValidationResult, ValidationWarningKind, push_warning};
 use super::options::ValidationOptions;
 use super::regex::{
@@ -149,6 +151,22 @@ fn validate_regex_input_with_extraction(
         }
         if rejected {
             break;
+        }
+        if stage.availability() == RegexStageAvailability::CapacityUnverified {
+            push_warning(
+                result,
+                ValidationWarningKind::UnverifiedRegexCapacity,
+                format!(
+                    "regular expression in {context:?} passed static {:?} syntax checks, but native capacity and browser application are unverified",
+                    stage.stage()
+                ),
+                analysis
+                    .span()
+                    .and_then(|span| {
+                        rebase_regex_span(source_span, span, input, exact_semantic_span)
+                    })
+                    .or(source_span),
+            );
         }
     }
     true

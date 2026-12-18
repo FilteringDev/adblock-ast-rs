@@ -40,8 +40,8 @@ pub use compatibility_tables::{
     PlatformDefinitionError, PlatformExpressionError, PlatformExpressionEvaluator,
     PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition, PlatformQuery,
     PlatformQueryError, PlatformRegexBehavior, PlatformRegistry, PlatformRegistryBuilder,
-    RegexContextBehavior, RegexEngine, RegexStage, RegexStageProfile, RuleFamily, SelectorDialect,
-    SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
+    RegexContextBehavior, RegexEngine, RegexStage, RegexStageAvailability, RegexStageProfile,
+    RuleFamily, SelectorDialect, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
 };
 pub use converter::{
     ConversionOptions, ConversionResult, ExtendedCssConversionResult, ExtendedCssConverter,
@@ -87,7 +87,7 @@ pub use parser::{
 };
 pub use regex::{
     CapabilitySupport, RegexBraceQuantifierPolicy, RegexCapability, RegexContext, RegexDialect,
-    RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile,
+    RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile, RegexWordBoundaryPolicy,
 };
 pub use validator::{
     ExtendedCssValidator, FilterListValidator, ModifierValidationScope, ModifierValidator,

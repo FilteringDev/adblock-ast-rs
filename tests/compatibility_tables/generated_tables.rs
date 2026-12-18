@@ -610,7 +610,11 @@ fn regex_behavior_catalog_is_exhaustive_and_stage_specific() {
             .iter()
             .map(RegexStageProfile::engine)
             .collect::<Vec<_>>(),
-        [RegexEngine::Rust, RegexEngine::WebKit]
+        [
+            RegexEngine::JavaScript,
+            RegexEngine::WebKit,
+            RegexEngine::Rust
+        ]
     );
     assert_eq!(
         wblock
@@ -620,6 +624,10 @@ fn regex_behavior_catalog_is_exhaustive_and_stage_specific() {
             .iter()
             .map(RegexStageProfile::stage)
             .collect::<Vec<_>>(),
-        [RegexStage::RuntimeRust, RegexStage::WebKitContentBlocker]
+        [
+            RegexStage::SourceJavaScript,
+            RegexStage::WebKitContentBlocker,
+            RegexStage::RuntimeRust
+        ]
     );
 }

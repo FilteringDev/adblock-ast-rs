@@ -37,6 +37,8 @@ pub enum RegexStage {
     SourceJavaScript,
     /// Browser declarative network request lowering.
     DeclarativeNetwork,
+    /// Consumer-native declarative network regex validation.
+    NativeRegexValidation,
     /// WebKit or Safari content-blocker lowering.
     WebKitContentBlocker,
     /// JavaScript extension, scriptlet, or procedural runtime.
@@ -49,12 +51,23 @@ pub enum RegexStage {
     OpaqueRuntime,
 }
 
+/// Availability of the evidence represented by one regex stage.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RegexStageAvailability {
+    /// The stage's syntax and stated capability bounds are statically modeled.
+    Static,
+    /// Native capacity or application is external to the static validator.
+    CapacityUnverified,
+}
+
 /// The engine profile assigned to one ordered regex processing stage.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RegexStageProfile {
     stage: RegexStage,
     engine: RegexEngine,
     profile: RegexProfile,
+    availability: RegexStageAvailability,
 }
 
 impl RegexStageProfile {
@@ -65,7 +78,15 @@ impl RegexStageProfile {
             stage,
             engine,
             profile,
+            availability: RegexStageAvailability::Static,
         }
+    }
+
+    /// Creates one stage and records an external native-capacity boundary.
+    #[must_use]
+    pub const fn with_availability(mut self, availability: RegexStageAvailability) -> Self {
+        self.availability = availability;
+        self
     }
 
     /// Returns the processing stage represented by this profile.
@@ -84,6 +105,12 @@ impl RegexStageProfile {
     #[must_use]
     pub const fn profile(&self) -> &RegexProfile {
         &self.profile
+    }
+
+    /// Returns the evidence availability represented by this stage.
+    #[must_use]
+    pub const fn availability(&self) -> RegexStageAvailability {
+        self.availability
     }
 }
 
@@ -208,6 +235,18 @@ fn declarative_network() -> RegexContextBehavior {
     ])
 }
 
+fn abp_declarative_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([
+        javascript_stage(RegexStage::SourceJavaScript),
+        RegexStageProfile::new(
+            RegexStage::NativeRegexValidation,
+            RegexEngine::Re2,
+            RegexProfile::abp2dnr(),
+        )
+        .with_availability(RegexStageAvailability::CapacityUnverified),
+    ])
+}
+
 fn declarative_transform(source: RegexStageProfile) -> RegexContextBehavior {
     RegexContextBehavior::pipeline([
         source,
@@ -237,11 +276,40 @@ fn declarative_transform(source: RegexStageProfile) -> RegexContextBehavior {
 }
 
 fn wblock_declarative_network() -> RegexContextBehavior {
-    declarative_transform(RegexStageProfile::new(
-        RegexStage::RuntimeRust,
-        RegexEngine::Rust,
-        RegexProfile::rust().with_allowed_flags("gimuy"),
-    ))
+    RegexContextBehavior::pipeline([
+        RegexStageProfile::new(
+            RegexStage::SourceJavaScript,
+            RegexEngine::JavaScript,
+            RegexProfile::wblock_source(),
+        ),
+        RegexStageProfile::new(
+            RegexStage::RuntimeRust,
+            RegexEngine::Rust,
+            RegexProfile::wblock_runtime().with_allowed_flags("gimuy"),
+        ),
+        RegexStageProfile::new(
+            RegexStage::DeclarativeNetwork,
+            RegexEngine::Re2,
+            RegexProfile::re2()
+                .with_allowed_flags("gimuy")
+                .with_capability_support(
+                    RegexCapability::ReplacementCapture,
+                    CapabilitySupport::Supported,
+                )
+                .with_capability_support(
+                    RegexCapability::ReplacementMultiDigitCapture,
+                    CapabilitySupport::Unsupported,
+                )
+                .with_capability_support(
+                    RegexCapability::ReplacementNamedCapture,
+                    CapabilitySupport::Unsupported,
+                )
+                .with_capability_support(
+                    RegexCapability::ReplacementSpecialCapture,
+                    CapabilitySupport::Unsupported,
+                ),
+        ),
+    ])
 }
 
 fn adguard_declarative_transform() -> RegexContextBehavior {
@@ -256,25 +324,53 @@ fn webkit_network() -> RegexContextBehavior {
     )])
 }
 
-fn rust_network() -> RegexContextBehavior {
+fn brave_network() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([RegexStageProfile::new(
         RegexStage::RuntimeRust,
         RegexEngine::Rust,
-        RegexProfile::rust(),
+        RegexProfile::brave_runtime(),
     )])
 }
 
-fn wblock_network() -> RegexContextBehavior {
+fn firefox_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([RegexStageProfile::new(
+        RegexStage::RuntimeRust,
+        RegexEngine::Rust,
+        RegexProfile::firefox_etp_runtime(),
+    )])
+}
+
+fn wblock_content_blocker_network() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([
         RegexStageProfile::new(
-            RegexStage::RuntimeRust,
-            RegexEngine::Rust,
-            RegexProfile::rust(),
+            RegexStage::SourceJavaScript,
+            RegexEngine::JavaScript,
+            RegexProfile::wblock_source(),
         ),
         RegexStageProfile::new(
             RegexStage::WebKitContentBlocker,
             RegexEngine::WebKit,
-            RegexProfile::webkit(),
+            RegexProfile::wblock_webkit(),
+        ),
+    ])
+}
+
+fn wblock_extension_network() -> RegexContextBehavior {
+    RegexContextBehavior::pipeline([
+        RegexStageProfile::new(
+            RegexStage::SourceJavaScript,
+            RegexEngine::JavaScript,
+            RegexProfile::wblock_source(),
+        ),
+        RegexStageProfile::new(
+            RegexStage::WebKitContentBlocker,
+            RegexEngine::WebKit,
+            RegexProfile::wblock_webkit(),
+        ),
+        RegexStageProfile::new(
+            RegexStage::RuntimeRust,
+            RegexEngine::Rust,
+            RegexProfile::wblock_runtime(),
         ),
     ])
 }
@@ -282,9 +378,14 @@ fn wblock_network() -> RegexContextBehavior {
 fn wblock_remove_param() -> RegexContextBehavior {
     RegexContextBehavior::pipeline([
         RegexStageProfile::new(
+            RegexStage::SourceJavaScript,
+            RegexEngine::JavaScript,
+            RegexProfile::wblock_source(),
+        ),
+        RegexStageProfile::new(
             RegexStage::RuntimeRust,
             RegexEngine::Rust,
-            RegexProfile::rust(),
+            RegexProfile::wblock_runtime(),
         ),
         RegexStageProfile::new(
             RegexStage::OpaqueRuntime,
@@ -468,7 +569,7 @@ impl PlatformRegexFamily {
                 | C::MatchesPath => RegexContextBehavior::Unsupported,
             },
             Self::AbpMv3Extension => match context {
-                C::NetworkPattern => declarative_network(),
+                C::NetworkPattern => abp_declarative_network(),
                 C::JsonPathInline
                 | C::JsonPathNeedle
                 | C::ScriptletArgument
@@ -483,7 +584,9 @@ impl PlatformRegexFamily {
                 | C::MatchesPath => RegexContextBehavior::Unsupported,
             },
             Self::WblockContentBlocker => match context {
-                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => wblock_network(),
+                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => {
+                    wblock_content_blocker_network()
+                }
                 C::HeaderValue
                 | C::HlsValue
                 | C::RemoveParamValue
@@ -496,7 +599,9 @@ impl PlatformRegexFamily {
                 | C::ProceduralSelector => RegexContextBehavior::Unsupported,
             },
             Self::WblockExtension => match context {
-                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => wblock_network(),
+                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => {
+                    wblock_extension_network()
+                }
                 C::RemoveParamValue => wblock_remove_param(),
                 C::UrlTransformValue => wblock_declarative_network(),
                 C::MatchesPath
@@ -507,8 +612,8 @@ impl PlatformRegexFamily {
                 C::HeaderValue | C::HlsValue | C::ReplaceValue => RegexContextBehavior::Unsupported,
             },
             Self::BraveNative | Self::BraveIos => match context {
-                C::NetworkPattern => rust_network(),
-                C::MatchesPath => rust_network(),
+                C::NetworkPattern => brave_network(),
+                C::MatchesPath => brave_network(),
                 C::ScriptletArgument => javascript_runtime(),
                 C::DomainItem
                 | C::CosmeticDomainItem
@@ -522,7 +627,7 @@ impl PlatformRegexFamily {
                 | C::ProceduralSelector => RegexContextBehavior::Unsupported,
             },
             Self::FirefoxEtp => match context {
-                C::NetworkPattern => rust_network(),
+                C::NetworkPattern => firefox_network(),
                 C::DomainItem
                 | C::CosmeticDomainItem
                 | C::HeaderValue
@@ -628,6 +733,61 @@ mod tests {
         assert_eq!(
             SpecificPlatform::WblockExtSafariMacos.product(),
             crate::nodes::AdblockProduct::WBlock
+        );
+
+        let abp = built_in_regex_behavior(
+            SpecificPlatform::AbpExtChromeMv3,
+            RegexContext::NetworkPattern,
+        )
+        .expect("ABP MV3 behavior");
+        let abp_stages = abp.behavior().stages().expect("ABP MV3 pipeline");
+        assert_eq!(abp_stages.len(), 2);
+        assert_eq!(abp_stages[1].stage(), RegexStage::NativeRegexValidation);
+        assert_eq!(
+            abp_stages[1].availability(),
+            RegexStageAvailability::CapacityUnverified
+        );
+    }
+
+    #[test]
+    fn wblock_orders_source_translation_and_consumer_runtime_stages() {
+        let content_blocker = built_in_regex_behavior(
+            SpecificPlatform::WblockCbMacos,
+            RegexContext::NetworkPattern,
+        )
+        .expect("wBlock content blocker");
+        assert_eq!(
+            content_blocker
+                .behavior()
+                .stages()
+                .expect("content-blocker pipeline")
+                .iter()
+                .map(|stage| (stage.stage(), stage.engine()))
+                .collect::<Vec<_>>(),
+            [
+                (RegexStage::SourceJavaScript, RegexEngine::JavaScript),
+                (RegexStage::WebKitContentBlocker, RegexEngine::WebKit),
+            ]
+        );
+
+        let extension = built_in_regex_behavior(
+            SpecificPlatform::WblockExtSafariMacos,
+            RegexContext::NetworkPattern,
+        )
+        .expect("wBlock extension");
+        assert_eq!(
+            extension
+                .behavior()
+                .stages()
+                .expect("extension pipeline")
+                .iter()
+                .map(|stage| (stage.stage(), stage.engine()))
+                .collect::<Vec<_>>(),
+            [
+                (RegexStage::SourceJavaScript, RegexEngine::JavaScript),
+                (RegexStage::WebKitContentBlocker, RegexEngine::WebKit),
+                (RegexStage::RuntimeRust, RegexEngine::Rust),
+            ]
         );
     }
 
@@ -793,7 +953,11 @@ mod tests {
                 .iter()
                 .map(RegexStageProfile::engine)
                 .collect::<Vec<_>>(),
-            [RegexEngine::Rust, RegexEngine::Opaque]
+            [
+                RegexEngine::JavaScript,
+                RegexEngine::Rust,
+                RegexEngine::Opaque
+            ]
         );
 
         let transform = built_in_regex_behavior(
@@ -809,7 +973,7 @@ mod tests {
                 .iter()
                 .map(RegexStageProfile::engine)
                 .collect::<Vec<_>>(),
-            [RegexEngine::Rust, RegexEngine::Re2]
+            [RegexEngine::JavaScript, RegexEngine::Rust, RegexEngine::Re2]
         );
     }
 }

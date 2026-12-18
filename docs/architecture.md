@@ -277,10 +277,15 @@ profile support.
 `compatibility_tables::regex` owns the platform/context catalog. It supplies
 ordered `RegexStageProfile` values for all 48 known targets and all 13
 contexts, representing pipelines rather than one "effective engine." JavaScript
-source may be followed by declarative-network RE2; wBlock retains distinct
-Rust and WebKit stages; JavaScript procedural/scriptlet paths remain separate;
-and AdGuard CoreLibrary is explicitly opaque. Available targets always have a
-resolved entry while unavailable identities always return `Unsupported`.
+source may be followed by declarative-network RE2. ABP MV3's native RE2 stage
+uses an ABP2DNR-specific profile and `CapacityUnverified` availability instead
+of presenting static syntax acceptance as browser acceptance. wBlock
+content-blocker profiles order source recognition before WebKit translation;
+Safari-extension targets then retain the separate pinned Rust runtime profile.
+Brave and Firefox also keep distinct consumer-owned Rust profile snapshots.
+JavaScript procedural/scriptlet paths remain separate, and AdGuard CoreLibrary
+is explicitly opaque. Available targets always have a resolved entry while
+unavailable identities always return `Unsupported`.
 `PlatformRegistry`, `PlatformDefinition`, and `PlatformGroupDefinition` store
 custom overrides without process-global state. Regex behavior is resolved per
 concrete platform and `ValidationOptions` exposes the concrete query.
@@ -288,15 +293,24 @@ concrete platform and `ValidationOptions` exposes the concrete query.
 The validator maps analyzer output by origin instead of treating every regex
 diagnostic as invalid syntax: structural defects are `InvalidValue`, explicit
 profile rejection is `UnsupportedPlatform`, and unknown/opaque support is an
-`UnverifiedRegex` warning. Direct AST `Value` spans are rebased into byte
-ranges; decoded scriptlet arguments conservatively retain the whole argument
-span. The same diagnostics cover network patterns, modifier and cosmetic
-domains, header/HLS/removeparam/replace/url-transform values, `:matches-path`,
-audited procedural pseudos, JSONPath inline regexes and needles, and
-metadata-marked scriptlet arguments. `ArgumentRole::RegularExpression` is an
-independently authored role overlay, not inferred from arbitrary parameter
-names. Conversion validates both unchanged and generated output; unknown
-regex proof is an `UnsupportedRegex` conversion error.
+`UnverifiedRegex` warning. The ABP2DNR native-capacity boundary is instead an
+`UnverifiedRegexCapacity` warning so syntax validity, native memory admission,
+and browser application remain separate outcomes. wBlock's WebKit profile
+statically admits its source translator's alternation, `d`/`w`, edge `b`,
+counted-repeat and identity-escape subset, including the 16-alternative,
+32-repeat, and 12-any-repeat bounds. Positive/general lookaround, backreferences,
+and over-limit forms are explicit rejections; the shape-dependent top-level
+negative-lookahead rewrite remains unverified. Direct AST `Value` spans are
+rebased into byte ranges; decoded scriptlet arguments conservatively retain
+the whole argument span. The same diagnostics cover network patterns, modifier
+and cosmetic domains, header/HLS/removeparam/replace/url-transform values,
+`:matches-path`, audited procedural pseudos, JSONPath inline regexes and
+needles, and metadata-marked scriptlet arguments.
+`ArgumentRole::RegularExpression` is an independently authored role overlay,
+not inferred from arbitrary parameter names. Conversion validates both
+unchanged and generated output; unknown syntax proof is an `UnsupportedRegex`
+conversion error, while the separate native-capacity warning remains a
+validation availability outcome.
 
 Built-in `SpecificPlatform` values are semantic target identities, not packed
 mask discriminants. Their `PlatformDescriptor` records the concrete product,
@@ -445,17 +459,23 @@ entries do not make CoreLib behavior observable.
 ABP adds another two-stage boundary. The current monorepo owns JavaScript
 parsing and MV2 matching, while the MV3 converter receives the exact
 `abp2dnr` native RE2 result before producing DNR JSON. The native binding is a
-headless Chromium-RE2 mirror, not an installed browser rule; Chrome and Edge
-share it, and Opera is recorded as the same Chromium distribution rather than a
-third engine. The nonexistent Firefox MV3 product remains unavailable.
+headless Chromium-RE2 mirror, not an installed browser rule. Its
+`memoryLimitExceeded` path is recorded as a native capacity outcome distinct
+from syntax rejection. Chrome and Edge share it, and Opera is recorded as the
+same Chromium distribution rather than a third engine. The nonexistent Firefox
+MV3 product remains unavailable.
 
 WBlock closes the pipeline with its original WBE CLI. A rule first has parser
 acceptance, then a compiler outcome (`native_rules`, runtime rules, and typed
 `dnr:*` drops), then one of two executable boundaries: serialized WBE runtime
 lookup with `regex_automata`, or WebKit JSON simulation over the checked-in
-model. This preserves structural acceptance of `a{,}` while recording its later
-drop or runtime no-match. Rust 1.100.1 and the Node.js 24.24.0 simulator runtime
-are both admitted for this source; neither substitutes for an actual macOS
+model. The static catalog preserves this ordering without equating the generic
+unknown WebKit profile with wBlock's admitted translator. It records alternation
+expansion, digit/word/boundary lowering, counted-repeat limits, unsupported
+lookarounds/backreferences, and shape-dependent negative-lookahead translation.
+This preserves structural acceptance of `a{,}` while recording its later drop
+or runtime no-match. Rust 1.100.1 and the Node.js 24.24.0 simulator runtime are
+both admitted for this source; neither substitutes for an actual macOS
 `WKContentRuleListStore` compile or application run.
 
 Brave is admitted as a consumer pair rather than an isolated library claim.

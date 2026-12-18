@@ -7,6 +7,8 @@
 
 use std::collections::BTreeMap;
 
+mod profiles;
+
 /// Returns whether an entire value is committed as a slash-delimited
 /// network or domain regular expression.
 #[must_use]
@@ -264,6 +266,20 @@ pub enum RegexEscapePolicy {
     Unknown,
 }
 
+/// Position-specific handling for a word-boundary escape.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum RegexWordBoundaryPolicy {
+    /// Word-boundary escapes are admitted without a static position limit.
+    Anywhere,
+    /// `\b` is admitted only at the pattern edges with adjacent word syntax.
+    PatternEdges,
+    /// Word-boundary escapes are rejected.
+    Unsupported,
+    /// Position-specific admission cannot be verified statically.
+    Unknown,
+}
+
 const ALL_CAPABILITIES: [RegexCapability; 25] = [
     RegexCapability::Alternation,
     RegexCapability::PositiveLookahead,
@@ -294,9 +310,9 @@ const ALL_CAPABILITIES: [RegexCapability; 25] = [
 
 /// An independently configured, static regular-expression profile.
 ///
-/// Profiles intentionally do not identify a browser, extension, platform, or
-/// compatibility-table target. They expose finite static syntax facts that
-/// consumers may copy and customize without modifying global state.
+/// Core profiles intentionally describe syntax families without global target
+/// state. Consumer-named constructors preserve independently owned snapshots
+/// when a pinned product boundary differs from the generic family.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RegexProfile {
     dialect: RegexDialect,
@@ -308,6 +324,12 @@ pub struct RegexProfile {
     capabilities: BTreeMap<RegexCapability, CapabilitySupport>,
     unicode_flags_conflict: bool,
     unicode_semantics: bool,
+    ascii_only: bool,
+    allowed_identity_escapes: Option<String>,
+    maximum_counted_repetition: Option<usize>,
+    maximum_any_counted_repetition: Option<usize>,
+    maximum_alternations: Option<usize>,
+    word_boundary_policy: RegexWordBoundaryPolicy,
 }
 
 impl RegexProfile {
@@ -331,6 +353,12 @@ impl RegexProfile {
             capabilities,
             unicode_flags_conflict: false,
             unicode_semantics: false,
+            ascii_only: false,
+            allowed_identity_escapes: None,
+            maximum_counted_repetition: None,
+            maximum_any_counted_repetition: None,
+            maximum_alternations: None,
+            word_boundary_policy: RegexWordBoundaryPolicy::Unknown,
         }
     }
 
@@ -421,6 +449,42 @@ impl RegexProfile {
         self.unicode_semantics
     }
 
+    /// Returns whether this profile rejects non-ASCII pattern text.
+    #[must_use]
+    pub const fn ascii_only(&self) -> bool {
+        self.ascii_only
+    }
+
+    /// Returns the admitted non-special identity-escape characters, if any.
+    #[must_use]
+    pub fn allowed_identity_escapes(&self) -> Option<&str> {
+        self.allowed_identity_escapes.as_deref()
+    }
+
+    /// Returns the maximum statically admitted counted-repeat bound.
+    #[must_use]
+    pub const fn maximum_counted_repetition(&self) -> Option<usize> {
+        self.maximum_counted_repetition
+    }
+
+    /// Returns the maximum statically admitted count for an any-character atom.
+    #[must_use]
+    pub const fn maximum_any_counted_repetition(&self) -> Option<usize> {
+        self.maximum_any_counted_repetition
+    }
+
+    /// Returns the maximum statically admitted translated alternative count.
+    #[must_use]
+    pub const fn maximum_alternations(&self) -> Option<usize> {
+        self.maximum_alternations
+    }
+
+    /// Returns the position policy for word-boundary escapes.
+    #[must_use]
+    pub const fn word_boundary_policy(&self) -> RegexWordBoundaryPolicy {
+        self.word_boundary_policy
+    }
+
     /// Replaces the allowed external literal flag characters.
     #[must_use]
     pub fn with_allowed_flags(mut self, flags: impl Into<String>) -> Self {
@@ -491,6 +555,48 @@ impl RegexProfile {
     #[must_use]
     pub const fn with_unicode_semantics(mut self, enabled: bool) -> Self {
         self.unicode_semantics = enabled;
+        self
+    }
+
+    /// Restricts the profile to ASCII pattern text.
+    #[must_use]
+    pub const fn with_ascii_only(mut self, enabled: bool) -> Self {
+        self.ascii_only = enabled;
+        self
+    }
+
+    /// Replaces the finite identity-escape character admission.
+    #[must_use]
+    pub fn with_allowed_identity_escapes(mut self, escapes: impl Into<String>) -> Self {
+        self.allowed_identity_escapes = Some(escapes.into());
+        self
+    }
+
+    /// Sets the largest statically admitted counted-repeat bound.
+    #[must_use]
+    pub const fn with_maximum_counted_repetition(mut self, maximum: Option<usize>) -> Self {
+        self.maximum_counted_repetition = maximum;
+        self
+    }
+
+    /// Sets the largest statically admitted repeat bound for a `.` atom.
+    #[must_use]
+    pub const fn with_maximum_any_counted_repetition(mut self, maximum: Option<usize>) -> Self {
+        self.maximum_any_counted_repetition = maximum;
+        self
+    }
+
+    /// Sets the largest statically admitted translated alternative count.
+    #[must_use]
+    pub const fn with_maximum_alternations(mut self, maximum: Option<usize>) -> Self {
+        self.maximum_alternations = maximum;
+        self
+    }
+
+    /// Configures position-specific word-boundary handling.
+    #[must_use]
+    pub const fn with_word_boundary_policy(mut self, policy: RegexWordBoundaryPolicy) -> Self {
+        self.word_boundary_policy = policy;
         self
     }
 

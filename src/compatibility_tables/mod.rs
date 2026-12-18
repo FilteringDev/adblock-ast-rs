@@ -62,6 +62,6 @@ pub use platform::{
     RuleFamily, SelectorDialect, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
 };
 pub use regex::{
-    PlatformRegexBehavior, RegexContextBehavior, RegexEngine, RegexStage, RegexStageProfile,
-    built_in_regex_behavior,
+    PlatformRegexBehavior, RegexContextBehavior, RegexEngine, RegexStage, RegexStageAvailability,
+    RegexStageProfile, built_in_regex_behavior,
 };

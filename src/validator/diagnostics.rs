@@ -18,6 +18,8 @@ pub enum ValidationWarningKind {
     UnsupportedJsonPath,
     /// A regex profile intentionally leaves syntax or support unverified.
     UnverifiedRegex,
+    /// A native regex capacity or browser-application boundary is external.
+    UnverifiedRegexCapacity,
 }
 
 /// A non-fatal compatibility or confidence diagnostic.

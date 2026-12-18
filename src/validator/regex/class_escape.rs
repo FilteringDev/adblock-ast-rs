@@ -101,6 +101,7 @@ impl<'a> Scanner<'a> {
         slash: usize,
         end: usize,
         in_class: bool,
+        group_depth: usize,
     ) -> (usize, bool) {
         if slash + 1 >= end {
             self.structural_issue(
@@ -140,10 +141,12 @@ impl<'a> Scanner<'a> {
                 (one_end, true)
             }
             b'b' | b'B' if !in_class => {
+                let support =
+                    self.word_boundary_support(character, slash, one_end, end, group_depth);
                 self.push_capability(
                     RegexCapability::WordBoundaryEscape,
                     span(slash, one_end),
-                    None,
+                    Some(support),
                 );
                 (one_end, false)
             }
@@ -403,10 +406,17 @@ impl<'a> Scanner<'a> {
     }
 
     fn push_identity_escape(&mut self, slash: usize, end: usize) {
+        let escaped = self.input[slash + 1..end].chars().next();
         let configured = self
             .profile
             .capability_support(RegexCapability::IdentityEscape);
-        let support = if self.profile.dialect().uses_ecmascript_literal_semantics()
+        let support = if let Some(admitted) = self.profile.allowed_identity_escapes().zip(escaped) {
+            if admitted.0.contains(admitted.1) {
+                CapabilitySupport::Supported
+            } else {
+                CapabilitySupport::Unsupported
+            }
+        } else if self.profile.dialect().uses_ecmascript_literal_semantics()
             && self.unicode_semantics
         {
             CapabilitySupport::Unsupported
@@ -424,6 +434,43 @@ impl<'a> Scanner<'a> {
             span(slash, end),
             Some(support),
         );
+    }
+
+    fn word_boundary_support(
+        &self,
+        character: char,
+        slash: usize,
+        after: usize,
+        end: usize,
+        group_depth: usize,
+    ) -> CapabilitySupport {
+        use crate::regex::RegexWordBoundaryPolicy;
+
+        match self.profile.word_boundary_policy() {
+            RegexWordBoundaryPolicy::Anywhere => self
+                .profile
+                .capability_support(RegexCapability::WordBoundaryEscape),
+            RegexWordBoundaryPolicy::PatternEdges => {
+                if character != 'b' {
+                    return CapabilitySupport::Unsupported;
+                }
+                let pattern = self.literal.pattern_span();
+                let at_start = group_depth == 0
+                    && slash == pattern.start()
+                    && following_wblock_word_atom(self, after, end);
+                let at_end =
+                    group_depth == 0 && after == end && preceding_wblock_word_atom(self, slash);
+                if at_start || at_end {
+                    CapabilitySupport::Supported
+                } else {
+                    CapabilitySupport::Unsupported
+                }
+            }
+            RegexWordBoundaryPolicy::Unsupported => CapabilitySupport::Unsupported,
+            RegexWordBoundaryPolicy::Unknown => self
+                .profile
+                .capability_support(RegexCapability::WordBoundaryEscape),
+        }
     }
 
     fn consume_decimal_escape(&self, start: usize, end: usize) -> usize {
@@ -463,6 +510,90 @@ impl<'a> Scanner<'a> {
             );
         }
     }
+}
+
+fn preceding_wblock_word_atom(scanner: &Scanner<'_>, slash: usize) -> bool {
+    let bytes = scanner.input.as_bytes();
+    let Some(previous) = slash
+        .checked_sub(1)
+        .and_then(|index| bytes.get(index).copied())
+    else {
+        return false;
+    };
+    if previous.is_ascii_alphanumeric() || previous == b'_' {
+        return true;
+    }
+    if previous == b'w' || previous == b'd' {
+        return slash >= 2 && bytes[slash - 2] == b'\\';
+    }
+    if previous != b']' {
+        return false;
+    }
+    let Some(opening) = bytes[..slash - 1].iter().rposition(|byte| *byte == b'[') else {
+        return false;
+    };
+    wblock_word_class(&bytes[opening + 1..slash - 1])
+}
+
+fn following_wblock_word_atom(scanner: &Scanner<'_>, after: usize, end: usize) -> bool {
+    let bytes = scanner.input.as_bytes();
+    let Some(next) = bytes.get(after).copied() else {
+        return false;
+    };
+    if next.is_ascii_alphanumeric() || next == b'_' {
+        return true;
+    }
+    if next == b'\\' {
+        return matches!(bytes.get(after + 1), Some(b'd' | b'w'));
+    }
+    if next != b'[' {
+        return false;
+    }
+
+    let mut index = after + 1;
+    while index < end {
+        match bytes[index] {
+            b'\\' => index += 2,
+            b']' if index > after + 1 => {
+                return wblock_word_class(&bytes[after + 1..index]);
+            }
+            b'[' => return false,
+            _ => index += 1,
+        }
+    }
+    false
+}
+
+fn wblock_word_class(body: &[u8]) -> bool {
+    if body.is_empty() || body.first() == Some(&b'^') {
+        return false;
+    }
+    let mut index = 0;
+    while index < body.len() {
+        match body[index] {
+            byte if byte.is_ascii_alphanumeric() || byte == b'_' => index += 1,
+            b'\\' if matches!(body.get(index + 1), Some(b'd' | b'w')) => index += 2,
+            b'-' if index > 0
+                && body
+                    .get(index + 1)
+                    .is_some_and(|next| byte_range_endpoints_match(body[index - 1], *next)) =>
+            {
+                index += 1;
+            }
+            _ => return false,
+        }
+    }
+    true
+}
+
+fn byte_range_endpoints_match(left: u8, right: u8) -> bool {
+    [
+        u8::is_ascii_digit,
+        u8::is_ascii_lowercase,
+        u8::is_ascii_uppercase,
+    ]
+    .into_iter()
+    .any(|class| class(&left) && class(&right))
 }
 
 fn class_escape_end(input: &str, slash: usize, end: usize) -> usize {
