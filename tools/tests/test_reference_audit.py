@@ -249,6 +249,93 @@ class ReferenceAuditTests(unittest.TestCase):
         self.assertEqual(match["kind"], "submodule")
         self.assertEqual(match["head_relation"], "exact")
 
+    def test_submodule_match_excludes_conflicting_standalone_pin(self) -> None:
+        _, blob = self.commit_oracle_parent(b"parent\n")
+        self.git(
+            self.repository,
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/example/reference.git",
+        )
+        child = self.base / "child"
+        child.mkdir()
+        self.initialize_repository(child)
+        standalone_pin, _ = self.commit_file(child, "first.txt", b"first\n")
+        child_commit, _ = self.commit_file(child, "second.txt", b"second\n")
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                os.fspath(self.repository),
+                "-c",
+                "protocol.file.allow=always",
+                "submodule",
+                "add",
+                "-q",
+                os.fspath(child),
+                "nested",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+        )
+        self.git(self.repository, "config", "-f", ".gitmodules",
+                 "submodule.nested.url", "https://github.com/example/child")
+        self.git(self.repository, "add", ".gitmodules", "nested")
+        self.git(self.repository, "commit", "-q", "-m", "nested")
+        parent_head = self.git(self.repository, "rev-parse", "HEAD")
+        parent_manifest = self.write_manifest(
+            commit=parent_head,
+            blob=blob,
+            oracle=True,
+            submodule=("nested", child_commit),
+        )
+        direct_manifest = self.base / "direct-child.toml"
+        direct_blob = self.git(
+            child,
+            "rev-parse",
+            f"{standalone_pin}:first.txt",
+        )
+        direct_manifest.write_text(
+            "\n".join(
+                [
+                    "schema_version = 1",
+                    "[[source]]",
+                    'key = "direct-child"',
+                    'environment = "ADBLOCK_AST_DIRECT_CHILD_ROOT"',
+                    'repository = "example/child"',
+                    'url = "https://github.com/example/child"',
+                    f'commit = "{standalone_pin}"',
+                    'snapshot = "2026-12-10"',
+                    'license = "MIT"',
+                    'admitted_use = "behavior-only"',
+                    'authority = "standalone child fixture"',
+                    "history = false",
+                    "blobs = [",
+                    f'  {{ path = "first.txt", sha = "{direct_blob}" }},',
+                    "]",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
+
+        report = reference_audit.audit(
+            self.cache,
+            [parent_manifest, direct_manifest],
+            project_root=self.project,
+        )
+
+        nested = next(
+            item for item in report["repositories"]
+            if item["path"] == "example/nested"
+        )
+        self.assertEqual(len(nested["manifest_matches"]), 1)
+        self.assertEqual(nested["manifest_matches"][0]["kind"], "submodule")
+        self.assertEqual(nested["manifest_matches"][0]["head_relation"], "exact")
+        self.assertEqual(report["summary"]["pin_or_head_drifted"], 0)
+
     def test_rejects_project_internal_root(self) -> None:
         manifest = self.write_manifest(commit="1" * 40, blob="2" * 40)
         (self.project / "nested").mkdir()
