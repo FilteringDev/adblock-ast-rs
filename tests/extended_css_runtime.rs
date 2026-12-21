@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use adblock_ast::compatibility_tables::SpecificPlatform;
 use adblock_ast::nodes::{ExtendedCssActionKind, ExtendedCssDialect, SelectorList, SimpleSelector};
 use adblock_ast::{
     ExtendedCssActionAdapter, ExtendedCssDomAdapter, ExtendedCssParser, ExtendedCssRuntime,
@@ -732,10 +733,7 @@ fn product_profiles_add_others_and_observation_plans_and_restrict_content_suppor
     assert_eq!(observed.observations[0].nodes, [1, 3]);
     assert_eq!(observed.observations[0].attributes, ["class", "data-ad"]);
 
-    let ubol = ExtendedCssRuntimeOptions {
-        profile: Some(ExtendedCssRuntimeProfile::ublock_lite()),
-        ..ExtendedCssRuntimeOptions::default()
-    };
+    let ubol = ExtendedCssRuntimeOptions::for_platform(SpecificPlatform::UboExtChromeMv3);
     let content_error = ExtendedCssRuntime
         .evaluate(
             &parse("example.org#?#.host:content(.template-content)"),
@@ -747,6 +745,22 @@ fn product_profiles_add_others_and_observation_plans_and_restrict_content_suppor
         content_error.kind(),
         ExtendedCssRuntimeErrorKind::UnsupportedCapability
     );
+
+    let origin = ExtendedCssRuntimeOptions::for_platform(SpecificPlatform::UboExtChrome);
+    assert_eq!(
+        origin.profile,
+        Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::UBlockOrigin
+        ))
+    );
+    let origin_result = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.host:content(.template-content)"),
+            &Fixture::default(),
+            &origin,
+        )
+        .expect("uBlock Origin exposes content()");
+    assert_eq!(origin_result.matches, [5]);
 
     let wblock = ExtendedCssRuntimeOptions {
         profile: Some(ExtendedCssRuntimeProfile::for_dialect(

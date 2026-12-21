@@ -667,6 +667,9 @@ fn extended_css_support(
     if platform.product() == AdblockProduct::Firefox || is_wblock_content_blocker(platform) {
         return FeatureSupport::Unsupported;
     }
+    if platform.is_ublock_origin_lite() && capability.canonical_name == "content" {
+        return FeatureSupport::Unsupported;
+    }
     if platform.availability().is_unavailable() {
         FeatureSupport::Unsupported
     } else {

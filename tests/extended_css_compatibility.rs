@@ -165,6 +165,24 @@ fn built_in_platform_support_handles_runtime_content_blocker_and_unavailable_tar
         FeatureSupport::Supported
     );
     assert_eq!(
+        extended_css_operator_support(SpecificPlatform::UboExtChrome, "content"),
+        FeatureSupport::Supported
+    );
+    for platform in [
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::UboExtOperaMv3,
+        SpecificPlatform::UboExtEdgeMv3,
+        SpecificPlatform::UboExtFirefoxMv3,
+        SpecificPlatform::UboExtSafariMv3,
+    ] {
+        assert!(platform.is_ublock_origin_lite());
+        assert_eq!(
+            extended_css_operator_support(platform, "content"),
+            FeatureSupport::Unsupported,
+            "{platform:?}"
+        );
+    }
+    assert_eq!(
         extended_css_operator_support(SpecificPlatform::AbpExtChrome, "-abp-properties"),
         FeatureSupport::Supported
     );

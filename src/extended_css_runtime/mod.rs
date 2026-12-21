@@ -5,7 +5,9 @@ mod values;
 use std::error::Error;
 use std::fmt;
 
-use crate::compatibility_tables::ExtendedCssRuntimeNeed;
+use crate::compatibility_tables::{
+    ExtendedCssRuntimeNeed, SpecificPlatform, extended_css_platform_dialect,
+};
 use crate::nodes::{ExtendedCssAction, ExtendedCssRule, SelectorList, SourceSpan};
 
 pub use evaluator::evaluate_extended_css_rule;
@@ -175,6 +177,20 @@ impl Default for ExtendedCssRuntimeOptions {
     }
 }
 
+impl ExtendedCssRuntimeOptions {
+    /// Returns bounded runtime options for one concrete built-in target.
+    ///
+    /// The selected target profile is explicit, so uBlock Origin MV2 and
+    /// uBlock Origin Lite do not inherit runtime behavior from syntax alone.
+    #[must_use]
+    pub fn for_platform(platform: SpecificPlatform) -> Self {
+        Self {
+            profile: Some(ExtendedCssRuntimeProfile::for_platform(platform)),
+            ..Self::default()
+        }
+    }
+}
+
 /// Selector-list predicate semantics for one procedural runtime product.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -201,6 +217,16 @@ pub struct ExtendedCssRuntimeProfile {
 }
 
 impl ExtendedCssRuntimeProfile {
+    /// Resolves runtime behavior for one concrete built-in target.
+    #[must_use]
+    pub const fn for_platform(platform: SpecificPlatform) -> Self {
+        if platform.is_ublock_origin_lite() {
+            Self::ublock_lite()
+        } else {
+            Self::for_dialect(extended_css_platform_dialect(platform))
+        }
+    }
+
     /// Resolves default runtime behavior for a typed dialect.
     #[must_use]
     pub const fn for_dialect(dialect: crate::nodes::ExtendedCssDialect) -> Self {
