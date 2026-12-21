@@ -95,7 +95,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             "brave/adblock-resources" => {
                 assert_eq!(
                     source.provenance.commit,
-                    "3e3920c2d40f391f761efff27e72055cbef2fe26"
+                    "65b02464a4e9a26d7d030adeda029efa444927f0"
                 );
                 assert_eq!(source.provenance.license, "MPL-2.0");
                 assert_eq!(
@@ -128,7 +128,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         .iter()
         .find(|source| source.identity == "consumer/brave/adblock-resources")
         .expect("pinned Brave consumer resource manifest");
-    assert_eq!(brave.entry_count, 41);
+    assert_eq!(brave.entry_count, 60);
     assert_eq!(brave.provenance.path, "metadata.json");
     assert_eq!(brave.provenance.category, CompatibilityCategory::Redirect);
 }
