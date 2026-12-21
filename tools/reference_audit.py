@@ -452,8 +452,12 @@ def _repository_record(
         if identity is not None
         else ()
     )
-    direct = _direct_matches(root, identity, head, sources)
     submodules = _submodule_matches(root, head, sources_by_checkout)
+    direct = (
+        ()
+        if submodules
+        else _direct_matches(root, identity, head, sources)
+    )
     return {
         "path": relative,
         "status": (
