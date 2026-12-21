@@ -43,6 +43,24 @@ fn validates_runtime_catalog_syntax_availability_and_domain_capabilities() {
         assert!(result.is_valid(), "{input}: {:?}", result.errors);
     }
 
+    for platform in [
+        SpecificPlatform::WblockCbMacos,
+        SpecificPlatform::WblockCbIos,
+        SpecificPlatform::WblockCbIpados,
+        SpecificPlatform::WblockCbVisionos,
+    ] {
+        for input in [
+            "example.org#%#//scriptlet('set-constant', 'ads', 'true')",
+            "example.org##+js(set-constant.js, ads, true)",
+        ] {
+            let result = validate_rule(&parse(input), &options(platform));
+            assert!(
+                !result.is_valid(),
+                "{platform:?} must not inherit extension scriptlets: {result:?}"
+            );
+        }
+    }
+
     let regex_adguard =
         parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#);
     assert!(validate_rule(&regex_adguard, &wblock).is_valid());

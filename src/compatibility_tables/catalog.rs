@@ -935,6 +935,15 @@ impl SpecificPlatform {
         )
     }
 
+    /// Returns whether this target emits native wBlock WebKit rules.
+    #[must_use]
+    pub const fn is_wblock_content_blocker(self) -> bool {
+        matches!(
+            self,
+            Self::WblockCbMacos | Self::WblockCbIos | Self::WblockCbIpados | Self::WblockCbVisionos
+        )
+    }
+
     /// Returns whether this target is available or only name-reserved.
     #[must_use]
     pub const fn availability(self) -> PlatformAvailability {

@@ -412,7 +412,13 @@ pub(super) fn built_in_support(
         SyntaxFeature::RuleFamily(family) => rule_family_support(platform, *family),
         SyntaxFeature::NetworkModifier(name) => table_support(modifiers(), name, platform),
         SyntaxFeature::Redirect(name) => table_support(redirects(), name, platform),
-        SyntaxFeature::ScriptletInjection(name) => table_support(scriptlets(), name, platform),
+        SyntaxFeature::ScriptletInjection(name) => {
+            if platform.is_wblock_content_blocker() {
+                FeatureSupport::Unsupported
+            } else {
+                table_support(scriptlets(), name, platform)
+            }
+        }
         SyntaxFeature::CosmeticModifier(name) => cosmetic_modifier_support(platform, name),
         SyntaxFeature::SelectorDialect(dialect) => selector_dialect_support(platform, *dialect),
         SyntaxFeature::ExtendedCssOperator(name) => {
@@ -444,11 +450,15 @@ pub(super) fn rule_family_support(
                 platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
                     || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
             }
-            JsInjection => platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard),
+            JsInjection => {
+                !platform.is_wblock_content_blocker()
+                    && platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+            }
             ScriptletInjection => {
-                platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
-                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
-                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::AdblockPlus)
+                !platform.is_wblock_content_blocker()
+                    && (platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                        || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+                        || platform.accepts_syntax(crate::nodes::AdblockSyntax::AdblockPlus))
             }
         }
     };
@@ -612,6 +622,9 @@ pub(super) fn trust_gated_support(
     platform: SpecificPlatform,
     syntax: &TrustGatedSyntax,
 ) -> FeatureSupport {
+    if platform.is_wblock_content_blocker() && matches!(syntax, TrustGatedSyntax::Scriptlet(_)) {
+        return FeatureSupport::Unsupported;
+    }
     match syntax {
         TrustGatedSyntax::Scriptlet(name) => {
             if platform.product() == AdblockProduct::Brave {

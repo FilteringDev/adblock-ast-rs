@@ -71,11 +71,6 @@ fn runtime_targets_convert_by_descriptor_output_syntax() {
             "example.org#%#//scriptlet('set-constant', 'ads', 'emptyArr')",
             "example.org##+js(set-constant.js, ads, [])",
         ),
-        (
-            SpecificPlatform::WblockCbIos,
-            "example.org#$#override-property-read ads true",
-            "example.org##+js(set-constant.js, ads, true)",
-        ),
     ] {
         let (result, generated) = convert(source, target);
         assert_eq!(generated, [expected], "{source} -> {target:?}");
@@ -96,6 +91,27 @@ fn runtime_targets_convert_by_descriptor_output_syntax() {
     )
     .expect("wBlock accepts its uBlock Origin output dialect");
     assert!(!unchanged.converted);
+}
+
+#[test]
+fn wblock_content_blockers_reject_extension_runtime_scriptlets() {
+    for target in [
+        SpecificPlatform::WblockCbMacos,
+        SpecificPlatform::WblockCbIos,
+        SpecificPlatform::WblockCbIpados,
+        SpecificPlatform::WblockCbVisionos,
+    ] {
+        let error = convert_rule(
+            &parse("example.org#%#//scriptlet('set-constant', 'ads', 'true')"),
+            &ConversionOptions::new(target),
+        )
+        .expect_err("native WebKit output cannot execute scriptlets");
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedSyntax,
+            "{target:?}: {error:?}"
+        );
+    }
 }
 
 #[test]
@@ -152,14 +168,20 @@ fn custom_runtime_targets_retain_identity_and_availability() {
     let wblock =
         ConversionOptions::for_platform(Platform::custom("managed_wblock"), Arc::clone(&registry))
             .expect("available custom wBlock");
-    let result = convert_rule(
+    let result = convert_rule(&parse("||example.org^$script"), &wblock)
+        .expect("custom wBlock network output");
+    assert_eq!(
+        generate_rule(&result.rules[0]).unwrap(),
+        "||example.org^$script"
+    );
+    let scriptlet_error = convert_rule(
         &parse("example.org#%#//scriptlet('set-constant', 'ads', 'true')"),
         &wblock,
     )
-    .expect("custom wBlock output conversion");
+    .expect_err("custom wBlock content blocker has no scriptlet runtime");
     assert_eq!(
-        generate_rule(&result.rules[0]).unwrap(),
-        "example.org##+js(set-constant.js, ads, true)"
+        scriptlet_error.kind(),
+        ConversionErrorKind::UnsupportedSyntax
     );
 
     let unavailable =

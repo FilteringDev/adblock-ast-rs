@@ -354,11 +354,14 @@ source may be followed by declarative-network RE2. ABP MV3's native RE2 stage
 uses an ABP2DNR-specific profile and `CapacityUnverified` availability instead
 of presenting static syntax acceptance as browser acceptance. wBlock
 content-blocker profiles order source recognition before WebKit translation;
-Safari-extension targets then retain the separate pinned Rust runtime profile.
-Brave and Firefox also keep distinct consumer-owned Rust profile snapshots.
-JavaScript procedural/scriptlet paths remain separate, and AdGuard CoreLibrary
-is explicitly opaque. Available targets always have a resolved entry while
-unavailable identities always return `Unsupported`.
+Safari-extension network patterns retain the same two-stage boundary. Only
+runtime-owned cosmetic-domain/scriptlet/procedural contexts retain the separate
+pinned Rust runtime profile, because WBE does not provide a generic network
+regex fallback. Content-blocker targets also reject scriptlet and raw
+JavaScript rule families. Brave and Firefox keep distinct consumer-owned Rust
+profile snapshots. JavaScript procedural/scriptlet paths remain separate, and
+AdGuard CoreLibrary is explicitly opaque. Available targets always have a
+resolved entry while unavailable identities always return `Unsupported`.
 `PlatformRegistry`, `PlatformDefinition`, and `PlatformGroupDefinition` store
 custom overrides without process-global state. Regex behavior is resolved per
 concrete platform and `ValidationOptions` exposes the concrete query.

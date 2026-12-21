@@ -664,7 +664,7 @@ fn extended_css_support(
     let Some(capability) = capability else {
         return FeatureSupport::Unknown;
     };
-    if platform.product() == AdblockProduct::Firefox || is_wblock_content_blocker(platform) {
+    if platform.product() == AdblockProduct::Firefox || platform.is_wblock_content_blocker() {
         return FeatureSupport::Unsupported;
     }
     if platform.is_ublock_origin_lite() && capability.canonical_name == "content" {
@@ -675,14 +675,4 @@ fn extended_css_support(
     } else {
         capability.support(extended_css_platform_dialect(platform))
     }
-}
-
-const fn is_wblock_content_blocker(platform: SpecificPlatform) -> bool {
-    matches!(
-        platform,
-        SpecificPlatform::WblockCbMacos
-            | SpecificPlatform::WblockCbIos
-            | SpecificPlatform::WblockCbIpados
-            | SpecificPlatform::WblockCbVisionos
-    )
 }
