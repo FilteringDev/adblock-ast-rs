@@ -663,7 +663,10 @@ source string again.
 aliases are normalized from the catalog, uBO `style`/braced declarations and
 ABP action bodies are mapped only when all selector branches agree, modifiers
 use the existing cosmetic bridges, and unsupported or lossy target operators
-return typed `UnsupportedExtendedCss` errors.
+return typed `UnsupportedExtendedCss` errors. A selector with no procedural
+operator or action retains ordinary `##`/`#@#` syntax, including for
+content-blocker targets; structured extended-CSS entry never manufactures
+`#?#` merely because the rule passed through the additive parser.
 
 `ExtendedCssRuntime` evaluates the typed model through an
 `ExtendedCssDomAdapter`. The crate does not embed a browser, selector engine,

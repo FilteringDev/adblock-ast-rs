@@ -112,13 +112,23 @@ pub fn convert_extended_css_rule(
     )?;
     output.modifiers = modifiers;
     output.domains = domains;
-    output.metadata.set_syntax(options.target_syntax());
+    let selector_uses_extended_syntax = selector_uses_extended_syntax(&output.body.selector);
+    let output_syntax = if output.body.declarations.is_none()
+        && !selector_uses_extended_syntax
+        && options.target_output_product() == AdblockProduct::AdGuard
+    {
+        AdblockSyntax::Common
+    } else {
+        options.target_syntax()
+    };
+    output.metadata.set_syntax(output_syntax);
     output.dialect = target_dialect;
     let separator = target_separator(
         output.exception,
         options.target_output_product(),
         output.body.declarations.is_some(),
-        options.target_syntax(),
+        selector_uses_extended_syntax,
+        output_syntax,
     );
     if output.separator.value != separator {
         output.separator = Value::new(separator);
@@ -509,9 +519,17 @@ fn target_separator(
     exception: bool,
     product: AdblockProduct,
     braced: bool,
+    extended_selector: bool,
     syntax: AdblockSyntax,
 ) -> crate::nodes::CosmeticRuleSeparator {
     use crate::nodes::CosmeticRuleSeparator as S;
+    if !braced && !extended_selector {
+        return if exception {
+            S::ElementHidingException
+        } else {
+            S::ElementHiding
+        };
+    }
     match (product, syntax, exception, braced) {
         (AdblockProduct::AdGuard, AdblockSyntax::AdGuard, false, true) => {
             S::AdGuardExtendedCssInjection
@@ -522,6 +540,17 @@ fn target_separator(
         (_, _, false, _) => S::ExtendedCssElementHiding,
         (_, _, true, _) => S::ExtendedCssElementHidingException,
     }
+}
+
+fn selector_uses_extended_syntax(selector: &crate::nodes::ExtendedCssSelectorList) -> bool {
+    selector.children.iter().any(|branch| {
+        branch.components.iter().any(|component| {
+            matches!(
+                component,
+                ExtendedCssSelectorComponent::Operator(_) | ExtendedCssSelectorComponent::Action(_)
+            )
+        })
+    })
 }
 
 fn conversion_error_from_parse(error: crate::errors::ParseError) -> ConversionError {
