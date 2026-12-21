@@ -215,6 +215,22 @@ fn trusted_scriptlet_context_permissions_are_independent() {
 }
 
 #[test]
+fn validates_new_untrusted_ubo_scriptlet_with_exact_arity() {
+    let rule = parse("##+js(zee-media-video.js)");
+    assert!(validate_rule(&rule, &options(SpecificPlatform::UboExtChrome)).is_valid());
+    let extra = validate_rule(
+        &parse("##+js(zee-media-video.js, value)"),
+        &options(SpecificPlatform::UboExtChrome),
+    );
+    assert!(
+        extra
+            .errors
+            .iter()
+            .any(|error| error.message().contains("at most"))
+    );
+}
+
+#[test]
 fn validates_pinned_ubo_trusted_resource_catalog_rows() {
     let ubo = options(SpecificPlatform::UboExtChrome);
     let dom_bypass =

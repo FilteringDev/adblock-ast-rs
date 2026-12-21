@@ -13,10 +13,10 @@ import {
 installFailureBoundary('ubol');
 
 const root = requireRoot('ADBLOCK_AST_UBOL_ROOT');
-requireHead(root, '7c0382c42a09636051e67ddabfd5bee616a29296');
+requireHead(root, '9b20b6a99057b446036fdeecdf060464dfbaef95');
 requireHead(
     resolve(root, 'uBlock'),
-    '25949b66a46f3ffffe70986cf77c4f1d3529b8b3'
+    '092e026a64b2e35afddd4c44bb02c65800e242b7'
 );
 
 const load = path => import(pathToFileURL(resolve(root, path)).href);

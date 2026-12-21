@@ -425,8 +425,6 @@ def _independent_scriptlet(
     if platforms & ~GENERIC_PLATFORMS["ubo_any"]:
         fail(f"{context}: independent uBO rows must select only uBO platforms")
     name = as_string(raw.get("name"), f"{context}.name")
-    if not name.startswith("trusted-"):
-        fail(f"{context}: independent uBO additions must be trusted scriptlets")
     aliases = string_list(raw.get("aliases"), f"{context}.aliases")
     raw_parameters = raw.get("parameter", [])
     if not isinstance(raw_parameters, list):
@@ -451,8 +449,10 @@ def _independent_scriptlet(
     requires_trust = as_bool(
         raw.get("requires_trust"), f"{context}.requires_trust"
     )
-    if not requires_trust:
-        fail(f"{context}: independent uBO additions must require trust")
+    if name.startswith("trusted-") != requires_trust:
+        fail(
+            f"{context}: requires_trust must match the canonical trusted- name"
+        )
     data = {
         "name": name,
         "aliases": aliases,

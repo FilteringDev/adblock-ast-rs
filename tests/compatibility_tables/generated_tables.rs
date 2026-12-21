@@ -483,7 +483,7 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
         assert_eq!(row.provenance.repository, "gorhill/uBlock");
         assert_eq!(
             row.provenance.commit,
-            "81f8231aa46a9147121b190c364fb644831f1c19"
+            "092e026a64b2e35afddd4c44bb02c65800e242b7"
         );
         assert_eq!(row.provenance.license, "GPL-3.0");
         assert_eq!(

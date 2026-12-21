@@ -73,7 +73,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: gorhill/uBlock
-          ref: 81f8231aa46a9147121b190c364fb644831f1c19
+          ref: 092e026a64b2e35afddd4c44bb02c65800e242b7
           path: reference-stage/ubo
           persist-credentials: false
           submodules: false
@@ -82,7 +82,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: uBlockOrigin/uBOL-home
-          ref: 7c0382c42a09636051e67ddabfd5bee616a29296
+          ref: 9b20b6a99057b446036fdeecdf060464dfbaef95
           path: reference-stage/ubol
           persist-credentials: false
           submodules: false
