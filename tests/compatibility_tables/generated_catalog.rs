@@ -64,14 +64,14 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         (150, 107, 141)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 224);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 225);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
         .collect();
     let manifest_identities: HashSet<_> =
         SOURCE_ROW_MANIFEST.iter().map(|row| row.identity).collect();
-    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len() - 2);
+    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len() - 3);
     assert_eq!(manifest_identities.len(), SOURCE_ROW_MANIFEST.len());
     for source in SOURCE_ROW_MANIFEST {
         assert_eq!(source.provenance.blob_sha.len(), 40);
@@ -131,6 +131,16 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
     assert_eq!(brave.entry_count, 60);
     assert_eq!(brave.provenance.path, "metadata.json");
     assert_eq!(brave.provenance.category, CompatibilityCategory::Redirect);
+    let brave_scriptlets = SOURCE_ROW_MANIFEST
+        .iter()
+        .find(|source| source.identity == "consumer/brave/adblock-scriptlets")
+        .expect("pinned Brave consumer scriptlet manifest");
+    assert_eq!(brave_scriptlets.entry_count, 60);
+    assert_eq!(brave_scriptlets.provenance.path, "metadata.json");
+    assert_eq!(
+        brave_scriptlets.provenance.category,
+        CompatibilityCategory::Scriptlet
+    );
 }
 
 #[test]

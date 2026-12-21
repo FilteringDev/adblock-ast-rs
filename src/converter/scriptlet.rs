@@ -163,15 +163,16 @@ fn convert_scriptlet_call(
         ));
     };
     let source_name = name.value.as_str();
-    let Some(row) = scriptlets().row(source_name) else {
+    let row = scriptlets().row(source_name);
+    let target_data = scriptlets().row_for_platform(source_name, options.target);
+    if row.is_none() && target_data.is_none() {
         return Err(error_at(
             ConversionErrorKind::UnsupportedScriptlet,
             format!("unknown scriptlet name {source_name:?}"),
             name.span.or(source.span),
         ));
-    };
-    let source_data = data_for_product(row.entries, source_syntax.product());
-    let Some(target_data) = scriptlets().row_for_platform(source_name, options.target) else {
+    }
+    let Some(target_data) = target_data else {
         return Err(error_at(
             ConversionErrorKind::UnsupportedScriptlet,
             format!(
@@ -181,6 +182,7 @@ fn convert_scriptlet_call(
             name.span.or(source.span),
         ));
     };
+    let source_data = row.and_then(|row| data_for_product(row.entries, source_syntax.product()));
     if target_data.metadata.removed {
         return Err(error_at(
             ConversionErrorKind::UnsupportedScriptlet,
@@ -198,10 +200,12 @@ fn convert_scriptlet_call(
         canonical_scriptlet_name(target_data, options.target_output_product()),
         quote_for_target_name(options.target_output_product()),
     ));
-    if matches!(
-        row.identity,
-        "scriptlets/json-prune-fetch-response" | "scriptlets/json-prune-xhr-response"
-    ) && source_syntax == AdblockSyntax::UBlockOrigin
+    if row.is_some_and(|row| {
+        matches!(
+            row.identity,
+            "scriptlets/json-prune-fetch-response" | "scriptlets/json-prune-xhr-response"
+        )
+    }) && source_syntax == AdblockSyntax::UBlockOrigin
         && options.target_output_product() == AdblockProduct::AdGuard
     {
         remap_ubo_prune_response(&mut output, source.span)?;
@@ -217,7 +221,7 @@ fn convert_scriptlet_call(
         )?;
     }
 
-    match row.identity {
+    match row.map_or("", |row| row.identity) {
         "scriptlets/set-constant" => {
             convert_set_constant(&mut output, source_syntax, options.target_output_product())?;
         }

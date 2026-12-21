@@ -136,3 +136,33 @@ fn brave_redirect_conversion_uses_the_manifest_backed_table() {
         assert_eq!(generate_rule(&converted.rules[0]).unwrap(), input, "{name}");
     }
 }
+
+#[test]
+fn brave_scriptlet_conversion_preserves_exact_resource_identity() {
+    for target in [
+        SpecificPlatform::BraveOsLinux,
+        SpecificPlatform::BraveOsWindows,
+        SpecificPlatform::BraveOsMacos,
+        SpecificPlatform::BraveOsAndroid,
+        SpecificPlatform::BraveOsIos,
+    ] {
+        let converted = convert_rule(
+            &parse("example.org##+js(brave-fix.js, argument)"),
+            &ConversionOptions::new(target),
+        )
+        .expect("Brave JavaScript resource injection identity");
+        assert_eq!(
+            generate_rule(&converted.rules[0]).unwrap(),
+            "example.org##+js(brave-fix.js, argument)"
+        );
+        let converted = convert_rule(
+            &parse("example.org#$#brave-fix.js argument"),
+            &ConversionOptions::new(target),
+        )
+        .expect("Brave JavaScript resource injection from Adblock Plus syntax");
+        assert_eq!(
+            generate_rule(&converted.rules[0]).unwrap(),
+            "example.org##+js(brave-fix.js, argument)"
+        );
+    }
+}

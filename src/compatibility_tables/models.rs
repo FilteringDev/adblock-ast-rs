@@ -435,9 +435,26 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn consumer_name_known(name: &str, platform: SpecificPlatform) -> bool {
-        Self::uses_consumer_catalog(platform)
-            && super::generated::BRAVE_REDIRECT_DATA
-                .iter()
-                .any(|data| data.metadata.name == name)
+        Self::consumer_single(name, platform).is_some()
+    }
+
+    fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
+        Self::consumer_all(platform)
+            .iter()
+            .find(|data| data.metadata.name == name)
+    }
+
+    fn consumer_exists(name: &str) -> bool {
+        super::generated::BRAVE_SCRIPTLET_DATA
+            .iter()
+            .any(|data| data.metadata.name == name)
+    }
+
+    fn consumer_all(platform: SpecificPlatform) -> &'static [Self] {
+        if Self::uses_consumer_catalog(platform) {
+            super::generated::BRAVE_SCRIPTLET_DATA
+        } else {
+            &[]
+        }
     }
 }

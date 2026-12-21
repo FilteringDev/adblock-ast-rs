@@ -373,8 +373,8 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
         assert_eq!(
             registry
                 .concrete_support(platform, SyntaxFeature::scriptlet_injection("brave-fix.js"),)
-                .expect("MIME redirect is not a scriptlet template"),
-            FeatureSupport::Unsupported
+                .expect("Brave JavaScript resource injection identity"),
+            FeatureSupport::Supported
         );
     }
 
@@ -406,6 +406,15 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
             registry
                 .concrete_support(platform, SyntaxFeature::scriptlet_injection("set-constant"),)
                 .expect("Firefox no-resource scriptlet boundary"),
+            FeatureSupport::Unsupported
+        );
+        assert_eq!(
+            registry
+                .concrete_support(
+                    platform,
+                    SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet("brave-fix.js",)),
+                )
+                .expect("known Brave non-trusted resource"),
             FeatureSupport::Unsupported
         );
     }
