@@ -260,6 +260,17 @@ recognized-field errors; tolerant parsing retains block/record diagnostics and
 marks affected blocks inapplicable. Patch generation serializes this owned AST
 and optionally reuses exact raw input, but it is not snapshot diffing.
 
+An independent behavior-only manifest in `tools/diff-update-sources.toml`
+admits DiffBuilder, FiltersDownloader, FilterListManager, and the public
+`diffupdates` protocol text. These sources expose a product-profile distinction
+that the generic Rust contract must not hide: the public specification requires
+a relative `Diff-Path`, while DiffBuilder resolves an absolute URL as an
+absolute URL and current downloader/FilterListManager consumers delegate or
+scan permissively. Their directive consumers primarily scan for `diff` lines,
+whereas Rust uses the declared `lines` field as the block boundary. The checked
+consumer matrix records these observations without importing implementation or
+turning a permissive consumer path into the generic Rust policy.
+
 Application is a separate ownership boundary inside the same module. It first
 requires a completely applicable parsed AST and validates duplicate names,
 directives, original-coordinate monotonicity, ranges, and configured resource,
