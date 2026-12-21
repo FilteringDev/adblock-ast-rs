@@ -40,8 +40,8 @@ product contract have been reviewed.
 | AdGuard/urlfilter | `61be1fa2c0cd` | AdGuard Go network/regex reference | Pin ancestor; selected blobs exact |
 | Brave/adblock-lists | `420ca0149a6e` | Moving filter corpus | Not pinned by design |
 | Brave/adblock-resources | `65b02464a4e9` | Resource and generated metadata reference | Pin ancestor; selected resource blobs drift |
-| Brave/adblock-rust | `9e7edab16bee` | Brave typed cosmetic and Rust network engine | Extended-CSS pin exact; older regex pin ancestor with manifest drift |
-| Brave/brave-core | `6189ebc2de88` | Brave consumer wiring reference | Pin ancestor; selected blobs exact |
+| Brave/adblock-rust | `9e7edab16bee` | Brave typed cosmetic and Rust network engine | Regex and extended-CSS pins are ancestors; the selected cosmetic blob remains exact and now shares the reviewed 0.13.6 consumer pair |
+| Brave/brave-core | `6189ebc2de88` | Brave consumer wiring reference | Paired pin ancestor; vendored version, cosmetic blob, and iOS bridge are admitted together |
 | easylist | `2358283d1d5c` | Moving ABP filter corpus | Not pinned by design |
 | Eyeo/abp2dnr | `fc7f9306c505` | ABP DNR/RE2 reference | Exact pin and selected blobs |
 | Eyeo/abp2dnr dependency: Abseil | `8028a87c96d` | Required native dependency Gitlink | Exact submodule pin |

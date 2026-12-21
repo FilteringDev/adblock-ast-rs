@@ -96,11 +96,20 @@ jobs:
           git clone --no-checkout --filter=blob:none "https://gitlab.com/eyeo/browser-extensions-and-premium/extensions/extensions" "reference-stage/abp-extended-css"
           git -C "reference-stage/abp-extended-css" checkout --detach afe25905e6d38622e86eb649f464b54593ccc9de
 
+      - name: Check out Brave Core consumer oracle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: brave/brave-core
+          ref: 205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064
+          path: reference-stage/brave-core-extended-css
+          persist-credentials: false
+          submodules: false
+
       - name: Check out Brave adblock-rust oracle
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: brave/adblock-rust
-          ref: 9e7edab16beed5069557f75aad530205e16d0867
+          ref: 1108c61472dd5a29ae56388ee936048c4fe5a69f
           path: reference-stage/brave-extended-css
           persist-credentials: false
           submodules: false
@@ -128,7 +137,7 @@ jobs:
         run: |
           destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"
           mkdir -p "$destination"
-          for source in adguard-extended-css ubo-extended-css ubol-extended-css abp-extended-css brave-extended-css wblock-extended-css safari-extended-css; do
+          for source in adguard-extended-css ubo-extended-css ubol-extended-css abp-extended-css brave-core-extended-css brave-extended-css wblock-extended-css safari-extended-css; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
@@ -136,6 +145,7 @@ jobs:
           echo "ADBLOCK_AST_EXTCSS_UBO_ROOT=$destination/ubo-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_UBOL_ROOT=$destination/ubol-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_ABP_ROOT=$destination/abp-extended-css" >> "$GITHUB_ENV"
+          echo "ADBLOCK_AST_EXTCSS_BRAVE_CORE_ROOT=$destination/brave-core-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_BRAVE_ROOT=$destination/brave-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_WBLOCK_ROOT=$destination/wblock-extended-css" >> "$GITHUB_ENV"
           echo "ADBLOCK_AST_EXTCSS_SAFARI_ROOT=$destination/safari-extended-css" >> "$GITHUB_ENV"

@@ -32,10 +32,12 @@ ABP retains two facts: `Filter.fromText` admission and
 `ElemHideEmulation.parseSelector` runtime validation. Its `recognize` adapter
 stage observes only the former; later stages invoke the latter, and derived
 operator lists do not claim to serialize canonical ABP text. Brave's adapter
-instead builds a temporary worker against the exact `adblock-rust` path and
-serializes its typed `CosmeticFilterOperator`/action enums. Neither adapter
-translates its observation into a universal result. GitLab ABP materialization
-follows the
+instead verifies the exact Brave Core/adblock-rust 0.13.6 consumer pair,
+including the identical vendored cosmetic blob, then builds a temporary
+worker and reports typed `CosmeticFilterOperator`/action enums without claiming
+canonical text. Brave iOS's content-blocking conversion remains separate from
+its native cosmetic-resource engine path. Neither adapter translates its
+observation into a universal result. GitLab ABP materialization follows the
 existing exact-clone exception while the same clean, exact-blob, runner-temp,
 and manifest-only environment rules still apply.
 

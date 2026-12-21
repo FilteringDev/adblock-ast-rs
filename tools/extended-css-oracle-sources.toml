@@ -88,22 +88,43 @@ blobs = [
 ]
 
 [[source]]
+key = "brave-core-extended-css"
+provider = "github"
+repository = "brave/brave-core"
+checkout = "https://github.com/brave/brave-core"
+environment = "ADBLOCK_AST_EXTCSS_BRAVE_CORE_ROOT"
+adapter = "brave-extended-css"
+group = "brave-extended-css"
+commit = "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064"
+snapshot = "2026-12-11"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Pinned Brave consumer version and vendored adblock-rust cosmetic parser/iOS bridge"
+blobs = [
+    { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
+    { kind = "manifest", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_13/Cargo.toml", sha = "b4b19b7a945cee7e4f92896703a49aa4be0015cf" },
+    { kind = "code-entry", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/filters/cosmetic.rs", sha = "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0" },
+    { kind = "code-entry", path = "ios/browser/api/brave_shields/adblock_engine.mm", sha = "97fa31d63ed301de69f1fadb09fe956129d6c94a" },
+]
+
+[[source]]
 key = "brave-extended-css"
 provider = "github"
 repository = "brave/adblock-rust"
 checkout = "https://github.com/brave/adblock-rust"
 environment = "ADBLOCK_AST_EXTCSS_BRAVE_ROOT"
 adapter = "brave-extended-css"
-commit = "9e7edab16beed5069557f75aad530205e16d0867"
-snapshot = "2026-12-12"
+group = "brave-extended-css"
+commit = "1108c61472dd5a29ae56388ee936048c4fe5a69f"
+snapshot = "2026-12-11"
 runtime = "rust"
 runtime_version = "1.100.1"
 license = "MPL-2.0"
 admitted_use = "behavior-only"
-authority = "Pinned Brave typed cosmetic selector/operator and action parser behavior"
+authority = "Pinned adblock-rust 0.13.6 typed cosmetic parser used by the admitted Brave Core consumer"
 blobs = [
     { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
-    { kind = "manifest", path = "Cargo.toml", sha = "e25b7092852e6b829e821964b39daf9d20d466c4" },
+    { kind = "manifest", path = "Cargo.toml", sha = "015a23b7552c0a8d9ccc3a105fb8690e028d67c4" },
     { kind = "code-entry", path = "src/filters/cosmetic.rs", sha = "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0" },
 ]
 

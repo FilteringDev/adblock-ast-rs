@@ -254,6 +254,7 @@ class ExtendedCssOracleTest(unittest.TestCase):
                 "ubo-extended-css",
                 "ubol-extended-css",
                 "abp-extended-css",
+                "brave-core-extended-css",
                 "brave-extended-css",
                 "wblock-extended-css",
                 "safari-extended-css",
@@ -266,6 +267,7 @@ class ExtendedCssOracleTest(unittest.TestCase):
                 "ADBLOCK_AST_EXTCSS_UBO_ROOT",
                 "ADBLOCK_AST_EXTCSS_UBOL_ROOT",
                 "ADBLOCK_AST_EXTCSS_ABP_ROOT",
+                "ADBLOCK_AST_EXTCSS_BRAVE_CORE_ROOT",
                 "ADBLOCK_AST_EXTCSS_BRAVE_ROOT",
                 "ADBLOCK_AST_EXTCSS_WBLOCK_ROOT",
                 "ADBLOCK_AST_EXTCSS_SAFARI_ROOT",
@@ -274,6 +276,21 @@ class ExtendedCssOracleTest(unittest.TestCase):
         checked = extended_css_reference.check_workflow(MANIFEST, WORKFLOW)
         self.assertEqual(checked, sources)
         workflow = WORKFLOW.read_text(encoding="utf-8")
+        brave_sources = [
+            source for source in sources if source.adapter == "brave-extended-css"
+        ]
+        self.assertEqual(len(brave_sources), 2)
+        self.assertEqual(
+            {source.group for source in brave_sources},
+            {"brave-extended-css"},
+        )
+        self.assertEqual(
+            {source.commit for source in brave_sources},
+            {
+                "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064",
+                "1108c61472dd5a29ae56388ee936048c4fe5a69f",
+            },
+        )
         self.assertIn('destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"', workflow)
         self.assertIn("persist-credentials: false", workflow)
 

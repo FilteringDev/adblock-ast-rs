@@ -53,7 +53,6 @@ fn observe(request: &Value) -> Value {
             }
         }
         Some("normalize") => {
-            observation["normalized"] = json!(operators.join(":"));
             observation["operators"] = json!(operators);
             if let Some(action) = &filter.action {
                 observation["actions"] = json!([action_name(action)]);
