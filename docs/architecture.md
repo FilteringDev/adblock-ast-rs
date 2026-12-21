@@ -240,7 +240,10 @@ overlay layer rather than being inferred from static parsing.
 Runtime profiles are orthogonal to the syntax AST: they select branch-list
 semantics and product-only admission for `others`, `content`, and
 `watch-attr`. uBOL is represented separately from uBlock despite sharing the
-parser dialect. `watch-attr` produces an `ExtendedCssObservationPlan`, and
+parser dialect. `SpecificPlatform::is_ublock_origin_lite` keeps every MV3
+target's static `content()` support disabled, while
+`ExtendedCssRuntimeOptions::for_platform` selects the matching Origin or Lite
+runtime profile. `watch-attr` produces an `ExtendedCssObservationPlan`, and
 `ExtendedCssActionAdapter` performs any explicit mutation after planning.
 Application is deliberately host-owned and records only bounded before/after
 attempts; the evaluator supplies no hidden DOM observer or rollback claim.

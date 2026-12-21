@@ -676,6 +676,9 @@ all-branch `has()` semantics and uBOL's missing `content()` runtime. uBlock and
 wBlock profiles can return `others()` and watch-attribute plans. Hosts that
 opt into mutation implement `ExtendedCssActionAdapter`; action application is
 explicit, bounded, and non-transactional.
+`ExtendedCssRuntimeOptions::for_platform` resolves this concrete profile;
+`content()` is supported by uBlock Origin targets and rejected by every
+uBlock Origin Lite MV3 target during static validation and conversion.
 
 ## Comment parsing and generation
 

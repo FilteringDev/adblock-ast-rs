@@ -242,6 +242,33 @@ fn separates_wblock_content_blocker_from_scripts_extension_capabilities() {
 }
 
 #[test]
+fn separates_ublock_origin_from_lite_runtime_only_operators() {
+    let content = parse("example.org#?#.host:content(.template-content)");
+    assert!(
+        ExtendedCssValidator::validate(&content, &options(SpecificPlatform::UboExtChrome),)
+            .is_valid()
+    );
+    for platform in [
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::UboExtOperaMv3,
+        SpecificPlatform::UboExtEdgeMv3,
+        SpecificPlatform::UboExtFirefoxMv3,
+        SpecificPlatform::UboExtSafariMv3,
+    ] {
+        let result = ExtendedCssValidator::validate(&content, &options(platform));
+        assert!(!result.is_valid(), "{platform:?}: {result:?}");
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("content")
+                    && error.message().contains("not supported")),
+            "{platform:?}: {result:?}"
+        );
+    }
+}
+
+#[test]
 fn restricts_empty_trimmed_to_the_pinned_adguard_dialect() {
     let adguard = parse("example.org#$?#.ad:empty-trimmed { display: none }");
     assert!(

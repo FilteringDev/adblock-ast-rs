@@ -922,6 +922,19 @@ impl SpecificPlatform {
         self.descriptor().product()
     }
 
+    /// Returns whether this target is the Manifest V3 uBlock Origin Lite build.
+    #[must_use]
+    pub const fn is_ublock_origin_lite(self) -> bool {
+        matches!(
+            self,
+            Self::UboExtChromeMv3
+                | Self::UboExtOperaMv3
+                | Self::UboExtEdgeMv3
+                | Self::UboExtFirefoxMv3
+                | Self::UboExtSafariMv3
+        )
+    }
+
     /// Returns whether this target is available or only name-reserved.
     #[must_use]
     pub const fn availability(self) -> PlatformAvailability {

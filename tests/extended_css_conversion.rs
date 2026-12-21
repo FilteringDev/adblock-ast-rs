@@ -133,6 +133,30 @@ fn fails_closed_for_unsupported_operators_actions_and_content_blockers() {
 }
 
 #[test]
+fn preserves_origin_content_but_rejects_it_for_all_lite_targets() {
+    let input = "example.org#?#.host:content(.template-content)";
+    let (_, generated) = convert(input, SpecificPlatform::UboExtChrome);
+    assert_eq!(generated, input);
+
+    for target in [
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::UboExtOperaMv3,
+        SpecificPlatform::UboExtEdgeMv3,
+        SpecificPlatform::UboExtFirefoxMv3,
+        SpecificPlatform::UboExtSafariMv3,
+    ] {
+        let error = ExtendedCssConverter
+            .convert(&parse(input), &ConversionOptions::new(target))
+            .expect_err("uBOL does not expose content()");
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedExtendedCss,
+            "{target:?}: {error:?}"
+        );
+    }
+}
+
+#[test]
 fn keeps_wblock_scripts_runtime_conversion_separate_from_content_blockers() {
     let mut trailing_media = parse("example.org#?#.ad > .child");
     trailing_media.body.selector.children[0].components.push(
