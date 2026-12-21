@@ -419,6 +419,12 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
         );
         assert_eq!(
             registry
+                .concrete_support(platform, SyntaxFeature::rule_family(RuleFamily::Host),)
+                .expect("Firefox ETP uses standard list format"),
+            FeatureSupport::Unsupported
+        );
+        assert_eq!(
+            registry
                 .concrete_support(platform, SyntaxFeature::redirect("noop.js"))
                 .expect("Firefox no-resource redirect boundary"),
             FeatureSupport::Unsupported

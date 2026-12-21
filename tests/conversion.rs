@@ -129,6 +129,21 @@ fn firefox_network_converts_without_inheriting_brave_resources() {
     )
     .expect_err("Firefox consumer has no admitted scriptlet resources");
     assert_eq!(error.kind(), ConversionErrorKind::UnsupportedSyntax);
+
+    let hosts = parse_rule(
+        "0.0.0.0 example.org",
+        &ParserOptions {
+            parse_host_rules: true,
+            ..ParserOptions::default()
+        },
+    )
+    .expect("hosts parser");
+    let hosts_error = convert_rule(
+        &hosts,
+        &ConversionOptions::new(SpecificPlatform::FirefoxOsWindows),
+    )
+    .expect_err("Firefox ETP consumer does not select hosts-list parsing");
+    assert_eq!(hosts_error.kind(), ConversionErrorKind::UnsupportedSyntax);
 }
 
 #[test]

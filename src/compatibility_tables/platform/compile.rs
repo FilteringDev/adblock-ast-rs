@@ -442,7 +442,7 @@ pub(super) fn rule_family_support(
     };
 
     let known = if platform.product() == AdblockProduct::Firefox {
-        matches!(family, Network | Host | Comment)
+        matches!(family, Network | Comment)
     } else {
         match family {
             Network | Host | Cosmetic | Comment | ElementHiding | CssInjection => true,
