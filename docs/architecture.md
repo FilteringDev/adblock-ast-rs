@@ -12,14 +12,19 @@ For the v5 public-surface redesign, the admitted design reference is
 `7828893091d4a8e2198ed6f126d3e979bcaf6607` (`5.0.0-alpha.0`). Generated
 compatibility-data provenance remains governed independently by the exact
 commits/blobs in `tools/reference-sources.toml`; a public API reference does
-not silently change copied metadata.
+not silently change copied metadata. The ordinary AST, parser, generator,
+converter, and validator baseline is separately pinned at
+`0df6bfec6a1321499de025486a16851a90a59fe3`. A later AGTree 5.x checkout is not
+called equivalent without a reviewed behavior fixture and a deliberate pin
+change; source and exact tests outrank stale upstream README prose.
 
 The AdGuard adapter stays at that source boundary: ts-node loads only the
-selected selector and CSS-rule parser/model entrypoints, and a minimal headless
-document supplies parser globals. It never calls query evaluation or the
-ExtendedCss application controller. Its observations therefore describe
-parser acceptance, AST aliases/actions, canonical selector shape, and analysis
-errors rather than DOM matching.
+selected selector/query and CSS-rule/style-block parser/model entrypoints, and
+a minimal headless document supplies parser globals. The selected-blob manifest
+records each loaded entrypoint actually used by the adapter. It never calls
+query evaluation or the ExtendedCss application controller. Its observations
+therefore describe parser acceptance, AST aliases/actions, canonical selector
+shape, and analysis errors rather than DOM matching.
 
 The uBO adapters stay at the compiler/analysis boundary. MV2 and uBOL share
 the pinned `AstFilterParser`, but uBOL supplies `nativeCssHas: true`; analysis

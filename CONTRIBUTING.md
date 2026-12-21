@@ -191,6 +191,12 @@ python3 tools/reference_check.py verify
 tools/run-with-references.sh <build-or-debug-command>
 ```
 
+The AGTree v5-alpha public-surface reference and the separately pinned
+behavior/compatibility baseline are different authorities. Do not lift the
+ordinary baseline merely because a newer 5.x README or tag changed. Add an
+independent fixture and review its exact code/test behavior before changing the
+pin.
+
 The verifier rejects roots inside the project, dirty or shallow authoritative
 checkouts, unpinned commits, mismatched selected blobs, copied selected blobs,
 nested Git metadata, and forbidden reference paths. CI uses the separate

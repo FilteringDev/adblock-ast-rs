@@ -19,6 +19,12 @@ blobs = [
     { kind = "manifest", path = "package.json", sha = "4aab2eef693f6a8edf5e6c41f5f788dec9f06682" },
     { kind = "code-entry", path = "src/selector/parser.ts", sha = "c6b1880b7971ed31240891f7f1d0337122416d2e" },
     { kind = "code-entry", path = "src/selector/nodes.ts", sha = "ae1fabff7ebf38aba259047a96b9fc062c11f215" },
+    { kind = "code-entry", path = "src/selector/query.ts", sha = "0f173776cb7c3fb1a9c7e5a24e5726805c047c9e" },
+    { kind = "code-entry", path = "src/css-rule/parser.ts", sha = "314f5b2b77addf00b88e8b7ee9b67646c42e4f7c" },
+    { kind = "code-entry", path = "src/css-rule/helpers.ts", sha = "4bf77479070392dbae4c88b1e57d7f93027db6aa" },
+    { kind = "code-entry", path = "src/css-rule/types.ts", sha = "780a54bc71e19cb6a1b44b5e8233f37c1137c545" },
+    { kind = "code-entry", path = "src/style-block/index.ts", sha = "936be7f092e0792abaa1d3d08179eda5679c79f1" },
+    { kind = "code-entry", path = "src/style-block/parser.ts", sha = "4d35f53c68e53edfcf21beff695466d41e5a75fa" },
 ]
 
 [[source]]
