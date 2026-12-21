@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 import json
+import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -37,6 +39,9 @@ FAKE_ADAPTER = (
     / "extended_css_oracle_adapter.py"
 )
 MANIFEST = TOOLS_DIRECTORY / "extended-css-oracle-sources.toml"
+WBLOCK_ADAPTER = (
+    TOOLS_DIRECTORY / "extended-css-oracle-adapters" / "wblock.py"
+)
 WORKFLOW = (
     PROJECT_ROOT
     / ".github"
@@ -98,6 +103,10 @@ class ExtendedCssOracleTest(unittest.TestCase):
             "ubo-analyze-content-runtime",
             {fixture.id for fixture in fixtures},
         )
+        self.assertIn(
+            "ubol-analyze-nested-content-runtime",
+            {fixture.id for fixture in fixtures},
+        )
 
     def test_abp_and_brave_corpora_keep_admission_and_typed_model_separate(
         self,
@@ -132,6 +141,50 @@ class ExtendedCssOracleTest(unittest.TestCase):
             "safari-analyze-extended",
             {fixture.id for fixture in fixtures},
         )
+
+    def test_wblock_adapter_rejects_a_non_pinned_direct_root(self) -> None:
+        with tempfile.TemporaryDirectory(
+            prefix="wblock-adapter-pin-",
+            dir=Path(__file__).resolve().parent,
+        ) as temporary:
+            root = Path(temporary)
+            subprocess.run(
+                ["git", "init", "-q", str(root)],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.email",
+                 "tests@example.invalid"],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "config", "user.name",
+                 "Oracle Tests"],
+                check=True,
+            )
+            (root / "entry").write_text("fixture\n", encoding="utf-8")
+            subprocess.run(
+                ["git", "-C", str(root), "add", "entry"],
+                check=True,
+            )
+            subprocess.run(
+                ["git", "-C", str(root), "commit", "-q", "-m", "fixture"],
+                check=True,
+            )
+            completed = subprocess.run(
+                [sys.executable, str(WBLOCK_ADAPTER)],
+                input=b"",
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env={
+                    **os.environ,
+                    "ADBLOCK_AST_EXTCSS_WBLOCK_ROOT": str(root),
+                },
+                check=False,
+            )
+
+        self.assertNotEqual(completed.returncode, 0)
+        self.assertIn(b"exact pin", completed.stderr)
 
     def test_observation_and_fixture_shapes_are_bounded_and_exact(self) -> None:
         fixture_value = json.loads(CORPUS.read_text(encoding="utf-8").splitlines()[0])

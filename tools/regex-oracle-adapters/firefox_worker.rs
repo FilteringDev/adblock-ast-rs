@@ -59,11 +59,26 @@ fn observe(request: &Value) -> Value {
         };
     }
     if stage == "compile" {
-        return if recognizes(input) {
-            let _ = Engine::from_rules([input], ParseOptions::default());
-            accepted()
+        if !recognizes(input) {
+            return rejected("syntax-error");
+        }
+        let engine = Engine::from_rules([input], ParseOptions::default());
+        let _ = engine.check_network_request(&request_for(
+            "https://example.test/ads",
+            &request["options"],
+        ));
+        let debug = engine.get_debug_info().regex_debug_info;
+        if debug.compiled_regex_count == 0 {
+            return rejected("regex-not-exercised");
+        }
+        return if debug
+            .regex_data
+            .iter()
+            .any(|entry| entry.regex.as_deref() == Some("ERROR"))
+        {
+            rejected("regex-compile-rejected")
         } else {
-            rejected("syntax-error")
+            accepted()
         };
     }
     if stage != "match" {

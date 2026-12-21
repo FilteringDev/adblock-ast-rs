@@ -39,8 +39,15 @@ const nativeRequire = createRequire(
 const { isRegexSupported } = nativeRequire(
     resolve(nativeRoot, 'build/Release/isRegexSupported.node')
 );
+let nativeRegexRejection = null;
 const convert = createConverter({
-    isRegexSupported: options => isRegexSupported(options).isSupported,
+    isRegexSupported: options => {
+        const result = isRegexSupported(options);
+        if ( result.isSupported === false ) {
+            nativeRegexRejection = result.reason;
+        }
+        return result.isSupported;
+    },
 });
 
 function parseRule(request) {
@@ -80,9 +87,13 @@ function match(request) {
 }
 
 async function translate(request) {
+    nativeRegexRejection = null;
     const result = await convert(request.input);
     if ( result instanceof FilterParsingError ) {
         if ( result.message === 'filter_invalid_regexp' ) {
+            if ( nativeRegexRejection === 'memoryLimitExceeded' ) {
+                return rejected('memory-limit');
+            }
             return rejected('re2-unsupported');
         }
         return rejected('abp-conversion-rejected');
