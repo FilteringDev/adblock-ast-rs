@@ -361,6 +361,7 @@ ABP and Brave use separate pinned roots:
 
 ```sh
 ADBLOCK_AST_EXTCSS_ABP_ROOT=/outside/extensions \
+ADBLOCK_AST_EXTCSS_BRAVE_CORE_ROOT=/outside/brave-core \
 ADBLOCK_AST_EXTCSS_BRAVE_ROOT=/outside/adblock-rust \
 python3 tools/extended_css_oracle.py \
   --fixtures tools/fixtures/extended-css-oracles-abp-brave.jsonl \
@@ -368,8 +369,10 @@ python3 tools/extended_css_oracle.py \
   --adapter brave-extended-css=tools/extended-css-oracle-adapters/brave.py
 ```
 
-The Brave adapter builds a temporary helper under `RUNNER_TEMP`; it never
-writes the Cargo manifest or worker into the admitted checkout. The GitLab ABP
+The Brave adapter first verifies that exact Brave Core vendored `adblock`
+0.13.6 code matches the paired `adblock-rust` commit, then builds a temporary
+helper under `RUNNER_TEMP`; it never writes the Cargo manifest or worker into
+an admitted checkout. The GitLab ABP
 source remains an exact clean, shallow-free checkout moved into `RUNNER_TEMP`
 before its path variable is exposed. ABP's `recognize` stage observes only
 `Filter.fromText` admission; `parse`, `normalize`, and `analyze` separately

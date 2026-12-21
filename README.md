@@ -404,10 +404,14 @@ its adapter runs.
 ABP and Brave evidence is intentionally split. ABP first observes filter
 admission and separately invokes the `ElemHideEmulation` runtime parser, so an
 accepted `#?#` rule can still become a runtime-invalid selector. Brave uses an
-isolated temporary Rust helper linked to the exact `adblock-rust` path and
-serializes its typed cosmetic operator/action model. Generic procedural rules,
-ABP aliases, inline remove/style actions, and unsupported uBO operators remain
-adapter-specific observations rather than a common success bit.
+isolated temporary Rust helper linked to the exact `adblock-rust` 0.13.6 path
+after verifying the same cosmetic blob and package version in the admitted
+Brave Core vendor tree. It reports typed cosmetic operator/action observations,
+not canonical selector text. Brave Core's separate iOS content-blocking
+conversion is retained as a translation boundary; it does not erase the
+native iOS engine's cosmetic-resource path or prove WebKit execution. Generic
+procedural rules, ABP aliases, inline actions, and unsupported uBO operators
+remain adapter-specific observations rather than a common success bit.
 
 wBlock observes its public parsed `CosmeticBody` and reports native,
 procedural/runtime, and stylesheet/runtime-style boundaries without inferring
