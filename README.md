@@ -154,7 +154,9 @@ closed.
 Firefox has the distinct `AdblockProduct::Firefox` identity for the in-tree
 ETP fork. It accepts Common, uBlock Origin, and Adblock Plus network syntax and
 emits uBlock Origin output, but it does not inherit Brave resources or claim
-cosmetic, redirect, or scriptlet support.
+cosmetic, redirect, scriptlet, or hosts-list support. The admitted Firefox
+Content Classifier wrapper creates its engine with the standard filter-list
+format; callers that need hosts parsing remain a separate integration choice.
 
 ```rust
 use std::sync::Arc;

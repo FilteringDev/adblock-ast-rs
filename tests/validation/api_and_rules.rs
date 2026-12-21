@@ -150,6 +150,18 @@ fn firefox_targets_validate_only_the_etp_network_boundary() {
                 "{platform:?} accepted unsupported input {unsupported}"
             );
         }
+        let hosts = parse_rule(
+            "0.0.0.0 example.org",
+            &ParserOptions {
+                parse_host_rules: true,
+                ..ParserOptions::default()
+            },
+        )
+        .expect("hosts parser");
+        assert!(
+            !validate_rule(&hosts, &options(platform)).is_valid(),
+            "{platform:?} must reject hosts-format input"
+        );
     }
 }
 
