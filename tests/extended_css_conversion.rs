@@ -157,6 +157,29 @@ fn preserves_origin_content_but_rejects_it_for_all_lite_targets() {
 }
 
 #[test]
+fn preserves_native_separator_for_content_blocker_targets() {
+    for target in [
+        SpecificPlatform::AdgCbAndroid,
+        SpecificPlatform::AdgCbIos,
+        SpecificPlatform::AdgCbSafari,
+        SpecificPlatform::WblockCbMacos,
+        SpecificPlatform::WblockCbIos,
+        SpecificPlatform::WblockCbIpados,
+        SpecificPlatform::WblockCbVisionos,
+    ] {
+        for (input, expected) in [
+            ("example.org##.ad", "example.org##.ad"),
+            ("example.org#@#.ad", "example.org#@#.ad"),
+            ("example.org#?#.ad", "example.org##.ad"),
+            ("example.org#@?#.ad", "example.org#@#.ad"),
+        ] {
+            let (_, generated) = convert(input, target);
+            assert_eq!(generated, expected, "{input} -> {target:?}");
+        }
+    }
+}
+
+#[test]
 fn keeps_wblock_scripts_runtime_conversion_separate_from_content_blockers() {
     let mut trailing_media = parse("example.org#?#.ad > .child");
     trailing_media.body.selector.children[0].components.push(
