@@ -121,6 +121,16 @@ class ExtendedCssOracleTest(unittest.TestCase):
             {fixture.id for fixture in fixtures},
         )
         self.assertIn(
+            "abp-recognize-runtime-unknown-pseudo",
+            {fixture.id for fixture in fixtures},
+        )
+        normalize = next(
+            fixture
+            for fixture in fixtures
+            if fixture.id == "abp-normalize-operators"
+        )
+        self.assertNotIn("normalized", normalize.expected)
+        self.assertIn(
             "brave-analyze-if-unsupported",
             {fixture.id for fixture in fixtures},
         )

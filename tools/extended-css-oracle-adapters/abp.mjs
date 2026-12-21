@@ -34,7 +34,7 @@ function operatorName(selector) {
         : selector.constructor.name;
 }
 
-function parse(input) {
+function admit(input) {
     const filter = Filter.fromText(input);
     if (filter.type === 'invalid') {
         return {
@@ -48,6 +48,18 @@ function parse(input) {
             reason: `filter type ${filter.type} is not elemhide-emulation`,
         };
     }
+    return {
+        accepted: true,
+        filter,
+    };
+}
+
+function parse(input) {
+    const admission = admit(input);
+    if (!admission.accepted) {
+        return admission;
+    }
+    const { filter } = admission;
     const selectors = emulationParser.parseSelector(filter.selector);
     if (selectors === null) {
         return {
@@ -73,6 +85,12 @@ function parse(input) {
 }
 
 function observe(request) {
+    if (request.stage === 'recognize') {
+        const admission = admit(request.input);
+        return admission.accepted
+            ? { accepted: true }
+            : admission;
+    }
     const result = parse(request.input);
     if (!result.accepted) {
         return {
@@ -88,7 +106,6 @@ function observe(request) {
             observation.actions = result.actions;
         }
     } else if (request.stage === 'normalize') {
-        observation.normalized = result.operators.join(':');
         observation.operators = result.operators;
         if (result.actions.length > 0) {
             observation.actions = result.actions;
