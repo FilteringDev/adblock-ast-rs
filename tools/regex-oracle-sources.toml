@@ -254,8 +254,8 @@ repository = "0xCUB3/wBlock"
 checkout = "https://github.com/0xCUB3/wBlock"
 environment = "ADBLOCK_AST_WBLOCK_ROOT"
 adapter = "wblock"
-commit = "04aa9ceac013a6a7e1b9c481c4f19b59e3f48520"
-snapshot = "2026-12-11"
+commit = "f00169f643a6b550c411697a0708e7f1cb0370b8"
+snapshot = "2026-12-18"
 runtime = "rust"
 runtime_version = "1.100.1"
 additional_runtimes = [
@@ -267,7 +267,7 @@ authority = "Pinned wBlock Rust recognition, compilation, matching, and WebKit t
 blobs = [
     { kind = "license", path = "LICENSE", sha = "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7" },
     { kind = "manifest", path = "Packages/wblock-engine/crates/wbe/Cargo.toml", sha = "9c102f1373111c1ee7b25b644eabb8a0758ca2e2" },
-    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/regex.rs", sha = "d6b97757cce84b3fc07e3d6bf8962ef3d369cff5" },
-    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/network.rs", sha = "4e7a37584be478c31fb47ed7b55db4fbd2954fd8" },
+    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/regex.rs", sha = "47448e7b97646a52ffb7595b921aa0bb5f216603" },
+    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/network.rs", sha = "132ce68c11934bd3be0ac11447ace1289bbe65d3" },
     { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/webkit.rs", sha = "0d7d15d83c34da7be308033824aca9d22617c707" },
 ]

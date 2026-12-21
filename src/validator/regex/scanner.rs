@@ -63,6 +63,248 @@ pub(super) struct Scanner<'a> {
     pub(super) named_group_order: usize,
 }
 
+fn translated_pattern_estimate(pattern: &str) -> Option<(usize, usize)> {
+    #[derive(Clone)]
+    enum Atom {
+        Wide,
+        Class {
+            ranges: Vec<(u8, u8)>,
+            negated: bool,
+            length: usize,
+        },
+        Literal {
+            byte: u8,
+            length: usize,
+        },
+    }
+
+    fn class_contains(class: &[(u8, u8)], byte: u8) -> bool {
+        class
+            .iter()
+            .any(|(start, end)| (*start..=*end).contains(&byte))
+    }
+
+    fn parse_class(bytes: &[u8], start: usize) -> Option<(Atom, usize)> {
+        let negated = bytes.get(start + 1) == Some(&b'^');
+        let mut ranges = Vec::new();
+        let mut index = start + 1 + usize::from(negated);
+        while index < bytes.len() {
+            match bytes[index] {
+                b']' => {
+                    let length = if negated {
+                        3 + ranges
+                            .iter()
+                            .map(|(start, end)| usize::from(start != end) * 2 + 1)
+                            .sum::<usize>()
+                    } else {
+                        2 + ranges
+                            .iter()
+                            .map(|(start, end)| usize::from(start != end) * 2 + 1)
+                            .sum::<usize>()
+                    };
+                    return Some((
+                        Atom::Class {
+                            ranges,
+                            negated,
+                            length,
+                        },
+                        index + 1,
+                    ));
+                }
+                b'\\' => {
+                    index += 1;
+                    let escaped = *bytes.get(index)?;
+                    match escaped {
+                        b'd' => ranges.push((b'0', b'9')),
+                        b'w' => {
+                            ranges.extend([(b'a', b'z'), (b'A', b'Z'), (b'0', b'9'), (b'_', b'_')]);
+                        }
+                        b'S' => {
+                            return Some((
+                                Atom::Wide,
+                                bytes[index..].iter().position(|x| *x == b']')? + index + 1,
+                            ));
+                        }
+                        byte => ranges.push((byte, byte)),
+                    }
+                    index += 1;
+                }
+                byte => {
+                    if bytes.get(index + 1) == Some(&b'-')
+                        && bytes.get(index + 2).is_some_and(|end| *end != b']')
+                    {
+                        ranges.push((byte, *bytes.get(index + 2)?));
+                        index += 3;
+                    } else {
+                        ranges.push((byte, byte));
+                        index += 1;
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    fn repeat_count(bytes: &[u8], index: usize) -> Option<(usize, usize, usize, bool)> {
+        match bytes.get(index).copied() {
+            Some(b'?') => Some((1, 1, index + 1, false)),
+            Some(b'*') => Some((0, 1, index + 1, true)),
+            Some(b'+') => Some((1, 1, index + 1, true)),
+            Some(b'{') => {
+                let end = bytes[index + 1..].iter().position(|byte| *byte == b'}')? + index + 1;
+                let body = &bytes[index + 1..end];
+                let fields = body.split(|byte| *byte == b',').collect::<Vec<_>>();
+                let minimum: usize = std::str::from_utf8(fields.first()?).ok()?.parse().ok()?;
+                let maximum = if fields.len() == 1 {
+                    minimum
+                } else if fields[1].is_empty() {
+                    minimum.max(1)
+                } else {
+                    std::str::from_utf8(fields[1]).ok()?.parse::<usize>().ok()?
+                };
+                let extra = fields.len().saturating_sub(1);
+                if extra > 1 {
+                    return None;
+                }
+                let lazy = bytes.get(end + 1) == Some(&b'?');
+                Some((
+                    maximum,
+                    maximum.saturating_sub(minimum),
+                    end + 1 + usize::from(lazy),
+                    fields.len() == 2 && fields[1].is_empty(),
+                ))
+            }
+            _ => Some((1, 0, index, false)),
+        }
+    }
+
+    let bytes = pattern.as_bytes();
+    if !pattern.is_ascii() {
+        return None;
+    }
+    let mut anchored = bytes.first() == Some(&b'^');
+    let mut has_prefix = false;
+    let mut previous_literal = None;
+    let mut leading_class = None;
+    let mut index = usize::from(anchored);
+    let mut steps = 0usize;
+    let mut length = 0usize;
+    while index < bytes.len() {
+        let (atom, atom_end) = match bytes[index] {
+            b'.' => (Atom::Wide, index + 1),
+            b'[' => {
+                let (atom, end) = parse_class(bytes, index)?;
+                (atom, end)
+            }
+            b'\\' => {
+                let escaped = *bytes.get(index + 1)?;
+                let end = index + 2;
+                match escaped {
+                    b'd' => (
+                        Atom::Class {
+                            ranges: vec![(b'0', b'9')],
+                            negated: false,
+                            length: 5,
+                        },
+                        end,
+                    ),
+                    b'D' => (
+                        Atom::Class {
+                            ranges: vec![(b'0', b'9')],
+                            negated: true,
+                            length: 6,
+                        },
+                        end,
+                    ),
+                    b'w' => (
+                        Atom::Class {
+                            ranges: vec![(b'a', b'z'), (b'A', b'Z'), (b'0', b'9'), (b'_', b'_')],
+                            negated: false,
+                            length: 13,
+                        },
+                        end,
+                    ),
+                    b'W' => (
+                        Atom::Class {
+                            ranges: vec![(b'a', b'z'), (b'A', b'Z'), (b'0', b'9'), (b'_', b'_')],
+                            negated: true,
+                            length: 14,
+                        },
+                        end,
+                    ),
+                    b'S' => (Atom::Wide, end),
+                    byte => (Atom::Literal { byte, length: 2 }, end),
+                }
+            }
+            b'(' | b')' | b'|' => return None,
+            b'^' | b'$' => {
+                index += 1;
+                continue;
+            }
+            byte => (Atom::Literal { byte, length: 1 }, index + 1),
+        };
+        let (copies, optional_suffix, next, unbounded) = repeat_count(bytes, atom_end)?;
+        let fixed_copies = copies.saturating_sub(usize::from(unbounded));
+        for _ in 0..fixed_copies {
+            match &atom {
+                Atom::Wide => {
+                    steps = steps.saturating_add(1);
+                    has_prefix = true;
+                    previous_literal = None;
+                    leading_class = None;
+                }
+                Atom::Class {
+                    ranges, negated, ..
+                } => {
+                    if *negated {
+                        steps = steps.saturating_add(1);
+                    } else if !has_prefix {
+                        if leading_class
+                            .as_ref()
+                            .is_none_or(|previous| previous == ranges)
+                        {
+                            leading_class = Some(ranges.clone());
+                        } else {
+                            has_prefix = true;
+                            leading_class = None;
+                            if !anchored {
+                                steps = steps.saturating_add(1);
+                            }
+                        }
+                    } else if !anchored
+                        && previous_literal.is_none_or(|byte| class_contains(ranges, byte))
+                    {
+                        steps = steps.saturating_add(1);
+                    }
+                }
+                Atom::Literal { byte, .. } => {
+                    has_prefix = true;
+                    previous_literal = Some(*byte);
+                    leading_class = None;
+                }
+            }
+        }
+        if unbounded {
+            anchored = false;
+            has_prefix = true;
+            previous_literal = None;
+            leading_class = None;
+        }
+        let atom_length = match &atom {
+            Atom::Wide | Atom::Literal { length: 1, .. } => 1,
+            Atom::Class { length, .. } | Atom::Literal { length, .. } => *length,
+        };
+        length = length.saturating_add(
+            atom_length
+                .saturating_mul(copies)
+                .saturating_add(optional_suffix)
+                .saturating_add(usize::from(copies == 0 && unbounded)),
+        );
+        index = next;
+    }
+    Some((steps, length))
+}
+
 impl<'a> Scanner<'a> {
     pub(super) fn new(
         input: &'a str,
@@ -294,6 +536,46 @@ impl<'a> Scanner<'a> {
                 support: Some(CapabilitySupport::Unsupported),
             });
         }
+        let estimate = translated_pattern_estimate(&self.input[pattern.range()]);
+        if let (Some(maximum), Some((steps, _))) =
+            (self.profile.maximum_wide_steps(), estimate.as_ref())
+            && *steps > maximum
+        {
+            self.push_issue(RegexIssue {
+                kind: RegexIssueKind::TranslationLimit,
+                severity: RegexIssueSeverity::Error,
+                span: pattern,
+                message: format!(
+                    "translated pattern has {steps} wide steps beyond the admitted {maximum}"
+                ),
+                capability: None,
+                support: Some(CapabilitySupport::Unsupported),
+            });
+        }
+        if let Some(maximum) = self.profile.maximum_pattern_length() {
+            match estimate.as_ref() {
+                Some((_, length)) if *length > maximum => self.push_issue(RegexIssue {
+                    kind: RegexIssueKind::TranslationLimit,
+                    severity: RegexIssueSeverity::Error,
+                    span: pattern,
+                    message: format!(
+                        "translated pattern length {length} exceeds the admitted {maximum}"
+                    ),
+                    capability: None,
+                    support: Some(CapabilitySupport::Unsupported),
+                }),
+                None => self.push_issue(RegexIssue {
+                    kind: RegexIssueKind::TranslationLimit,
+                    severity: RegexIssueSeverity::Warning,
+                    span: pattern,
+                    message: "translated pattern size and wide-step count could not be proven"
+                        .to_owned(),
+                    capability: None,
+                    support: Some(CapabilitySupport::Unknown),
+                }),
+                _ => {}
+            }
+        }
 
         while index < end {
             if class_start.is_some() {
@@ -347,6 +629,21 @@ impl<'a> Scanner<'a> {
                     quantifiable = escaped_kind;
                 }
                 b'(' => {
+                    if self
+                        .profile
+                        .maximum_group_depth()
+                        .is_some_and(|maximum| groups.len() >= maximum)
+                    {
+                        self.push_issue(RegexIssue {
+                            kind: RegexIssueKind::TranslationLimit,
+                            severity: RegexIssueSeverity::Error,
+                            span: span(index, index + 1),
+                            message: "group nesting exceeds the regex translation profile limit"
+                                .to_owned(),
+                            capability: None,
+                            support: Some(CapabilitySupport::Unsupported),
+                        });
+                    }
                     let is_named_backreference = bytes.get(index + 2..index + 4) == Some(b"P=");
                     let next = self.scan_open_group(index, end, &mut groups);
                     if next <= index {

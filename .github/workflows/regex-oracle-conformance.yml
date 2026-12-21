@@ -118,7 +118,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: 0xCUB3/wBlock
-          ref: 04aa9ceac013a6a7e1b9c481c4f19b59e3f48520
+          ref: f00169f643a6b550c411697a0708e7f1cb0370b8
           path: reference-stage/wblock
           persist-credentials: false
           submodules: false
