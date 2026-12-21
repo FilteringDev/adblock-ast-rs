@@ -130,6 +130,25 @@ fn brave_targets_validate_native_syntax_and_rust_regex_boundaries() {
 }
 
 #[test]
+fn abp_structural_validation_requires_runtime_admission_domains() {
+    let abp = options(SpecificPlatform::AbpExtChrome);
+    for input in [
+        "#?#.ad:-abp-has(.sponsor)",
+        "~example.org#?#.ad:-abp-has(.sponsor)",
+    ] {
+        let result = validate_rule(&parse(input), &abp);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("active dotted")),
+            "{input}: {result:?}"
+        );
+    }
+    assert!(validate_rule(&parse("example.org#?#.ad:-abp-has(.sponsor)"), &abp,).is_valid());
+}
+
+#[test]
 fn firefox_targets_validate_only_the_etp_network_boundary() {
     for platform in [
         SpecificPlatform::FirefoxOsLinux,

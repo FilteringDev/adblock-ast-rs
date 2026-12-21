@@ -3,7 +3,7 @@
 use std::net::IpAddr;
 
 use crate::errors::ValidationErrorKind;
-use crate::nodes::SourceSpan;
+use crate::nodes::{DomainList, SourceSpan};
 use crate::regex::RegexContext;
 use crate::utils::split_by_unquoted_unescaped_non_regex;
 
@@ -65,6 +65,14 @@ pub(super) fn validate_domain_modifier_value(
 
 pub(super) fn strip_domain_marker(value: &str) -> &str {
     value.strip_prefix('~').unwrap_or(value)
+}
+
+pub(super) fn has_abp_positive_domain(domains: &DomainList) -> bool {
+    domains.children.iter().any(|domain| {
+        !domain.exception
+            && (domain.value.value == "localhost"
+                || (domain.value.value.contains('.') && valid_domain(&domain.value.value)))
+    })
 }
 
 pub(super) fn valid_domain_list(value: &str, allow_exceptions: bool, allow_regex: bool) -> bool {
