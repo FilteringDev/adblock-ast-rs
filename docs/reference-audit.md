@@ -88,18 +88,24 @@ execution. None establishes an actual browser installation or match.
 | --- | --- | --- |
 | Cached-reference reproducibility | Existing optional tools verify supplied exact roots, but did not inventory an arbitrary cache or nested worktrees | Add the bounded `reference_audit.py` inventory and keep it outside normal Cargo/package behavior |
 | Documentation inventory | Firefox and dated source drift were incomplete in the architecture summary | Correct the summary; record exact/fresh/current facts separately |
-| uBO recursive runtime checks | Current adapters inspect top-level compiled tasks | Add recursive operator validation before changing runtime support |
-| Firefox stage truth | Current `compile` evidence assembles the engine; regex compilation is lazy | Rename or force the exact lazy stage and add a regression fixture |
-| wBlock direct adapter | Direct local execution did not recheck exact HEAD/toolchain outside the workflow wrapper | Enforce the admitted identity in the adapter |
-| ABP capacity path | Native reason mapping exists, but the composite path loses it and fixtures do not exercise it | Preserve the reason and add a bounded capacity fixture |
-| Corpus selection | The global first-32-file strategy can omit lower path roots such as Fanboy | Add per-root quotas without treating corpus evidence as engine evidence |
-| Brave resources | Current metadata has 19 more names than the admitted generated catalog and changed payloads | Require a separate provenance and catalog regeneration review |
+| uBO recursive runtime checks | Current adapters inspect every bounded nested compiled task | Keep recursive nested-`content()` fixtures; static and runtime validation separately distinguish uBO Origin from uBOL |
+| Firefox stage truth | Regex compilation is lazy in the consumer | The adapter forces the exact lazy stage and the admitted ETP wrapper's standard-list format is reflected in target support |
+| wBlock direct adapter | Direct execution must not bypass exact-root/toolchain checks | The adapter verifies its exact HEAD, clean root, toolchain, and direct lock before building |
+| ABP capacity path | Native reason mapping and fixture expectations must survive the composite adapter | The adapter preserves native memory-capacity rejection separately from static syntax |
+| Corpus selection | A global first-file strategy can omit later roots | Bounded per-root rotation covers later declared path roots without treating corpus evidence as engine evidence |
+| Brave resources | Current metadata changed while the prior catalog was fixed to an older reviewed manifest | Pin the reviewed current resource bundle, regenerate exact redirect identities, and admit JavaScript resource injection separately |
 | Brave scriptlet identities | Resource payloads can be injected through `+js(...)` | Exact 60-name injection identities were admitted with unknown argument contracts; no uBO/AGTree template semantics are inherited |
 | Scriptlet values | Current AdGuard cookie/storage behavior has constraints not represented in generated value metadata | Add original role/value constraints and focused validation tests |
 | `$reason` | Current product documentation describes support, while the crate only retains lexical spelling | Add product-specific evidence before semantic support or conversion |
 | Differential updates | AdGuard protocol and consumers disagree on absolute references and directive framing | Add admitted consumer fixtures, then choose explicit generic or product-profile behavior |
 | uBlock pin families | Long-pattern engine and exact scriptlet catalog additions were reviewed with focused evidence | Move uBO and the uBOL parent/child pair to the reviewed exact revision |
 | wBlock pin families | AST/parser/compiler/runtime hardening changed while WebKit blob stayed exact | Refresh both pins at the shared reviewed HEAD with wide-repeat/group-depth fixtures and current cosmetic fixtures |
+| ABP stage truth | Admission and runtime selector validation were initially observed in one call | `recognize` uses only `Filter.fromText`; later stages use the emulation parser, and target validation independently applies positive-domain admission |
+| Brave consumer pairing | Extended-CSS evidence used a newer upstream engine than Brave Core vendored | Require exact Brave Core/adblock-rust 0.13.6 package and cosmetic-blob equality |
+| wBlock delivery lanes | Extension runtime scriptlet/regex capability leaked into native WebKit content-blocker targets | Separate native WebKit output from extension-owned scriptlet/cosmetic/runtime stages |
+| Firefox hosts format | Generic engine support was attributed to a wrapper using standard parse options | Firefox platform support rejects hosts-family input until explicit Hosts-format wiring exists |
+| AdGuard ExtendedCss evidence | The adapter loaded CSS-rule/style dependencies absent from the selected-blob manifest | Admit exact selector query, CSS-rule, and style-block blobs and retain the historical AGTree v5-alpha baseline separately |
+| Native content-blocker separators | Additive structured parsing could manufacture `#?#` for a plain selector | Preserve ordinary `##`/`#@#` unless a procedural operator/action is present |
 
 ## Non-actions
 

@@ -8,6 +8,11 @@ protected tag is pushed.
 
 ### Added
 
+- Record the cached engine-audit closeout: distinguish exact source,
+  consumer-stage, corpus, and browser evidence; separate uBO/uBOL, Brave
+  consumer, wBlock delivery-lane, Firefox format, ABP admission, and native
+  content-blocker capability boundaries.
+
 - Add an owned, source-aware extended-CSS rule model with typed procedural
   operators, actions, arguments, selector chains, dialect identities, public
   node discriminants, and read-only walker integration.
