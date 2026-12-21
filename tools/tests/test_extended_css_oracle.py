@@ -275,6 +275,20 @@ class ExtendedCssOracleTest(unittest.TestCase):
         )
         checked = extended_css_reference.check_workflow(MANIFEST, WORKFLOW)
         self.assertEqual(checked, sources)
+        adguard = next(
+            source for source in sources if source.key == "adguard-extended-css"
+        )
+        selected = {blob.path for blob in adguard.blobs}
+        self.assertTrue(
+            {
+                "src/selector/query.ts",
+                "src/css-rule/parser.ts",
+                "src/css-rule/helpers.ts",
+                "src/css-rule/types.ts",
+                "src/style-block/index.ts",
+                "src/style-block/parser.ts",
+            }.issubset(selected)
+        )
         workflow = WORKFLOW.read_text(encoding="utf-8")
         brave_sources = [
             source for source in sources if source.adapter == "brave-extended-css"
