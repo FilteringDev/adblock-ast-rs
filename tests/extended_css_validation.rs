@@ -323,6 +323,37 @@ fn validates_action_placement_unknown_names_and_kind_name_consistency() {
 }
 
 #[test]
+fn requires_abp_positive_domains_without_restricting_parser_admission() {
+    for input in ["#?#.ad:has-text(foo)", "~example.org#?#.ad:has-text(foo)"] {
+        let rule = parse(input);
+        let result =
+            ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::AbpExtChrome));
+        assert!(!result.is_valid(), "{input}: {result:?}");
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("active dotted")),
+            "{input}: {result:?}"
+        );
+    }
+    for input in [
+        "example.org#?#.ad:has-text(foo)",
+        "localhost#?#.ad:has-text(foo)",
+        "#@?#.ad:has-text(foo)",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::AbpExtChrome),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn validates_nested_selectors_and_regex_through_typed_inputs() {
     let mut nested = parse("example.org#?#.ad:has(> .sponsor:has-text(/Ad/i))");
     assert!(

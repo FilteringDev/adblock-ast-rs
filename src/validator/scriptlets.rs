@@ -5,13 +5,16 @@ use crate::compatibility_tables::{
     scriptlets,
 };
 use crate::errors::ValidationErrorKind;
-use crate::nodes::{AdblockSyntax, Parameter, QuoteKind, ScriptletInjectionRule, SourceSpan};
+use crate::nodes::{
+    AdblockProduct, AdblockSyntax, Parameter, QuoteKind, ScriptletInjectionRule, SourceSpan,
+};
 use crate::regex::RegexContext;
 
 use super::diagnostics::{
     ValidationResult, ValidationWarningKind, lifecycle_message, push_error, push_warning,
 };
 use super::dispatch::validate_registry_feature;
+use super::domains::has_abp_positive_domain;
 use super::jsonpath::{
     JsonPathAnalysisState, JsonPathMode, JsonPathOperation, analyze_jsonpath_with_mode,
 };
@@ -69,6 +72,19 @@ pub(super) fn validate_scriptlet(
     options: &ValidationOptions,
     result: &mut ValidationResult,
 ) {
+    if rule.metadata.syntax == AdblockSyntax::AdblockPlus
+        && options.platform.product() == AdblockProduct::AdblockPlus
+        && !rule.exception
+        && !has_abp_positive_domain(&rule.domains)
+        && !is_abp_monitoring_only(rule)
+    {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            "Adblock Plus snippets require an active dotted or localhost domain unless monitoring-only",
+            rule.domains.span.or(rule.body.span).or(rule.metadata.span),
+        );
+    }
     if rule.body.children.is_empty() {
         if rule.metadata.syntax == AdblockSyntax::AdblockPlus {
             push_error(
@@ -244,6 +260,17 @@ pub(super) fn validate_scriptlet(
             result,
         );
     }
+}
+
+fn is_abp_monitoring_only(rule: &ScriptletInjectionRule) -> bool {
+    !rule.body.children.is_empty()
+        && rule.body.children.iter().all(|call| {
+            matches!(
+                call.children.first(),
+                Some(Parameter::Value(argument))
+                    if argument.value.starts_with("log-if-") || argument.value == "race"
+            )
+        })
 }
 
 pub(super) fn validate_scriptlet_trust(

@@ -10,7 +10,7 @@ use crate::regex::RegexContext;
 
 use super::diagnostics::{ValidationResult, push_error};
 use super::dispatch::validate_registry_feature;
-use super::domains::valid_domain;
+use super::domains::{has_abp_positive_domain, valid_domain};
 use super::modifiers::{ModifierScope, validate_modifiers};
 use super::options::ValidationOptions;
 use super::regex_inputs::{validate_procedural_selector, validate_regex_input};
@@ -107,6 +107,20 @@ pub(super) fn validate(
                 element.metadata.span,
                 result,
             );
+            if matches!(
+                element.separator.value,
+                CosmeticRuleSeparator::ExtendedCssElementHiding
+                    | CosmeticRuleSeparator::ExtendedCssElementHidingException
+            ) {
+                validate_abp_positive_domain(
+                    &element.domains,
+                    element.exception,
+                    options,
+                    element.metadata.span,
+                    "extended-CSS rule",
+                    result,
+                );
+            }
             validate_element_separator(element, result);
             validate_procedural_selector(
                 &element.body.selector,
@@ -182,6 +196,20 @@ pub(super) fn validate(
                 css.metadata.span,
                 result,
             );
+            if matches!(
+                css.separator.value,
+                CosmeticRuleSeparator::ExtendedCssElementHiding
+                    | CosmeticRuleSeparator::ExtendedCssElementHidingException
+            ) {
+                validate_abp_positive_domain(
+                    &css.domains,
+                    css.exception,
+                    options,
+                    css.metadata.span,
+                    "extended-CSS rule",
+                    result,
+                );
+            }
             validate_css_separator(css, result);
             validate_procedural_selector(
                 &css.body.selector,
@@ -478,6 +506,27 @@ pub(super) fn validate_cosmetic_common(
                 span,
             );
         }
+    }
+}
+
+pub(super) fn validate_abp_positive_domain(
+    domains: &DomainList,
+    exception: bool,
+    options: &ValidationOptions,
+    rule_span: Option<SourceSpan>,
+    kind: &str,
+    result: &mut ValidationResult,
+) {
+    if options.platform.product() == crate::nodes::AdblockProduct::AdblockPlus
+        && !exception
+        && !has_abp_positive_domain(domains)
+    {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            format!("Adblock Plus {kind} requires an active dotted or localhost domain"),
+            rule_span.or(domains.span),
+        );
     }
 }
 

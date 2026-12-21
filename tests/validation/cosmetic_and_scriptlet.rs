@@ -355,12 +355,40 @@ fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
     assert!(validate_rule(&v2_assignment, &trusted).is_valid());
 
     let abp = options(SpecificPlatform::AbpExtChrome);
-    let raw = parse("#$#json-prune ads.items[0]");
+    let raw = parse("example.org#$#json-prune ads.items[0]");
     assert!(validate_rule(&raw, &abp).is_valid());
-    let advanced = parse("#$#json-prune ads[?(.active)]");
+    let advanced = parse("example.org#$#json-prune ads[?(.active)]");
     let result = validate_rule(&advanced, &abp);
     assert!(result.is_valid());
     assert!(!result.warnings.is_empty());
+
+    for input in [
+        "#$#json-prune ads.items[0]",
+        "~example.org#$#json-prune ads.items[0]",
+    ] {
+        let result = validate_rule(&parse(input), &abp);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("active dotted")),
+            "{input}: {result:?}"
+        );
+    }
+    for input in [
+        "localhost#$#json-prune ads.items[0]",
+        "#@$#json-prune ads.items[0]",
+        "#$#log-if-foo",
+    ] {
+        let result = validate_rule(&parse(input), &abp);
+        assert!(
+            result
+                .errors
+                .iter()
+                .all(|error| !error.message().contains("active dotted")),
+            "{input}: {result:?}"
+        );
+    }
     let regex_domain = parse(r"/host[#$]name,com/,plain##+js(set-constant.js, ads, false)");
     assert!(
         validate_rule(&regex_domain, &ubo).is_valid(),

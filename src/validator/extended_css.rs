@@ -73,6 +73,14 @@ pub fn validate_extended_css_rule(
         rule.metadata.span,
         &mut result,
     );
+    cosmetic::validate_abp_positive_domain(
+        &rule.domains,
+        rule.exception,
+        options,
+        rule.metadata.span,
+        "extended-CSS rule",
+        &mut result,
+    );
     validate_body(rule, options, &mut result);
     let dialect = if rule.dialect == ExtendedCssDialect::Common {
         extended_css_platform_dialect(options.platform)

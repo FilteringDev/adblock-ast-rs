@@ -669,7 +669,11 @@ targets, and explicitly removed syntax such as AdGuard `if-not`.
 selector depth, final-action placement, typed argument shape and arity,
 operator aliases, upward ranges, source-dialect capability, concrete/custom
 platform support, and procedural regex profiles without scanning the complete
-source string again.
+source string again. Adblock Plus target validation additionally requires an
+active dotted or `localhost` domain for blocking extended cosmetic and snippet
+rules, while parser admission remains syntax-only; snippet exceptions and
+`log-if-*`/`race` monitoring-only scripts retain their documented
+domain-independent forms.
 `ExtendedCssConverter` transforms the same owned value without reparsing:
 aliases are normalized from the catalog, uBO `style`/braced declarations and
 ABP action bodies are mapped only when all selector branches agree, modifiers
