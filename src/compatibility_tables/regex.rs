@@ -599,9 +599,8 @@ impl PlatformRegexFamily {
                 | C::ProceduralSelector => RegexContextBehavior::Unsupported,
             },
             Self::WblockExtension => match context {
-                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => {
-                    wblock_extension_network()
-                }
+                C::NetworkPattern | C::DomainItem => wblock_content_blocker_network(),
+                C::CosmeticDomainItem => wblock_extension_network(),
                 C::RemoveParamValue => wblock_remove_param(),
                 C::UrlTransformValue => wblock_declarative_network(),
                 C::MatchesPath
@@ -780,6 +779,24 @@ mod tests {
                 .behavior()
                 .stages()
                 .expect("extension pipeline")
+                .iter()
+                .map(|stage| (stage.stage(), stage.engine()))
+                .collect::<Vec<_>>(),
+            [
+                (RegexStage::SourceJavaScript, RegexEngine::JavaScript),
+                (RegexStage::WebKitContentBlocker, RegexEngine::WebKit),
+            ]
+        );
+        let cosmetic_domain = built_in_regex_behavior(
+            SpecificPlatform::WblockExtSafariMacos,
+            RegexContext::CosmeticDomainItem,
+        )
+        .expect("wBlock extension cosmetic scope");
+        assert_eq!(
+            cosmetic_domain
+                .behavior()
+                .stages()
+                .expect("extension cosmetic-domain pipeline")
                 .iter()
                 .map(|stage| (stage.stage(), stage.engine()))
                 .collect::<Vec<_>>(),

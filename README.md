@@ -133,6 +133,11 @@ wBlock has the distinct `AdblockProduct::WBlock` identity while accepting
 Common, AdGuard, uBlock Origin, and Adblock Plus source syntax and producing
 uBlock Origin output syntax. A legacy base is only a generated compatibility
 lookup bridge; it does not make two platform identities the same engine.
+Native content-blocker targets stop at WebKit output and reject scriptlet/raw
+JavaScript rule families and every extended-CSS construct. Safari-extension
+targets retain the separately implemented runtime path that can consume
+scriptlets and procedural cosmetics. This delivery-lane split is reflected in
+both rule-family and ordered regex-stage queries.
 Brave has the distinct `AdblockProduct::Brave` identity, accepts Common,
 uBlock Origin, and Adblock Plus syntax, and produces uBlock Origin output.
 Its Linux/Windows/macOS/Android descriptors use the pinned paired

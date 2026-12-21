@@ -452,12 +452,13 @@ fn keeps_wblock_translation_evidence_separate_from_runtime_syntax() {
         &parse(r"/^(?!ads).*/"),
         &options(SpecificPlatform::WblockExtSafariMacos),
     );
+    assert!(extension.is_valid(), "{extension:?}");
     assert!(
         extension
-            .errors
+            .warnings
             .iter()
-            .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
-        "the extension profile also retains the native Rust stage"
+            .any(|warning| warning.kind() == ValidationWarningKind::UnverifiedRegex),
+        "the extension network path is still bounded by WebKit translation"
     );
 }
 

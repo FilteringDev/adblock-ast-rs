@@ -330,6 +330,27 @@ fn unavailable_targets_remain_registered_but_cannot_gain_feature_support() {
 
     let registry = PlatformRegistry::builtins();
     for platform in [
+        S::WblockCbMacos,
+        S::WblockCbIos,
+        S::WblockCbIpados,
+        S::WblockCbVisionos,
+    ] {
+        for feature in [
+            SyntaxFeature::rule_family(RuleFamily::ScriptletInjection),
+            SyntaxFeature::scriptlet_injection("set-constant"),
+            SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet("set-constant")),
+        ] {
+            assert_eq!(
+                registry
+                    .concrete_support(platform, feature)
+                    .expect("known wBlock content-blocker boundary"),
+                FeatureSupport::Unsupported,
+                "{platform:?}"
+            );
+        }
+    }
+
+    for platform in [
         S::BraveOsLinux,
         S::BraveOsWindows,
         S::BraveOsMacos,
