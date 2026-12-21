@@ -29,10 +29,13 @@ parser paths but is absent from uBOL's runtime map. The uBOL child `uBlock`
 Gitlink is verified rather than implicitly downloaded.
 
 ABP retains two facts: `Filter.fromText` admission and
-`ElemHideEmulation.parseSelector` runtime validation. Brave's adapter instead
-builds a temporary worker against the exact `adblock-rust` path and serializes
-its typed `CosmeticFilterOperator`/action enums. Neither adapter translates its
-observation into a universal result. GitLab ABP materialization follows the
+`ElemHideEmulation.parseSelector` runtime validation. Its `recognize` adapter
+stage observes only the former; later stages invoke the latter, and derived
+operator lists do not claim to serialize canonical ABP text. Brave's adapter
+instead builds a temporary worker against the exact `adblock-rust` path and
+serializes its typed `CosmeticFilterOperator`/action enums. Neither adapter
+translates its observation into a universal result. GitLab ABP materialization
+follows the
 existing exact-clone exception while the same clean, exact-blob, runner-temp,
 and manifest-only environment rules still apply.
 

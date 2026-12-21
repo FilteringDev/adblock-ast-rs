@@ -371,7 +371,10 @@ python3 tools/extended_css_oracle.py \
 The Brave adapter builds a temporary helper under `RUNNER_TEMP`; it never
 writes the Cargo manifest or worker into the admitted checkout. The GitLab ABP
 source remains an exact clean, shallow-free checkout moved into `RUNNER_TEMP`
-before its path variable is exposed.
+before its path variable is exposed. ABP's `recognize` stage observes only
+`Filter.fromText` admission; `parse`, `normalize`, and `analyze` separately
+observe `ElemHideEmulation.parseSelector`. A derived operator list is not a
+canonical ABP selector serialization.
 
 wBlock and Safari require their independently pinned runtimes:
 
