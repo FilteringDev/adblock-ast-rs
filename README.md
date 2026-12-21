@@ -110,16 +110,22 @@ Adblock Plus Manifest V3, wBlock content-blocker/Safari, Brave desktop/mobile,
 and Firefox desktop/Android targets. `SpecificPlatform::KNOWN_ALL` additionally contains the
 known but unavailable `adg_ext_firefox_mv3` and `abp_ext_firefox_mv3` identities.
 `AllAvailableBuiltins` and `AllKnownBuiltins` expose the two catalog scopes.
-Available concrete names are `adg_ext_chrome_mv3`, `adg_ext_opera_mv3`,
-`adg_ext_edge_mv3`, `ubo_ext_chrome_mv3`, `ubo_ext_opera_mv3`,
-`ubo_ext_edge_mv3`, `ubo_ext_firefox_mv3`, `ubo_ext_safari_mv3`,
-`abp_ext_chrome_mv3`, `abp_ext_opera_mv3`, `abp_ext_edge_mv3`,
-`wblock_cb_macos`, `wblock_cb_ios`, `wblock_cb_ipados`,
-`wblock_cb_visionos`, `wblock_ext_safari_macos`,
-`wblock_ext_safari_ios`, `wblock_ext_safari_ipados`, and
-`wblock_ext_safari_visionos`, `brave_os_linux`, `brave_os_windows`,
-`brave_os_macos`, `brave_os_android`, `brave_os_ios`, `firefox_os_linux`,
-`firefox_os_windows`, `firefox_os_macos`, and `firefox_os_android`.
+The available concrete catalog contains 46 targets. The original 18 are
+`adg_os_windows`, `adg_os_mac`, `adg_os_android`, `adg_ext_chrome`,
+`adg_ext_opera`, `adg_ext_edge`, `adg_ext_firefox`, `adg_cb_android`,
+`adg_cb_ios`, `adg_cb_safari`, `ubo_ext_chrome`, `ubo_ext_opera`,
+`ubo_ext_edge`, `ubo_ext_firefox`, `abp_ext_chrome`, `abp_ext_opera`,
+`abp_ext_edge`, and `abp_ext_firefox`. Newer identities are
+`adg_ext_chrome_mv3`, `adg_ext_opera_mv3`, `adg_ext_edge_mv3`,
+`ubo_ext_chrome_mv3`, `ubo_ext_opera_mv3`, `ubo_ext_edge_mv3`,
+`ubo_ext_firefox_mv3`, `ubo_ext_safari_mv3`, `abp_ext_chrome_mv3`,
+`abp_ext_opera_mv3`, `abp_ext_edge_mv3`, `wblock_cb_macos`,
+`wblock_cb_ios`, `wblock_cb_ipados`, `wblock_cb_visionos`,
+`wblock_ext_safari_macos`, `wblock_ext_safari_ios`,
+`wblock_ext_safari_ipados`, `wblock_ext_safari_visionos`, `brave_os_linux`,
+`brave_os_windows`, `brave_os_macos`, `brave_os_android`, `brave_os_ios`,
+`firefox_os_linux`, `firefox_os_windows`, `firefox_os_macos`, and
+`firefox_os_android`.
 
 Public catalog groups are `adg_ext_chromium_mv3`, `adg_ext_mv3`,
 `ubo_ext_chromium_mv3`, `ubo_ext_mv3`, `abp_ext_chromium_mv3`,
@@ -612,6 +618,11 @@ scriptlets, raw JavaScript, and raw HTML filtering. Comments are recognized
 first and cosmetic syntax is recognized before network rules. The direct
 single-rule pipeline reports typed strict errors; `FilterListPipeline` is
 tolerant by default and retains invalid input.
+
+The uBlock-family legacy `script:inject(...)` body is accepted for owned
+input-normalization compatibility and generated canonically as `+js(...)`.
+It is not evidence that the currently pinned uBlock Origin runtime admits the
+legacy spelling.
 
 Element selectors and JavaScript bodies remain semantic `Value<String>` text.
 HTML filtering also retains its selector text by default, but setting
