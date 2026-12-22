@@ -1,4 +1,4 @@
-schema_version = 2
+schema_version = 3
 
 [[scriptlet]]
 source_key = "ublock"
@@ -182,6 +182,712 @@ remove_keyword = "$remove$"
 minimum_integer = -32767
 maximum_integer = 32767
 double_quoted_values = true
+
+[[consumer_modifier_set]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifiers/ubo/source"
+consumer = "UBlockOrigin"
+stage = "Source"
+names = [
+  "_",
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "cname",
+  "csp",
+  "css",
+  "denyallow",
+  "doc",
+  "document",
+  "domain",
+  "ehide",
+  "elemhide",
+  "empty",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "genericblock",
+  "generichide",
+  "ghide",
+  "header",
+  "image",
+  "important",
+  "inline-font",
+  "inline-script",
+  "ipaddress",
+  "match-case",
+  "media",
+  "method",
+  "mp4",
+  "object",
+  "object-subrequest",
+  "other",
+  "permissions",
+  "ping",
+  "popup",
+  "popunder",
+  "queryprune",
+  "reason",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "replace",
+  "requestheader",
+  "responseheader",
+  "rewrite",
+  "script",
+  "shide",
+  "specifichide",
+  "strict-first-party",
+  "strict-third-party",
+  "strict1p",
+  "strict3p",
+  "stylesheet",
+  "subdocument",
+  "third-party",
+  "to",
+  "top",
+  "uritransform",
+  "urlskip",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-net-filtering.js"
+identity = "consumer-modifiers/ubo/mv2"
+consumer = "UBlockOrigin"
+stage = "Mv2"
+names = [
+  "_",
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "cname",
+  "csp",
+  "css",
+  "denyallow",
+  "doc",
+  "document",
+  "domain",
+  "ehide",
+  "elemhide",
+  "empty",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "genericblock",
+  "generichide",
+  "ghide",
+  "header",
+  "image",
+  "important",
+  "inline-font",
+  "inline-script",
+  "ipaddress",
+  "match-case",
+  "media",
+  "method",
+  "mp4",
+  "object",
+  "object-subrequest",
+  "other",
+  "permissions",
+  "ping",
+  "popup",
+  "popunder",
+  "queryprune",
+  "reason",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "replace",
+  "requestheader",
+  "responseheader",
+  "rewrite",
+  "script",
+  "shide",
+  "specifichide",
+  "strict-first-party",
+  "strict-third-party",
+  "strict1p",
+  "strict3p",
+  "stylesheet",
+  "subdocument",
+  "third-party",
+  "to",
+  "top",
+  "uritransform",
+  "urlskip",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "ubol"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "chromium/js/ubo-parser.js"
+identity = "consumer-modifiers/ubol/dnr"
+consumer = "UBlockOriginLite"
+stage = "Dnr"
+names = [
+  "_",
+  "1p",
+  "3p",
+  "all",
+  "csp",
+  "css",
+  "denyallow",
+  "doc",
+  "document",
+  "domain",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "header",
+  "image",
+  "important",
+  "match-case",
+  "media",
+  "method",
+  "object",
+  "object-subrequest",
+  "other",
+  "permissions",
+  "ping",
+  "beacon",
+  "reason",
+  "redirect",
+  "removeparam",
+  "responseheader",
+  "rewrite",
+  "script",
+  "stylesheet",
+  "subdocument",
+  "third-party",
+  "to",
+  "top",
+  "uritransform",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "adblock-rust"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/filters/abstract_network.rs"
+identity = "consumer-modifiers/brave/source"
+consumer = "Brave"
+stage = "Source"
+names = [
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "csp",
+  "css",
+  "doc",
+  "document",
+  "domain",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "generichide",
+  "ghide",
+  "image",
+  "important",
+  "match-case",
+  "media",
+  "method",
+  "object",
+  "object-subrequest",
+  "other",
+  "ping",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "rewrite",
+  "script",
+  "stylesheet",
+  "subdocument",
+  "tag",
+  "third-party",
+  "to",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "adblock-rust"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/filters/abstract_network.rs"
+identity = "consumer-modifiers/brave/mv2"
+consumer = "Brave"
+stage = "Mv2"
+names = [
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "csp",
+  "css",
+  "doc",
+  "document",
+  "domain",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "generichide",
+  "ghide",
+  "image",
+  "important",
+  "match-case",
+  "media",
+  "method",
+  "object",
+  "object-subrequest",
+  "other",
+  "ping",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "rewrite",
+  "script",
+  "stylesheet",
+  "subdocument",
+  "tag",
+  "third-party",
+  "to",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "firefox"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "toolkit/components/content-classifier/etp_engine/src/filters/abstract_network.rs"
+identity = "consumer-modifiers/firefox/source"
+consumer = "Firefox"
+stage = "Source"
+names = [
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "csp",
+  "css",
+  "doc",
+  "document",
+  "domain",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "generichide",
+  "ghide",
+  "image",
+  "important",
+  "match-case",
+  "media",
+  "object",
+  "object-subrequest",
+  "other",
+  "ping",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "script",
+  "stylesheet",
+  "subdocument",
+  "tag",
+  "third-party",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "firefox"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "toolkit/components/content-classifier/etp_engine/src/filters/abstract_network.rs"
+identity = "consumer-modifiers/firefox/mv2"
+consumer = "Firefox"
+stage = "Mv2"
+names = [
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "csp",
+  "css",
+  "doc",
+  "document",
+  "domain",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "generichide",
+  "ghide",
+  "image",
+  "important",
+  "match-case",
+  "media",
+  "object",
+  "object-subrequest",
+  "other",
+  "ping",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "script",
+  "stylesheet",
+  "subdocument",
+  "tag",
+  "third-party",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifiers/wblock/source"
+consumer = "WBlock"
+stage = "Source"
+names = [
+  "_",
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "cname",
+  "csp",
+  "css",
+  "denyallow",
+  "doc",
+  "document",
+  "domain",
+  "ehide",
+  "elemhide",
+  "empty",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "genericblock",
+  "generichide",
+  "ghide",
+  "header",
+  "image",
+  "important",
+  "inline-font",
+  "inline-script",
+  "ipaddress",
+  "match-case",
+  "media",
+  "method",
+  "mp4",
+  "object",
+  "object-subrequest",
+  "other",
+  "permissions",
+  "ping",
+  "popup",
+  "popunder",
+  "queryprune",
+  "reason",
+  "redirect",
+  "redirect-rule",
+  "removeparam",
+  "replace",
+  "requestheader",
+  "responseheader",
+  "rewrite",
+  "script",
+  "shide",
+  "specifichide",
+  "strict-first-party",
+  "strict-third-party",
+  "strict1p",
+  "strict3p",
+  "stylesheet",
+  "subdocument",
+  "third-party",
+  "to",
+  "top",
+  "uritransform",
+  "urlskip",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_set]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/compile/network.rs"
+identity = "consumer-modifiers/wblock/dnr"
+consumer = "WBlock"
+stage = "Dnr"
+names = [
+  "_",
+  "1p",
+  "3p",
+  "all",
+  "badfilter",
+  "beacon",
+  "css",
+  "denyallow",
+  "doc",
+  "document",
+  "domain",
+  "ehide",
+  "elemhide",
+  "empty",
+  "first-party",
+  "font",
+  "frame",
+  "from",
+  "genericblock",
+  "generichide",
+  "ghide",
+  "image",
+  "important",
+  "match-case",
+  "media",
+  "mp4",
+  "object",
+  "object-subrequest",
+  "other",
+  "ping",
+  "redirect",
+  "rewrite",
+  "script",
+  "shide",
+  "specifichide",
+  "stylesheet",
+  "subdocument",
+  "third-party",
+  "to",
+  "top",
+  "websocket",
+  "xhr",
+  "xmlhttprequest",
+]
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/ipaddress"
+consumer = "UBlockOrigin"
+name = "ipaddress"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/ipaddress"
+consumer = "WBlock"
+name = "ipaddress"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/reason"
+consumer = "WBlock"
+name = "reason"
+aliases = []
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/requestheader"
+consumer = "WBlock"
+name = "requestheader"
+aliases = []
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/responseheader"
+consumer = "WBlock"
+name = "responseheader"
+aliases = ["header"]
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/top"
+consumer = "WBlock"
+name = "top"
+aliases = []
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/urlskip"
+consumer = "WBlock"
+name = "urlskip"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+value_optional_exception_only = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/uritransform"
+consumer = "WBlock"
+name = "uritransform"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+value_optional_exception_only = true
+
+[[consumer_modifier_shape]]
+source_key = "firefox"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "toolkit/components/content-classifier/etp_engine/src/filters/abstract_network.rs"
+identity = "consumer-modifier/firefox/tag"
+consumer = "Firefox"
+name = "tag"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/reason"
+consumer = "UBlockOrigin"
+name = "reason"
+aliases = []
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/requestheader"
+consumer = "UBlockOrigin"
+name = "requestheader"
+aliases = []
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/responseheader"
+consumer = "UBlockOrigin"
+name = "responseheader"
+aliases = ["header"]
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/top"
+consumer = "UBlockOrigin"
+name = "top"
+aliases = []
+assignable = true
+negatable = false
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/urlskip"
+consumer = "UBlockOrigin"
+name = "urlskip"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+value_optional_exception_only = true
+
+[[consumer_modifier_shape]]
+source_key = "ubo"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/js/static-filtering-parser.js"
+identity = "consumer-modifier/ubo/uritransform"
+consumer = "UBlockOrigin"
+name = "uritransform"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
+value_optional_exception_only = true
+
+[[consumer_modifier_shape]]
+source_key = "adblock-rust"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "src/filters/abstract_network.rs"
+identity = "consumer-modifier/brave/tag"
+consumer = "Brave"
+name = "tag"
+aliases = []
+assignable = true
+negatable = false
+value_optional = true
 
 [[resource_catalog]]
 source_key = "adblock-resources"

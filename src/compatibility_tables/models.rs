@@ -186,6 +186,64 @@ pub enum ResourceType {
     Other,
 }
 
+/// Consumer whose modifier parser and delivery stage are modeled separately.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ModifierConsumer {
+    /// uBlock Origin's source and extension runtime.
+    UBlockOrigin,
+    /// uBlock Origin Lite's declarative-network compiler.
+    UBlockOriginLite,
+    /// Brave's pinned adblock-rust consumer.
+    Brave,
+    /// Firefox's pinned in-tree ETP consumer.
+    Firefox,
+    /// wBlock's parser and WebKit compiler.
+    WBlock,
+}
+
+/// One independently reviewed processing stage for network modifiers.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum ModifierStage {
+    /// Recognition of the filter-list spelling.
+    Source,
+    /// Manifest V2 or native consumer request-processing runtime.
+    Mv2,
+    /// Declarative network request compilation.
+    Dnr,
+}
+
+/// Exact modifier spellings admitted by one consumer at one processing stage.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ConsumerModifierSet {
+    /// Stable independently authored identity.
+    pub identity: &'static str,
+    /// Exact source evidence for this set.
+    pub provenance: Provenance,
+    /// Consumer represented by this set.
+    pub consumer: ModifierConsumer,
+    /// Processing stage represented by this set.
+    pub stage: ModifierStage,
+    /// Exact normalized spellings retained through this stage.
+    pub names: &'static [&'static str],
+}
+
+/// Current consumer modifier shape absent from the generated MIT catalog.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub struct ConsumerModifierShape {
+    /// Stable independently authored identity.
+    pub identity: &'static str,
+    /// Exact source evidence for this shape.
+    pub provenance: Provenance,
+    /// Consumer whose exact parser reviewed this shape.
+    pub consumer: ModifierConsumer,
+    /// Canonical spelling and aliases represented by this shape.
+    pub names: &'static [&'static str],
+    /// Modifier assignment, negation, and scope shape.
+    pub data: ModifierData,
+}
+
 impl ResourceType {
     /// Returns the canonical source spelling.
     #[must_use]
@@ -400,11 +458,61 @@ pub trait CompatibilityRecord {
     {
         &[]
     }
+
+    /// Allocates the exact consumer records when generation cannot expose one
+    /// homogeneous static slice for the selected platform.
+    #[doc(hidden)]
+    fn consumer_all_owned(_platform: SpecificPlatform) -> Vec<&'static Self>
+    where
+        Self: Sized,
+    {
+        Self::consumer_all(_platform).iter().collect()
+    }
 }
 
 impl CompatibilityRecord for ModifierData {
     fn metadata(&self) -> &CompatibilityMetadata {
         &self.metadata
+    }
+
+    fn uses_consumer_catalog(platform: SpecificPlatform) -> bool {
+        super::consumer_modifiers::is_exact_consumer(platform)
+    }
+
+    fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
+        matches!(
+            super::consumer_modifiers::exact_support(platform, name),
+            super::consumer_modifiers::ExactModifierSupport::Supported
+        )
+        .then(|| super::consumer_modifiers::exact_data(platform, name))
+        .flatten()
+    }
+
+    fn consumer_name_known(name: &str, platform: SpecificPlatform) -> bool {
+        super::consumer_modifiers::exact_support(platform, name)
+            != super::consumer_modifiers::ExactModifierSupport::Unknown
+    }
+
+    fn consumer_exists(name: &str) -> bool {
+        super::generated::CONSUMER_MODIFIER_SETS.iter().any(|set| {
+            set.names
+                .contains(&super::normalize_modifier_name(name).as_ref())
+        })
+    }
+
+    fn consumer_all_owned(platform: SpecificPlatform) -> Vec<&'static Self> {
+        let Some(consumer) = super::consumer_modifiers::shape_consumer_public(platform) else {
+            return Vec::new();
+        };
+        super::generated::CONSUMER_MODIFIER_SHAPES
+            .iter()
+            .filter(|shape| {
+                shape.consumer == consumer
+                    && super::consumer_modifiers::exact_support(platform, shape.data.metadata.name)
+                        == super::consumer_modifiers::ExactModifierSupport::Supported
+            })
+            .map(|shape| &shape.data)
+            .collect()
     }
 }
 

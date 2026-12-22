@@ -36,6 +36,9 @@ fn assert_generated_legacy_bridge<T: CompatibilityRecord + 'static>(
             assert_eq!(selected.len(), row.entries.len());
             assert!(std::ptr::eq(selected.as_ptr(), row.entries.as_ptr()));
             for platform in SpecificPlatform::LEGACY_ALL {
+                if T::uses_consumer_catalog(*platform) {
+                    continue;
+                }
                 let expected = row
                     .entries
                     .iter()

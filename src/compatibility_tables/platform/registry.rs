@@ -2,8 +2,8 @@ use std::collections::HashMap;
 use std::fmt;
 
 use crate::compatibility_tables::{
-    PlatformAvailability, PlatformRegexBehavior, RegexContextBehavior, SpecificPlatform,
-    built_in_regex_behavior,
+    PlatformAvailability, PlatformModifierSupport, PlatformRegexBehavior, RegexContextBehavior,
+    SpecificPlatform, built_in_regex_behavior,
 };
 use crate::nodes::AdblockProduct;
 use crate::regex::RegexContext;
@@ -144,16 +144,74 @@ impl PlatformRegistry {
             } else {
                 FeatureSupport::Unsupported
             };
+            if let SyntaxFeature::NetworkModifier(name) = &feature
+                && crate::compatibility_tables::consumer_modifiers::is_exact_consumer(
+                    registered.specific,
+                )
+                && !member.overrides.contains_key(&feature)
+                && !registered.overrides.contains_key(&feature)
+            {
+                match crate::compatibility_tables::consumer_modifiers::exact_support(
+                    registered.specific,
+                    name,
+                ) {
+                    crate::compatibility_tables::consumer_modifiers::ExactModifierSupport::Ambiguous(
+                        stage,
+                        matches,
+                    ) => {
+                        return Err(PlatformQueryError::AmbiguousModifier {
+                            platform: member.platform,
+                            modifier: name.to_string(),
+                            stage,
+                            matches,
+                        });
+                    }
+                    crate::compatibility_tables::consumer_modifiers::ExactModifierSupport::Supported => {}
+                    crate::compatibility_tables::consumer_modifiers::ExactModifierSupport::Unsupported(
+                        _,
+                    ) => {}
+                    crate::compatibility_tables::consumer_modifiers::ExactModifierSupport::Unknown => {}
+                }
+            }
             if support == FeatureSupport::Unknown {
                 return Err(PlatformQueryError::UndefinedSupport {
                     platform: member.platform,
                     feature,
                 });
             }
+
             results.push(PlatformFeatureSupport {
                 platform: member.platform,
                 support,
             });
+        }
+        Ok(results)
+    }
+
+    /// Resolves ordered source/delivery-stage support for exact network
+    /// modifier consumer facts.
+    ///
+    /// Group queries return one pipeline result per concrete member. The query
+    /// fails on unknown names or stage ambiguity instead of widening support
+    /// from another syntax/product catalog.
+    pub fn modifier_support(
+        &self,
+        query: impl Into<PlatformQuery>,
+        modifier: &str,
+    ) -> Result<Vec<PlatformModifierSupport>, PlatformQueryError> {
+        let mut results = Vec::new();
+        for member in self.expand_query(&query.into())? {
+            let registered = self
+                .platforms
+                .get(member.platform.as_str())
+                .expect("expanded registry member is registered");
+            results.push(
+                crate::compatibility_tables::consumer_modifiers::platform_result(
+                    member.platform,
+                    registered.specific,
+                    modifier,
+                )?,
+            );
         }
         Ok(results)
     }

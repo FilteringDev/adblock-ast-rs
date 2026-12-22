@@ -8,6 +8,11 @@ protected tag is pushed.
 
 ### Added
 
+- Add exact, separately provenanced Brave, Firefox, wBlock, and uBO/uBOL
+  modifier-stage capability rows, including current uBO request/response
+  header, top, URL-skip, and URI-transform spellings and fail-closed DNR
+  diagnostics.
+
 - Record the cached engine-audit closeout: distinguish exact source,
   consumer-stage, corpus, and browser evidence; separate uBO/uBOL, Brave
   consumer, wBlock delivery-lane, Firefox format, ABP admission, and native

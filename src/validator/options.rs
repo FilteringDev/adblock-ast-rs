@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use crate::compatibility_tables::{
-    FeatureSupport, Platform, PlatformQueryError, PlatformRegexBehavior, PlatformRegistry,
-    SpecificPlatform, SyntaxFeature,
+    FeatureSupport, Platform, PlatformModifierSupport, PlatformQuery, PlatformQueryError,
+    PlatformRegexBehavior, PlatformRegistry, SpecificPlatform, SyntaxFeature,
 };
 use crate::regex::RegexContext;
 
@@ -98,6 +98,24 @@ impl ValidationOptions {
     ) -> Result<PlatformRegexBehavior, PlatformQueryError> {
         self.registry
             .concrete_regex_behavior(self.target.clone(), context)
+    }
+
+    /// Resolves exact source/delivery-stage support for a network modifier.
+    ///
+    /// # Errors
+    ///
+    /// Returns a typed query error for an unknown target, unknown spelling, or
+    /// ambiguous exact consumer rows.
+    pub fn modifier_support(
+        &self,
+        modifier: &str,
+    ) -> Result<PlatformModifierSupport, PlatformQueryError> {
+        self.registry
+            .modifier_support(PlatformQuery::Platform(self.target.clone()), modifier)?
+            .pop()
+            .ok_or_else(|| PlatformQueryError::UnknownPlatform {
+                name: self.target.as_str().to_owned(),
+            })
     }
 
     /// Sets the trusted filter-list context flag.

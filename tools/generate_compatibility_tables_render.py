@@ -25,6 +25,8 @@ __all__ = [
     'render_source_manifest',
     'render_brave_redirect',
     'render_brave_scriptlet',
+    'render_consumer_modifier_set',
+    'render_consumer_modifier_shape',
     'render_scriptlet_value_contract',
     'generate_source',
 ]
@@ -361,12 +363,62 @@ def render_scriptlet_value_contract(contract: ScriptletValueContract) -> str:
     )
 
 
+def render_consumer_modifier_set(modifier_set: ConsumerModifierSet) -> str:
+    """Render one exact consumer-stage modifier name set."""
+
+    return "\n".join(
+        [
+            "ConsumerModifierSet {",
+            f"    identity: {rust_string(modifier_set.identity)},",
+            "    provenance: Provenance {",
+            f"        repository: {rust_string(modifier_set.repository)},",
+            f"        commit: {rust_string(modifier_set.commit)},",
+            f"        path: {rust_string(modifier_set.path)},",
+            f"        blob_sha: {rust_string(modifier_set.blob_sha)},",
+            f"        license: {rust_string(modifier_set.license)},",
+            "        kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,",
+            "        category: CompatibilityCategory::Modifier,",
+            "    },",
+            f"    consumer: ModifierConsumer::{modifier_set.consumer},",
+            f"    stage: ModifierStage::{modifier_set.stage},",
+            f"    names: {rust_string_slice(modifier_set.names)},",
+            "}",
+        ]
+    )
+
+
+def render_consumer_modifier_shape(shape: ConsumerModifierShape) -> str:
+    """Render one independently authored current-consumer modifier shape."""
+
+    return "\n".join(
+        [
+            "ConsumerModifierShape {",
+            f"    identity: {rust_string(shape.identity)},",
+            "    provenance: Provenance {",
+            f"        repository: {rust_string(shape.repository)},",
+            f"        commit: {rust_string(shape.commit)},",
+            f"        path: {rust_string(shape.path)},",
+            f"        blob_sha: {rust_string(shape.blob_sha)},",
+            f"        license: {rust_string(shape.license)},",
+            "        kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,",
+            "        category: CompatibilityCategory::Modifier,",
+            "    },",
+            f"    consumer: ModifierConsumer::{shape.consumer},",
+            f"    names: {rust_string_slice(shape.names)},",
+            f"    data: {indent(render_modifier(shape.data), 4).lstrip()},",
+            "}",
+        ]
+    )
+
+
 def generate_source(
     rows: dict[str, list[Row]],
     manifest_rows: Sequence[ManifestRow],
     aggregate: str,
     resource_catalogs: Sequence[ResourceCatalog] = (),
     scriptlet_value_contracts: Sequence[ScriptletValueContract] = (),
+    consumer_modifier_sets: Sequence[ConsumerModifierSet] = (),
+    consumer_modifier_shapes: Sequence[ConsumerModifierShape] = (),
 ) -> str:
     """Render the deterministic generated Rust module."""
 
@@ -377,8 +429,9 @@ def generate_source(
         MARKER,
         "",
         "use super::{",
-        "    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, JsonPathDialect,",
-        "    ModifierData, ModifierValueValidator, PlatformData, PlatformMask, Provenance, ProvenanceKind,",
+        "    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, ConsumerModifierSet,",
+        "    ConsumerModifierShape, JsonPathDialect, ModifierConsumer, ModifierData, ModifierStage,",
+        "    ModifierValueValidator, PlatformData, PlatformMask, Provenance, ProvenanceKind,",
         "    RedirectData, ResourceType, ScriptletData, ScriptletParameter, ScriptletValueContract,",
         "    SourceRowManifest,",
         "};",
@@ -437,6 +490,30 @@ def generate_source(
                 ",\n".join(
                     indent(render_scriptlet_value_contract(contract), 4)
                     for contract in scriptlet_value_contracts
+                ),
+                "];",
+            ]
+        )
+    if consumer_modifier_sets:
+        lines.extend(
+            [
+                "",
+                "pub static CONSUMER_MODIFIER_SETS: &[ConsumerModifierSet] = &[",
+                ",\n".join(
+                    indent(render_consumer_modifier_set(modifier_set), 4)
+                    for modifier_set in consumer_modifier_sets
+                ),
+                "];",
+            ]
+        )
+    if consumer_modifier_shapes:
+        lines.extend(
+            [
+                "",
+                "pub static CONSUMER_MODIFIER_SHAPES: &[ConsumerModifierShape] = &[",
+                ",\n".join(
+                    indent(render_consumer_modifier_shape(shape), 4)
+                    for shape in consumer_modifier_shapes
                 ),
                 "];",
             ]

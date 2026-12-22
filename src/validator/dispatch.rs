@@ -101,13 +101,32 @@ pub(super) fn validate_registry_feature(
             true
         }
         Ok(FeatureSupport::Removed | FeatureSupport::Unsupported | FeatureSupport::Unknown) => {
+            let failed_stage = match &feature {
+                SyntaxFeature::NetworkModifier(name) => {
+                    options.modifier_support(name).ok().and_then(|support| {
+                        support
+                            .stages()
+                            .iter()
+                            .find(|stage| !stage.is_supported())
+                            .map(|stage| stage.stage())
+                    })
+                }
+                _ => None,
+            };
             push_error(
                 result,
                 error_kind,
-                format!(
-                    "{feature} is not supported on target platform {}",
-                    options.target
-                ),
+                if let Some(stage) = failed_stage {
+                    format!(
+                        "{feature} is not supported on target platform {} at {stage} stage",
+                        options.target
+                    )
+                } else {
+                    format!(
+                        "{feature} is not supported on target platform {}",
+                        options.target
+                    )
+                },
                 span,
             );
             false

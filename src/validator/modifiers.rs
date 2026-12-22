@@ -2,7 +2,8 @@
 
 use crate::compatibility_tables::{
     CompatibilityRecord, CompatibilityTable, ModifierData, SpecificPlatform, SyntaxFeature,
-    modifiers,
+    consumer_modifier_data, consumer_modifier_identity, consumer_modifier_known, modifiers,
+    uses_exact_modifier_consumer,
 };
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{AdblockProduct, AdblockSyntax, Modifier, SourceSpan};
@@ -25,6 +26,9 @@ pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
     target: SpecificPlatform,
     preferred_syntax: Option<AdblockSyntax>,
 ) -> SpecificPlatform {
+    if T::uses_consumer_catalog(target) {
+        return target;
+    }
     if !matches!(
         target.product(),
         AdblockProduct::WBlock | AdblockProduct::Brave | AdblockProduct::Firefox
@@ -130,7 +134,9 @@ pub(super) fn validate_modifiers(
             }
             continue;
         }
-        let Some(source_row) = table.row(source_name) else {
+        let source_row = table.row(source_name);
+        let exact_consumer = uses_exact_modifier_consumer(options.platform);
+        if source_row.is_none() && !(exact_consumer && consumer_modifier_known(source_name)) {
             push_error(
                 result,
                 ValidationErrorKind::UnknownModifier,
@@ -138,7 +144,7 @@ pub(super) fn validate_modifiers(
                 modifier.name.span.or(modifier.span).or(rule_span),
             );
             continue;
-        };
+        }
         let feature = match scope {
             ModifierScope::Network => SyntaxFeature::network_modifier(source_name),
             ModifierScope::Cosmetic => SyntaxFeature::cosmetic_modifier(source_name),
@@ -154,7 +160,9 @@ pub(super) fn validate_modifiers(
         }
         let mut lookup_name = source_name.to_owned();
         let mut negation_consumed_by_alias = false;
-        if modifier.exception {
+        if modifier.exception
+            && let Some(source_row) = source_row
+        {
             for logical_name in std::iter::once(source_name).chain(
                 source_row
                     .names
@@ -173,15 +181,18 @@ pub(super) fn validate_modifiers(
             }
         }
         let row = if negation_consumed_by_alias {
-            table
-                .row(&lookup_name)
-                .expect("negated alias exists by compatibility lookup")
+            table.row(&lookup_name)
         } else {
             source_row
         };
         let lookup_platform =
             compatibility_lookup_platform(table, &lookup_name, options.platform, None);
-        let Some(data) = table.single(&lookup_name, lookup_platform) else {
+        let data = if exact_consumer {
+            consumer_modifier_data(options.platform, &lookup_name)
+        } else {
+            table.single(&lookup_name, lookup_platform)
+        };
+        let Some(data) = data else {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -193,7 +204,7 @@ pub(super) fn validate_modifiers(
             );
             continue;
         };
-        if !table.exists(&lookup_name, lookup_platform.mask()) {
+        if !exact_consumer && !table.exists(&lookup_name, lookup_platform.mask()) {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -237,7 +248,14 @@ pub(super) fn validate_modifiers(
         resolved.push(ResolvedModifier {
             modifier,
             data,
-            identity: row.identity,
+            identity: if exact_consumer {
+                consumer_modifier_identity(options.platform, &lookup_name).unwrap_or_else(|| {
+                    row.expect("supported exact consumer modifier has an identity")
+                        .identity
+                })
+            } else {
+                row.expect("generated modifier has a logical row").identity
+            },
         });
     }
 
