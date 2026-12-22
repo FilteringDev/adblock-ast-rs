@@ -73,6 +73,24 @@ fn converts_abp_and_ubo_aliases_in_nested_selector_arguments() {
 }
 
 #[test]
+fn converts_matches_property_to_each_targets_source_spelling() {
+    let (_, ubo) = convert(
+        "example.org#?#.ad:matches-property(owner.active=yes)",
+        SpecificPlatform::UboExtChrome,
+    );
+    assert_eq!(ubo, "example.org#?#.ad:matches-prop(owner.active=yes)");
+
+    let (_, adguard) = convert(
+        "example.org##.ad:matches-prop(owner.active=yes):style(display: none)",
+        SpecificPlatform::AdgExtChrome,
+    );
+    assert_eq!(
+        adguard,
+        "example.org#$?#.ad:matches-property(owner.active=yes) { display: none }"
+    );
+}
+
+#[test]
 fn converts_final_remove_and_style_actions_to_braced_body_semantics() {
     let (_, remove) = convert("example.org#?#.ad:remove()", SpecificPlatform::AbpExtChrome);
     assert_eq!(remove, "example.org#?#.ad { remove: true; }");

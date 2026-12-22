@@ -124,6 +124,47 @@ pub(super) fn matches_pattern<A: ExtendedCssDomAdapter>(
     }
 }
 
+pub(super) fn matches_stylesheet_pattern<A: ExtendedCssDomAdapter>(
+    adapter: &A,
+    pattern: &ExtendedCssPattern,
+    subject: &str,
+) -> Result<bool, ExtendedCssRuntimeError> {
+    match pattern.kind {
+        ExtendedCssPatternKind::Regex => {
+            let mut flags = pattern
+                .flags
+                .as_ref()
+                .map_or_else(String::new, |flags| flags.value.clone());
+            if !flags.contains('i') {
+                flags.push('i');
+            }
+            adapter.matches_regex(&pattern.value.value, &flags, subject)
+        }
+        ExtendedCssPatternKind::Wildcard => Ok(wildcard_matches(
+            &pattern.value.value.to_ascii_lowercase(),
+            &subject.to_ascii_lowercase(),
+        )),
+        ExtendedCssPatternKind::Literal => {
+            let pattern = match pattern.quote {
+                crate::nodes::QuoteKind::Unquoted => Cow::Borrowed(pattern.value.value.as_str()),
+                crate::nodes::QuoteKind::Single => Cow::Owned(format!("'{}'", pattern.value.value)),
+                crate::nodes::QuoteKind::Double => {
+                    Cow::Owned(format!("\"{}\"", pattern.value.value))
+                }
+                crate::nodes::QuoteKind::Backtick => {
+                    return Err(ExtendedCssRuntimeError::new(
+                        ExtendedCssRuntimeErrorKind::InvalidModel,
+                        "ABP stylesheet patterns cannot use backtick quotes",
+                    ));
+                }
+            };
+            Ok(subject
+                .to_ascii_lowercase()
+                .contains(&pattern.to_ascii_lowercase()))
+        }
+    }
+}
+
 pub(super) fn matches_inline_pattern<A: ExtendedCssDomAdapter>(
     adapter: &A,
     pattern: &str,

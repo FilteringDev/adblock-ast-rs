@@ -259,6 +259,20 @@ impl ExtendedCssDomAdapter for Fixture {
         Ok(self.nodes[node].css.get(&property).cloned())
     }
 
+    fn computed_style_declaration_block(
+        &self,
+        node: Self::Node,
+    ) -> Result<Option<String>, ExtendedCssRuntimeError> {
+        let mut declarations: Vec<_> = self.nodes[node]
+            .css
+            .iter()
+            .filter(|(property, _)| !property.contains(':'))
+            .map(|(property, value)| format!("{property}: {value};"))
+            .collect();
+        declarations.sort();
+        Ok((!declarations.is_empty()).then(|| declarations.join(" ")))
+    }
+
     fn ancestors(&self, node: Self::Node) -> Result<Vec<Self::Node>, ExtendedCssRuntimeError> {
         let mut output = Vec::new();
         let mut parent = self.nodes[node].parent;
@@ -397,6 +411,45 @@ fn evaluates_attribute_property_computed_css_and_ancestor_operators() {
             .unwrap()
             .matches,
         [1]
+    );
+}
+
+#[test]
+fn evaluates_abp_stylesheet_patterns_with_computed_css_capability() {
+    let fixture = Fixture::default();
+    let abp = ExtendedCssRuntimeOptions {
+        profile: Some(ExtendedCssRuntimeProfile::for_dialect(
+            ExtendedCssDialect::AdblockPlus,
+        )),
+        ..ExtendedCssRuntimeOptions::default()
+    };
+
+    for input in [
+        "example.org#?#.ad:-abp-properties(DISPLAY: BLOCK)",
+        "example.org#?#.ad:-abp-properties(/display: block/)",
+    ] {
+        let result = ExtendedCssRuntime
+            .evaluate(&parse(input), &fixture, &abp)
+            .unwrap();
+        assert_eq!(result.matches, [1], "{input}");
+    }
+
+    let limited = Fixture {
+        capabilities: ExtendedCssRuntimeCapabilities::NONE
+            .with(ExtendedCssRuntimeNeed::Dom)
+            .with(ExtendedCssRuntimeNeed::Property),
+        ..Fixture::default()
+    };
+    let error = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.ad:-abp-properties(display: block)"),
+            &limited,
+            &abp,
+        )
+        .expect_err("ABP properties requires computed CSS");
+    assert_eq!(
+        error.capability(),
+        Some(ExtendedCssRuntimeNeed::ComputedCss)
     );
 }
 
@@ -672,6 +725,23 @@ fn runtime_types_are_send_sync_and_action_nodes_remain_stable() {
         result.actions[0].action.kind,
         Some(ExtendedCssActionKind::Remove)
     ));
+}
+
+#[test]
+fn evaluates_abp_braced_remove_body_without_empty_style_error() {
+    let result = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.ad { remove: true; }"),
+            &Fixture::default(),
+            &ExtendedCssRuntimeOptions::for_platform(SpecificPlatform::AbpExtChrome),
+        )
+        .expect("braced ABP remove");
+    assert_eq!(result.matches, [1, 3]);
+    assert_eq!(result.actions[0].nodes, [1, 3]);
+    assert_eq!(
+        result.actions[0].action.kind,
+        Some(ExtendedCssActionKind::Remove)
+    );
 }
 
 #[test]

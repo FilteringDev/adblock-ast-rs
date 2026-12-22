@@ -354,6 +354,96 @@ fn validates_action_placement_unknown_names_and_kind_name_consistency() {
 }
 
 #[test]
+fn admits_only_each_products_matches_property_source_spelling() {
+    assert!(
+        ExtendedCssValidator::validate(
+            &parse("example.org#?#.ad:matches-prop(owner.active=yes)"),
+            &options(SpecificPlatform::UboExtChrome),
+        )
+        .is_valid()
+    );
+    let ubo_canonical = ExtendedCssValidator::validate(
+        &parse("example.org#?#.ad:matches-property(owner.active=yes)"),
+        &options(SpecificPlatform::UboExtChrome),
+    );
+    assert!(
+        ubo_canonical
+            .errors
+            .iter()
+            .any(|error| error.message().contains("spelling")
+                && error.message().contains("not admitted")),
+        "{ubo_canonical:?}"
+    );
+
+    assert!(
+        ExtendedCssValidator::validate(
+            &parse("example.org#?#.ad:matches-property(owner.active=yes)"),
+            &options(SpecificPlatform::AdgExtChrome),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
+fn validates_abp_properties_as_full_stylesheet_patterns() {
+    for input in [
+        "example.org#?#.ad:-abp-properties(color: red; display: block)",
+        r"example.org#?#.ad:-abp-properties(/color:\s*red/)",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::AbpExtChrome));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+
+    let mut invalid = parse(r"example.org#?#.ad:-abp-properties(/valid/)");
+    let ExtendedCssSelectorComponent::Operator(operator) =
+        &mut invalid.body.selector.children[0].components[1]
+    else {
+        panic!("operator");
+    };
+    let ExtendedCssArgumentValue::Pattern(pattern) = &mut operator.argument.as_mut().unwrap().value
+    else {
+        panic!("stylesheet pattern");
+    };
+    pattern.value.value = "[invalid".to_owned();
+    assert!(
+        !ExtendedCssValidator::validate(&invalid, &options(SpecificPlatform::AbpExtChrome))
+            .is_valid()
+    );
+}
+
+#[test]
+fn requires_abp_remove_and_style_actions_to_use_braced_bodies() {
+    for input in [
+        "example.org#?#.ad:remove()",
+        "example.org#?#.ad:style(color: red)",
+    ] {
+        let mut rule = parse(input);
+        rule.dialect = ExtendedCssDialect::AdblockPlus;
+        rule.metadata.syntax = adblock_ast::nodes::AdblockSyntax::AdblockPlus;
+        let result =
+            ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::AbpExtChrome));
+        assert!(!result.is_valid(), "{input}");
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("requires a braced cosmetic body")),
+            "{input}: {result:?}"
+        );
+    }
+
+    for input in [
+        "example.org#?#.ad { remove: true; }",
+        "example.org#?#.ad { color: red }",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::AbpExtChrome));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+}
+
+#[test]
 fn requires_abp_positive_domains_without_restricting_parser_admission() {
     for input in ["#?#.ad:has-text(foo)", "~example.org#?#.ad:has-text(foo)"] {
         let rule = parse(input);

@@ -144,6 +144,64 @@ fn parses_aliases_css_property_and_name_value_arguments() {
 }
 
 #[test]
+fn keeps_product_spelling_separate_from_matches_property_meaning() {
+    for (spelling, expected) in [
+        ("matches-property", "matches-property"),
+        ("matches-prop", "matches-prop"),
+    ] {
+        let rule = parser()
+            .parse(&format!("example.org#?#.ad:{spelling}(owner.active=yes)"))
+            .expect("property spelling");
+        let ExtendedCssSelectorComponent::Operator(operator) =
+            &rule.body.selector.children[0].components[1]
+        else {
+            panic!("property operator");
+        };
+        assert_eq!(operator.name.value, expected);
+        assert_eq!(
+            operator.kind,
+            Some(ExtendedCssOperatorKind::MatchesProperty)
+        );
+        assert!(matches!(
+            operator.argument.as_ref().unwrap().value,
+            ExtendedCssArgumentValue::NameValue { .. }
+        ));
+    }
+}
+
+#[test]
+fn parses_abp_properties_as_full_stylesheet_patterns() {
+    for (source, kind, expected) in [
+        (
+            "color: red; display: block",
+            ExtendedCssPatternKind::Literal,
+            "color: red; display: block",
+        ),
+        (
+            "/color:\\s*red(?:;|$)/",
+            ExtendedCssPatternKind::Regex,
+            r"color:\s*red(?:;|$)",
+        ),
+        ("/color/i", ExtendedCssPatternKind::Literal, "/color/i"),
+    ] {
+        let input = format!("example.org#?#.ad:-abp-properties({source})");
+        let rule = parser().parse(&input).expect("ABP stylesheet pattern");
+        let ExtendedCssSelectorComponent::Operator(operator) =
+            &rule.body.selector.children[0].components[1]
+        else {
+            panic!("ABP properties operator");
+        };
+        assert_eq!(operator.kind, Some(ExtendedCssOperatorKind::Properties));
+        let ExtendedCssArgumentValue::Pattern(pattern) = &operator.argument.as_ref().unwrap().value
+        else {
+            panic!("full stylesheet pattern");
+        };
+        assert_eq!(pattern.kind, kind);
+        assert_eq!(pattern.value.value, expected);
+    }
+}
+
+#[test]
 fn keeps_native_is_and_regex_character_classes_inside_css() {
     let rule = parser()
         .parse("example.org#?#.ad:is(.sponsor, .promo):has-text(/a[),]b/), .b:is(.c)")

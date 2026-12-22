@@ -258,11 +258,12 @@ fn convert_operator(
             )
         })?
     };
+    let target_name = target_operator_spelling(capability, target_dialect);
     validate_target_feature(
         options,
-        SyntaxFeature::extended_css_operator(capability.canonical_name),
+        SyntaxFeature::extended_css_operator(target_name),
         "operator",
-        capability.canonical_name,
+        target_name,
         operator.span,
     )?;
     if capability.support(target_dialect) == FeatureSupport::Removed {
@@ -275,7 +276,6 @@ fn convert_operator(
             operator.span,
         ));
     }
-    let target_name = target_operator_spelling(capability.canonical_name, target_dialect);
     if operator.name.value != target_name {
         operator.name.value = target_name.to_owned();
         operator.name.span = None;
@@ -511,14 +511,17 @@ fn validate_target_feature(
     }
 }
 
-fn target_operator_spelling(canonical: &'static str, target: ExtendedCssDialect) -> &'static str {
-    match (canonical, target) {
+fn target_operator_spelling(
+    capability: &crate::compatibility_tables::ExtendedCssCapability,
+    target: ExtendedCssDialect,
+) -> &'static str {
+    match (capability.canonical_name, target) {
         ("has", ExtendedCssDialect::AdblockPlus) => "-abp-has",
         ("has-text", ExtendedCssDialect::AdblockPlus) => "-abp-contains",
         ("matches-property", ExtendedCssDialect::UBlockOrigin | ExtendedCssDialect::WBlock) => {
             "matches-prop"
         }
-        _ => canonical,
+        _ => capability.canonical_name,
     }
 }
 

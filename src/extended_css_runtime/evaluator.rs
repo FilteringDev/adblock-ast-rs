@@ -116,22 +116,33 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
     }
     if let Some(declarations) = &rule.body.declarations {
         if declarations.value.trim().is_empty() {
-            return Err(error(
-                ExtendedCssRuntimeErrorKind::InvalidModel,
-                "runtime declaration action cannot be empty",
-                declarations.span.or(rule.body.span),
-            ));
+            let shared_remove = !rule.body.selector.children.is_empty()
+                && rule.body.selector.children.iter().all(|branch| {
+                    matches!(
+                        branch.components.last(),
+                        Some(ExtendedCssSelectorComponent::Action(action))
+                            if action.kind == Some(ExtendedCssActionKind::Remove)
+                    )
+                });
+            if !shared_remove {
+                return Err(error(
+                    ExtendedCssRuntimeErrorKind::InvalidModel,
+                    "runtime declaration action cannot be empty",
+                    declarations.span.or(rule.body.span),
+                ));
+            }
+        } else {
+            let action = ExtendedCssAction::new("style")
+                .with_kind(ExtendedCssActionKind::Style)
+                .with_argument(ExtendedCssArgument::new(ExtendedCssArgumentValue::Raw(
+                    declarations.clone(),
+                )));
+            budget.action_targets(matches.len())?;
+            actions.push(ExtendedCssActionPlan {
+                action,
+                nodes: matches.clone(),
+            });
         }
-        let action = ExtendedCssAction::new("style")
-            .with_kind(ExtendedCssActionKind::Style)
-            .with_argument(ExtendedCssArgument::new(ExtendedCssArgumentValue::Raw(
-                declarations.clone(),
-            )));
-        budget.action_targets(matches.len())?;
-        actions.push(ExtendedCssActionPlan {
-            action,
-            nodes: matches.clone(),
-        });
     }
     Ok(ExtendedCssRuntimeResult {
         matches,
@@ -295,13 +306,16 @@ fn evaluate_operator<A: ExtendedCssDomAdapter>(
             name_value_argument(argument, operator.span)?,
             adapter,
         ),
-        ExtendedCssOperatorKind::MatchesProperty | ExtendedCssOperatorKind::Properties => {
-            evaluate_property(
-                candidates,
-                name_value_argument(argument, operator.span)?,
-                adapter,
-            )
-        }
+        ExtendedCssOperatorKind::MatchesProperty => evaluate_property(
+            candidates,
+            name_value_argument(argument, operator.span)?,
+            adapter,
+        ),
+        ExtendedCssOperatorKind::Properties => evaluate_stylesheet_pattern(
+            candidates,
+            pattern_argument(argument, operator.span)?,
+            adapter,
+        ),
         ExtendedCssOperatorKind::MatchesCss
         | ExtendedCssOperatorKind::MatchesCssBefore
         | ExtendedCssOperatorKind::MatchesCssAfter => evaluate_css(
@@ -651,6 +665,22 @@ fn evaluate_property<A: ExtendedCssDomAdapter>(
             None => true,
         };
         if pattern_matches {
+            output.push(candidate);
+        }
+    }
+    Ok(output)
+}
+
+fn evaluate_stylesheet_pattern<A: ExtendedCssDomAdapter>(
+    candidates: Vec<A::Node>,
+    pattern: &ExtendedCssPattern,
+    adapter: &A,
+) -> Result<Vec<A::Node>, ExtendedCssRuntimeError> {
+    let mut output = Vec::new();
+    for candidate in candidates {
+        if let Some(declarations) = adapter.computed_style_declaration_block(candidate)?
+            && super::values::matches_stylesheet_pattern(adapter, pattern, &declarations)?
+        {
             output.push(candidate);
         }
     }

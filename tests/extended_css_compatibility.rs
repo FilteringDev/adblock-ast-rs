@@ -56,6 +56,42 @@ fn capability_records_expose_argument_placement_and_runtime_needs() {
         extended_css_operator("matches-media").unwrap().placement,
         ExtendedCssPlacement::Anywhere
     );
+
+    let abp_properties = extended_css_operator("-abp-properties").unwrap();
+    assert_eq!(abp_properties.argument, ExtendedCssArgumentShape::Pattern);
+    assert!(
+        abp_properties
+            .runtime_needs
+            .contains(&ExtendedCssRuntimeNeed::ComputedCss)
+    );
+    assert!(
+        !abp_properties
+            .runtime_needs
+            .contains(&ExtendedCssRuntimeNeed::Property)
+    );
+}
+
+#[test]
+fn separates_semantic_property_kind_from_product_source_spelling() {
+    let property = extended_css_operator("matches-property").unwrap();
+    assert_eq!(
+        property.source_name(ExtendedCssDialect::AdGuard),
+        Some("matches-property")
+    );
+    assert_eq!(
+        property.source_name(ExtendedCssDialect::UBlockOrigin),
+        Some("matches-prop")
+    );
+    assert!(property.admits_source_name(ExtendedCssDialect::UBlockOrigin, "matches-prop"));
+    assert!(!property.admits_source_name(ExtendedCssDialect::UBlockOrigin, "matches-property"));
+    assert_eq!(
+        extended_css_operator_support(SpecificPlatform::UboExtChrome, "matches-prop"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        extended_css_operator_support(SpecificPlatform::UboExtChrome, "matches-property"),
+        FeatureSupport::Unsupported
+    );
 }
 
 #[test]
