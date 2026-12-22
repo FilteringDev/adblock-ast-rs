@@ -214,13 +214,17 @@ pub struct ExtendedCssRuntimeProfile {
     pub supports_content: bool,
     /// Whether attribute observation plans are admitted.
     pub supports_watch: bool,
+    /// Whether this concrete delivery lane has an extension runtime.
+    pub runtime_available: bool,
 }
 
 impl ExtendedCssRuntimeProfile {
     /// Resolves runtime behavior for one concrete built-in target.
     #[must_use]
     pub const fn for_platform(platform: SpecificPlatform) -> Self {
-        if platform.is_ublock_origin_lite() {
+        if platform.is_wblock_content_blocker() {
+            Self::wblock_content_blocker()
+        } else if platform.is_ublock_origin_lite() {
             Self::ublock_lite()
         } else {
             Self::for_dialect(extended_css_platform_dialect(platform))
@@ -237,6 +241,7 @@ impl ExtendedCssRuntimeProfile {
                 supports_others: false,
                 supports_content: false,
                 supports_watch: false,
+                runtime_available: true,
             },
             crate::nodes::ExtendedCssDialect::UBlockOrigin => Self {
                 product: dialect,
@@ -244,6 +249,7 @@ impl ExtendedCssRuntimeProfile {
                 supports_others: true,
                 supports_content: true,
                 supports_watch: true,
+                runtime_available: true,
             },
             crate::nodes::ExtendedCssDialect::AdblockPlus => Self {
                 product: dialect,
@@ -251,6 +257,7 @@ impl ExtendedCssRuntimeProfile {
                 supports_others: false,
                 supports_content: false,
                 supports_watch: false,
+                runtime_available: true,
             },
             crate::nodes::ExtendedCssDialect::Brave => Self {
                 product: dialect,
@@ -258,6 +265,7 @@ impl ExtendedCssRuntimeProfile {
                 supports_others: false,
                 supports_content: false,
                 supports_watch: false,
+                runtime_available: true,
             },
             crate::nodes::ExtendedCssDialect::WBlock => Self {
                 product: dialect,
@@ -265,6 +273,7 @@ impl ExtendedCssRuntimeProfile {
                 supports_others: true,
                 supports_content: false,
                 supports_watch: true,
+                runtime_available: true,
             },
             crate::nodes::ExtendedCssDialect::Safari | crate::nodes::ExtendedCssDialect::Common => {
                 Self {
@@ -273,6 +282,7 @@ impl ExtendedCssRuntimeProfile {
                     supports_others: false,
                     supports_content: false,
                     supports_watch: false,
+                    runtime_available: true,
                 }
             }
         }
@@ -287,6 +297,20 @@ impl ExtendedCssRuntimeProfile {
             supports_others: true,
             supports_content: false,
             supports_watch: true,
+            runtime_available: true,
+        }
+    }
+
+    /// Returns the explicit no-runtime profile for wBlock native WebKit.
+    #[must_use]
+    pub const fn wblock_content_blocker() -> Self {
+        Self {
+            product: crate::nodes::ExtendedCssDialect::WBlock,
+            branch_mode: ExtendedCssBranchMode::Any,
+            supports_others: false,
+            supports_content: false,
+            supports_watch: false,
+            runtime_available: false,
         }
     }
 }

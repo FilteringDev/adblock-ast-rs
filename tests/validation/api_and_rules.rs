@@ -91,6 +91,89 @@ fn validates_runtime_catalog_syntax_availability_and_domain_capabilities() {
 }
 
 #[test]
+fn enforces_wblock_delivery_lanes_and_raw_javascript_trust() {
+    let extension = options(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "example.org##.ad:has-text(sponsored):remove()",
+        "example.org#$#.ad { color: red }",
+        "ads$redirect=noop.js",
+        "ads$removeparam=utm_source",
+    ] {
+        assert!(
+            validate_rule(&parse(input), &extension).is_valid(),
+            "{input}: {:?}",
+            validate_rule(&parse(input), &extension).errors
+        );
+    }
+
+    for platform in [
+        SpecificPlatform::WblockCbMacos,
+        SpecificPlatform::WblockCbIos,
+        SpecificPlatform::WblockCbIpados,
+        SpecificPlatform::WblockCbVisionos,
+    ] {
+        for input in [
+            "example.org##.ad:has-text(sponsored):remove()",
+            "example.org#$#.ad { color: red }",
+            r#"/ads[0-9]+\.example/##.ad"#,
+            "ads$redirect=noop.js",
+            "ads$removeparam=utm_source",
+            "example.org$$div.ad",
+            "example.org#%#globalThis.ads = false",
+        ] {
+            let result = validate_rule(&parse(input), &options(platform));
+            assert!(!result.is_valid(), "{input} leaked to {platform:?}");
+        }
+    }
+
+    let raw_javascript = parse("example.org#%#globalThis.ads = false");
+    for candidate in [
+        extension.clone(),
+        extension.clone().with_filter_list_trusted(true),
+        extension.clone().with_trusted_resource_eligible(true),
+    ] {
+        assert!(
+            validate_rule(&raw_javascript, &candidate)
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::TrustRequired)
+        );
+    }
+    let trusted = extension
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true);
+    assert!(validate_rule(&raw_javascript, &trusted).is_valid());
+    assert!(
+        validate_rule(
+            &parse("example.org#@%#globalThis.ads = false"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+
+    for platform in [
+        SpecificPlatform::WblockExtSafariIos,
+        SpecificPlatform::WblockExtSafariIpados,
+        SpecificPlatform::WblockExtSafariVisionos,
+    ] {
+        assert!(!validate_rule(&parse("example.org$$div.ad"), &options(platform),).is_valid());
+    }
+
+    let raw = parse_rule(
+        "example.org#%#globalThis.ads = false",
+        &ParserOptions {
+            ignore_cosmetic: true,
+            ..ParserOptions::default()
+        },
+    )
+    .expect("intentionally raw cosmetic");
+    assert!(validate_rule(&raw, &trusted).errors.iter().any(|error| {
+        error.kind() == ValidationErrorKind::UnsupportedPlatform
+            && error.message().contains("semantic inspection")
+    }));
+}
+
+#[test]
 fn brave_targets_validate_native_syntax_and_rust_regex_boundaries() {
     for platform in [
         SpecificPlatform::BraveOsLinux,

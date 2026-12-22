@@ -21,11 +21,24 @@ pub(super) fn convert_cosmetic(
             .map(|rule| vec![Rule::Cosmetic(CosmeticRule::CssInjection(rule))]),
         CosmeticRule::HtmlFiltering(rule) => convert_html(rule, options)
             .map(|rule| vec![Rule::Cosmetic(CosmeticRule::HtmlFiltering(rule))]),
-        CosmeticRule::JsInjection(_) => Err(error_at(
-            ConversionErrorKind::UnsupportedSyntax,
-            "raw JavaScript injection is supported only by AdGuard syntax",
-            cosmetic.metadata().span,
-        )),
+        CosmeticRule::JsInjection(rule) => {
+            if options.target.product() == AdblockProduct::WBlock
+                && !options.target.is_wblock_content_blocker()
+                && !rule.exception
+                && (!options.filter_list_trusted || !options.trusted_resource_eligible)
+            {
+                return Err(error_at(
+                    ConversionErrorKind::InvalidConfiguration,
+                    "wBlock raw JavaScript conversion requires trusted filter-list and trusted-resource eligibility",
+                    rule.metadata.span,
+                ));
+            }
+            Err(error_at(
+                ConversionErrorKind::UnsupportedSyntax,
+                "raw JavaScript injection has no proven target conversion",
+                cosmetic.metadata().span,
+            ))
+        }
     }
 }
 

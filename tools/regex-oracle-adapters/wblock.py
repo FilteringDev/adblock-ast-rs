@@ -89,6 +89,7 @@ def build_wbe(root: Path) -> Path:
 def compile_rule(
     binary: Path,
     rule: str,
+    trusted: bool = False,
 ) -> Compilation:
     with tempfile.TemporaryDirectory(
         prefix="adblock-ast-wblock-oracle-"
@@ -105,6 +106,7 @@ def compile_rule(
                 "18.0",
                 "--runtime-out",
                 str(runtime),
+                *(["--trusted"] if trusted else []),
                 str(source),
             ],
             text=True,
@@ -264,6 +266,7 @@ def main() -> int:
         compilation = compile_rule(
             binary,
             request["input"],
+            request["options"].get("trusted") is True,
         )
         if request["stage"] == "recognize":
             if compilation.stats.get("rules") == 1:

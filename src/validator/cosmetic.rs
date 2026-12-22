@@ -1,6 +1,6 @@
 //! Cosmetic-rule semantic and selector validation.
 
-use crate::compatibility_tables::{SelectorDialect, SyntaxFeature};
+use crate::compatibility_tables::{SelectorDialect, SyntaxFeature, TrustGatedSyntax};
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{
     AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, CssInjectionRule, DomainList,
@@ -378,6 +378,31 @@ pub(super) fn validate(
                 js.metadata.span,
                 result,
             );
+            if options.platform.product() == crate::nodes::AdblockProduct::WBlock && !js.exception {
+                validate_registry_feature(
+                    options,
+                    SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::RawJavaScript),
+                    ValidationErrorKind::TrustRequired,
+                    js.body.span.or(js.metadata.span),
+                    result,
+                );
+                if !options.filter_list_trusted {
+                    push_error(
+                        result,
+                        ValidationErrorKind::TrustRequired,
+                        "wBlock raw JavaScript requires a trusted filter-list context",
+                        js.body.span.or(js.metadata.span),
+                    );
+                }
+                if !options.trusted_resource_eligible {
+                    push_error(
+                        result,
+                        ValidationErrorKind::TrustRequired,
+                        "wBlock raw JavaScript requires trusted-resource eligibility",
+                        js.body.span.or(js.metadata.span),
+                    );
+                }
+            }
             if js.body.value.trim().is_empty() {
                 push_error(
                     result,

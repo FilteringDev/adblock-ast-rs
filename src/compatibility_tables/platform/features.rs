@@ -48,6 +48,8 @@ pub enum SelectorDialect {
 pub enum TrustGatedSyntax {
     /// A scriptlet whose generated metadata requires trust.
     Scriptlet(Box<str>),
+    /// Arbitrary JavaScript in an AdGuard-style raw injection body.
+    RawJavaScript,
     /// JSONPath assignment in a specific dialect.
     JsonPathAssignment(JsonPathDialect),
     /// A registry-defined trust-gated syntax key.
@@ -59,6 +61,12 @@ impl TrustGatedSyntax {
     #[must_use]
     pub fn scriptlet(name: impl Into<Box<str>>) -> Self {
         Self::Scriptlet(name.into())
+    }
+
+    /// Creates the raw-JavaScript trust feature.
+    #[must_use]
+    pub const fn raw_javascript() -> Self {
+        Self::RawJavaScript
     }
 
     /// Creates a trust-gated JSONPath assignment feature.
@@ -205,6 +213,9 @@ impl fmt::Display for SyntaxFeature {
             Self::TrustGatedSyntax(syntax) => match syntax {
                 TrustGatedSyntax::Scriptlet(name) => {
                     write!(formatter, "trust-gated-scriptlet:{name}")
+                }
+                TrustGatedSyntax::RawJavaScript => {
+                    write!(formatter, "trust-gated-syntax:wblock-raw-javascript")
                 }
                 TrustGatedSyntax::JsonPathAssignment(dialect) => {
                     write!(formatter, "trust-gated-jsonpath:{dialect:?}")

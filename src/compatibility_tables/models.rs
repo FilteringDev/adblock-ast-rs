@@ -200,6 +200,8 @@ pub enum ModifierConsumer {
     Firefox,
     /// wBlock's parser and WebKit compiler.
     WBlock,
+    /// wBlock's Safari WebExtension declarative-network compiler.
+    WBlockSafariDnr,
 }
 
 /// One independently reviewed processing stage for network modifiers.
@@ -212,6 +214,10 @@ pub enum ModifierStage {
     Mv2,
     /// Declarative network request compilation.
     Dnr,
+    /// Native WebKit content-blocker compilation.
+    WebKit,
+    /// Safari WebExtension declarative-network compilation.
+    SafariDnr,
 }
 
 /// Exact modifier spellings admitted by one consumer at one processing stage.
@@ -346,6 +352,7 @@ pub(crate) struct ScriptletValueContract {
     pub minimum_integer: i32,
     pub maximum_integer: i32,
     pub double_quoted_values: bool,
+    pub ascii_case_folding: bool,
 }
 
 /// One scriptlet compatibility variant.

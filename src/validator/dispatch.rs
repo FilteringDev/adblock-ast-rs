@@ -175,12 +175,15 @@ pub(super) fn validate_rule_inner(
     {
         return;
     }
-    if matches!(rule, Rule::Raw(_)) && !options.target.is_built_in() {
+    if let Rule::Raw(_) = rule
+        && (!options.target.is_built_in()
+            || options.platform.product() == crate::nodes::AdblockProduct::WBlock)
+    {
         push_error(
             result,
             ValidationErrorKind::UnsupportedPlatform,
             format!(
-                "custom platform {} cannot validate an intentionally unparsed rule",
+                "target platform {} requires semantic inspection of intentionally raw rules",
                 options.target
             ),
             rule.span(),

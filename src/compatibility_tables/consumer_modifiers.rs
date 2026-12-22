@@ -54,14 +54,24 @@ const FIREFOX_MV2: [StagePlan; 2] = [
         stage: ModifierStage::Mv2,
     },
 ];
-const WBLOCK_DNR: [StagePlan; 2] = [
+const WBLOCK_WEBKIT: [StagePlan; 2] = [
     StagePlan {
         consumer: ModifierConsumer::WBlock,
         stage: ModifierStage::Source,
     },
     StagePlan {
         consumer: ModifierConsumer::WBlock,
-        stage: ModifierStage::Dnr,
+        stage: ModifierStage::WebKit,
+    },
+];
+const WBLOCK_SAFARI_DNR: [StagePlan; 2] = [
+    StagePlan {
+        consumer: ModifierConsumer::WBlock,
+        stage: ModifierStage::Source,
+    },
+    StagePlan {
+        consumer: ModifierConsumer::WBlockSafariDnr,
+        stage: ModifierStage::SafariDnr,
     },
 ];
 
@@ -71,6 +81,8 @@ impl fmt::Display for ModifierStage {
             Self::Source => "source",
             Self::Mv2 => "MV2",
             Self::Dnr => "DNR",
+            Self::WebKit => "WebKit",
+            Self::SafariDnr => "Safari DNR",
         })
     }
 }
@@ -151,7 +163,7 @@ pub(crate) enum ExactModifierSupport {
     Ambiguous(ModifierStage, usize),
 }
 
-fn pipeline(platform: SpecificPlatform) -> Option<&'static [StagePlan]> {
+fn pipeline(platform: SpecificPlatform, modifier: Option<&str>) -> Option<&'static [StagePlan]> {
     use SpecificPlatform as S;
 
     match platform {
@@ -169,20 +181,25 @@ fn pipeline(platform: SpecificPlatform) -> Option<&'static [StagePlan]> {
         S::FirefoxOsLinux | S::FirefoxOsWindows | S::FirefoxOsMacos | S::FirefoxOsAndroid => {
             Some(&FIREFOX_MV2)
         }
-        S::WblockCbMacos
-        | S::WblockCbIos
-        | S::WblockCbIpados
-        | S::WblockCbVisionos
-        | S::WblockExtSafariMacos
+        S::WblockCbMacos | S::WblockCbIos | S::WblockCbIpados | S::WblockCbVisionos => {
+            Some(&WBLOCK_WEBKIT)
+        }
+        S::WblockExtSafariMacos
         | S::WblockExtSafariIos
         | S::WblockExtSafariIpados
-        | S::WblockExtSafariVisionos => Some(&WBLOCK_DNR),
+        | S::WblockExtSafariVisionos => Some(
+            if modifier.is_some_and(|name| matches!(name, "redirect" | "removeparam")) {
+                &WBLOCK_SAFARI_DNR
+            } else {
+                &WBLOCK_WEBKIT
+            },
+        ),
         _ => None,
     }
 }
 
 pub(crate) fn is_exact_consumer(platform: SpecificPlatform) -> bool {
-    pipeline(platform).is_some()
+    pipeline(platform, None).is_some()
 }
 
 fn normalized(name: &str) -> Cow<'_, str> {
@@ -214,10 +231,13 @@ pub(crate) fn known_consumer_name_public(name: &str) -> bool {
 }
 
 pub(crate) fn exact_support(platform: SpecificPlatform, name: &str) -> ExactModifierSupport {
-    let Some(stages) = pipeline(platform) else {
+    let Some(stages) = pipeline(platform, Some(name)) else {
         return ExactModifierSupport::Unknown;
     };
     for plan in stages {
+        if wblock_webkit_semantics_unsupported(platform, plan.stage, name) {
+            return ExactModifierSupport::Unsupported(plan.stage);
+        }
         let matching = matching_sets(*plan, name);
         if matching.len() > 1 {
             return ExactModifierSupport::Ambiguous(plan.stage, matching.len());
@@ -237,19 +257,32 @@ pub(crate) fn exact_stage_results(
     platform: SpecificPlatform,
     name: &str,
 ) -> Option<Vec<ModifierStageSupport>> {
-    let plans = pipeline(platform)?;
+    let plans = pipeline(platform, Some(name))?;
     let mut results = Vec::with_capacity(plans.len());
     for plan in plans {
         results.push(ModifierStageSupport {
             stage: plan.stage,
-            support: if matching_sets(*plan, name).len() == 1 {
+            support: if wblock_webkit_semantics_unsupported(platform, plan.stage, name) {
+                FeatureSupport::Unsupported
+            } else if matching_sets(*plan, name).len() == 1 {
                 FeatureSupport::Supported
             } else {
                 FeatureSupport::Unsupported
             },
         });
     }
+
     Some(results)
+}
+
+fn wblock_webkit_semantics_unsupported(
+    platform: SpecificPlatform,
+    stage: ModifierStage,
+    name: &str,
+) -> bool {
+    platform.is_wblock_content_blocker()
+        && stage == ModifierStage::WebKit
+        && matches!(name, "redirect" | "redirect-rule" | "rewrite")
 }
 
 const fn shape_consumer(platform: SpecificPlatform) -> Option<ModifierConsumer> {

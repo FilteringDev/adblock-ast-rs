@@ -740,6 +740,74 @@ fn runtime_catalog_names_cannot_be_registered_as_custom_names() {
 }
 
 #[test]
+fn wblock_features_are_partitioned_by_delivery_lane() {
+    let registry = PlatformRegistry::builtins();
+    let native = SpecificPlatform::WblockCbMacos;
+    let extension = SpecificPlatform::WblockExtSafariMacos;
+    for feature in [
+        SyntaxFeature::rule_family(RuleFamily::CssInjection),
+        SyntaxFeature::rule_family(RuleFamily::HtmlFiltering),
+        SyntaxFeature::rule_family(RuleFamily::JsInjection),
+        SyntaxFeature::rule_family(RuleFamily::ScriptletInjection),
+        SyntaxFeature::redirect("noop.js"),
+        SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::raw_javascript()),
+    ] {
+        assert_eq!(
+            registry
+                .concrete_support(native, feature.clone())
+                .expect("native wBlock feature"),
+            FeatureSupport::Unsupported,
+            "{feature}"
+        );
+    }
+    assert_eq!(
+        registry
+            .concrete_support(
+                extension,
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::raw_javascript()),
+            )
+            .expect("extension raw JavaScript trust"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                extension,
+                SyntaxFeature::rule_family(RuleFamily::HtmlFiltering),
+            )
+            .expect("HTML lane"),
+        FeatureSupport::Unsupported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                extension,
+                SyntaxFeature::rule_family(RuleFamily::CssInjection),
+            )
+            .expect("runtime CSS lane"),
+        FeatureSupport::Supported
+    );
+    for name in ["set-cookie.js", "trusted-set-cookie.js"] {
+        assert_eq!(
+            registry
+                .concrete_support(extension, SyntaxFeature::scriptlet_injection(name))
+                .expect("wBlock scriptlet spelling"),
+            FeatureSupport::Supported,
+            "{name}"
+        );
+    }
+    for name in ["ubo-set-cookie", "set-cookie.js.js"] {
+        assert_eq!(
+            registry
+                .concrete_support(extension, SyntaxFeature::scriptlet_injection(name))
+                .expect("non-admitted wBlock scriptlet spelling"),
+            FeatureSupport::Unsupported,
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn custom_groups_expand_to_concrete_results_without_collapsing_support() {
     let feature = SyntaxFeature::network_modifier("empty");
     let registry = PlatformRegistry::builder()

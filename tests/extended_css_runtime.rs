@@ -849,6 +849,25 @@ fn product_profiles_add_others_and_observation_plans_and_restrict_content_suppor
         content_error.kind(),
         ExtendedCssRuntimeErrorKind::UnsupportedCapability
     );
+
+    let native = ExtendedCssRuntimeOptions::for_platform(SpecificPlatform::WblockCbMacos);
+    assert!(
+        !native
+            .profile
+            .expect("wBlock native profile")
+            .runtime_available
+    );
+    let lane_error = ExtendedCssRuntime
+        .evaluate(
+            &parse("example.org#?#.ad:has-text(foo)"),
+            &Fixture::default(),
+            &native,
+        )
+        .expect_err("native WebKit has no procedural runtime");
+    assert_eq!(
+        lane_error.kind(),
+        ExtendedCssRuntimeErrorKind::UnsupportedCapability
+    );
 }
 
 #[test]

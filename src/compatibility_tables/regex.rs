@@ -584,10 +584,9 @@ impl PlatformRegexFamily {
                 | C::MatchesPath => RegexContextBehavior::Unsupported,
             },
             Self::WblockContentBlocker => match context {
-                C::NetworkPattern | C::DomainItem | C::CosmeticDomainItem => {
-                    wblock_content_blocker_network()
-                }
-                C::HeaderValue
+                C::NetworkPattern | C::DomainItem => wblock_content_blocker_network(),
+                C::CosmeticDomainItem
+                | C::HeaderValue
                 | C::HlsValue
                 | C::RemoveParamValue
                 | C::ReplaceValue
