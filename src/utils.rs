@@ -54,6 +54,45 @@ pub fn trim_rule_whitespace(input: &str) -> &str {
     &input[start..end.map_or(start, |index| index + 1)]
 }
 
+/// Returns the first extra hostname range in an IP-led hosts-file line.
+#[must_use]
+pub(crate) fn host_rule_extra_hostname_range(input: &str) -> Option<(usize, usize)> {
+    let end = input
+        .char_indices()
+        .find_map(|(index, character)| matches!(character, '#' | '\r' | '\n').then_some(index))
+        .unwrap_or(input.len());
+    let mut fields = whitespace_fields(&input[..end]);
+    let (address, _, _) = fields.next()?;
+    if address.parse::<std::net::IpAddr>().is_err() {
+        return None;
+    }
+    fields.next()?;
+    fields.next().map(|(_, start, end)| (start, end))
+}
+
+fn whitespace_fields(input: &str) -> impl Iterator<Item = (&str, usize, usize)> {
+    let mut cursor = 0;
+    std::iter::from_fn(move || {
+        let tail = &input[cursor..];
+        let leading = tail
+            .char_indices()
+            .find_map(|(index, character)| (!character.is_whitespace()).then_some(index))
+            .unwrap_or(tail.len());
+        let start = cursor + leading;
+        if start == input.len() {
+            return None;
+        }
+        let token_tail = &input[start..];
+        let len = token_tail
+            .char_indices()
+            .find_map(|(index, character)| character.is_whitespace().then_some(index))
+            .unwrap_or(token_tail.len());
+        let end = start + len;
+        cursor = end;
+        Some((&input[start..end], start, end))
+    })
+}
+
 /// Returns whether `byte` begins or completes a filter-list line ending.
 ///
 /// Formfeed is a tokenizer line break, but it is not a filter-list boundary.

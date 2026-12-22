@@ -8,6 +8,11 @@ protected tag is pushed.
 
 ### Added
 
+- Enforce exact consumer hosts-file cardinality after IP addresses: the owned
+  parser and generator retain multiple hostname aliases, Brave and wBlock
+  targets admit only one, Firefox remains hosts-unsupported, and conversion
+  fails closed on raw or semantic multi-host input.
+
 - Enforce wBlock's native WebKit, Scripts-extension runtime, and Safari DNR
   delivery lanes independently: extension actions retain exact source-stage
   provenance, content-blocker/runtime-only syntax fails closed, and admitted

@@ -75,6 +75,7 @@ pub use scriptlet_values::{
     ScriptletValueConstraint, scriptlet_value_constraint, wblock_scriptlet_value_constraint,
 };
 
+pub(crate) use catalog_consumers::host_rule_max_hostnames;
 pub(crate) use consumer_modifiers::known_consumer_name_public as consumer_modifier_known;
 pub(crate) use consumer_modifiers::{
     exact_data as consumer_modifier_data, exact_identity as consumer_modifier_identity,

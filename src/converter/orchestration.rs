@@ -224,6 +224,7 @@ pub fn convert_rule(
     options: &ConversionOptions,
 ) -> Result<RuleConversionResult, ConversionError> {
     validate_options(options, rule.span())?;
+    validate_raw_host_cardinality(rule, options)?;
     let target_syntax = options.target_syntax();
 
     if (rule.syntax() == target_syntax && !same_syntax_html_conversion_required(rule))
@@ -251,6 +252,51 @@ pub fn convert_rule(
         Rule::Cosmetic(cosmetic) => convert_cosmetic(cosmetic, options)?,
     };
     finish_rule_conversion(rule, rules, options)
+}
+
+fn validate_raw_host_cardinality(
+    rule: &Rule,
+    options: &ConversionOptions,
+) -> Result<(), ConversionError> {
+    let Some(max_hostnames) = crate::compatibility_tables::host_rule_max_hostnames(options.target)
+    else {
+        return Ok(());
+    };
+    let (input, source_span) = match rule {
+        Rule::Raw(raw) if raw.kind == crate::nodes::RuleCategory::Network => {
+            (raw.raw.as_str(), raw.metadata.span)
+        }
+        Rule::Network(crate::nodes::NetworkRule::Basic(network)) => {
+            network.metadata.raw.as_ref().map_or(
+                (network.pattern.value.as_str(), network.pattern.span),
+                |raw| (raw.text.as_str(), network.metadata.span),
+            )
+        }
+        _ => return Ok(()),
+    };
+    let Some((start, end)) = crate::utils::host_rule_extra_hostname_range(input) else {
+        return Ok(());
+    };
+    let span = source_span
+        .and_then(|span| {
+            span.start()
+                .checked_add(start)
+                .zip(span.start().checked_add(end))
+                .and_then(|(start, end)| {
+                    (end <= span.end())
+                        .then(|| crate::nodes::SourceSpan::new(start, end).ok())
+                        .flatten()
+                })
+        })
+        .or(rule.span());
+    let message = format!(
+        "target platform {} accepts only {max_hostnames} hostname after an IP address in hosts-file syntax",
+        options.platform
+    );
+    Err(match span {
+        Some(span) => ConversionError::at(ConversionErrorKind::UnsupportedSyntax, message, span),
+        None => ConversionError::new(ConversionErrorKind::UnsupportedSyntax, message),
+    })
 }
 
 fn same_syntax_html_conversion_required(rule: &Rule) -> bool {
