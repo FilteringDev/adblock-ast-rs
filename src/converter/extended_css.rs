@@ -80,6 +80,13 @@ pub fn convert_extended_css_rule(
     options: &ConversionOptions,
 ) -> Result<ExtendedCssConversionResult, ConversionError> {
     validate_conversion_options(options)?;
+    if let Some(action) = rule.body.selector.first_nested_action() {
+        return Err(error_at(
+            ConversionErrorKind::InvalidRule,
+            "extended-CSS action cannot appear below a structural operator",
+            action.span.or(rule.body.span),
+        ));
+    }
     let target_dialect = extended_css_platform_dialect(options.target);
     if rule.metadata.syntax == options.target_syntax() && rule.dialect == target_dialect {
         let validation = validate_extended_css_rule(rule, &options.validation());

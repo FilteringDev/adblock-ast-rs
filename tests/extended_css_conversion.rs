@@ -94,6 +94,33 @@ fn same_target_semantics_remain_unchanged_owned_values() {
 }
 
 #[test]
+fn preserves_native_has_and_not_separators_when_converting() {
+    for target in [
+        SpecificPlatform::AdgExtChrome,
+        SpecificPlatform::UboExtChrome,
+        SpecificPlatform::AbpExtChrome,
+        SpecificPlatform::WblockExtSafariMacos,
+    ] {
+        for input in [
+            "example.org##.ad:has(.sponsor)",
+            "example.org#@#.ad:not(.promo)",
+        ] {
+            let (_, generated) = convert(input, target);
+            assert_eq!(generated, input, "{input} -> {target:?}");
+        }
+    }
+
+    let (_, procedural) = convert(
+        "example.org##.ad:has(.sponsor):remove-attr(data-ad)",
+        SpecificPlatform::UboExtChrome,
+    );
+    assert_eq!(
+        procedural,
+        "example.org##.ad:has(.sponsor):remove-attr(data-ad)"
+    );
+}
+
+#[test]
 fn fails_closed_for_unsupported_operators_actions_and_content_blockers() {
     for (input, target) in [
         (
@@ -308,6 +335,35 @@ fn rejects_kind_name_mismatch_and_lossy_multi_branch_style() {
             .kind(),
         ConversionErrorKind::UnsupportedExtendedCss
     );
+}
+
+#[test]
+fn rejects_nested_actions_before_conversion() {
+    let mut rule = parse("example.org#?#.a:if(.b)");
+    let ExtendedCssSelectorComponent::Operator(operator) =
+        &mut rule.body.selector.children[0].components[1]
+    else {
+        panic!("operator");
+    };
+    let ExtendedCssArgumentValue::Selector(nested) = &mut operator.argument.as_mut().unwrap().value
+    else {
+        panic!("selector");
+    };
+    nested.children[0].components.push(
+        parse("example.org#?#.b:remove()").body.selector.children[0]
+            .components
+            .pop()
+            .unwrap(),
+    );
+
+    let error = ExtendedCssConverter
+        .convert(
+            &rule,
+            &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+        )
+        .expect_err("nested action");
+    assert_eq!(error.kind(), ConversionErrorKind::InvalidRule);
+    assert!(error.to_string().contains("below a structural operator"));
 }
 
 #[test]

@@ -87,6 +87,14 @@ pub fn validate_extended_css_rule(
     } else {
         rule.dialect
     };
+    if let Some(action) = rule.body.selector.first_nested_action() {
+        push_error(
+            &mut result,
+            ValidationErrorKind::InvalidValue,
+            "extended-CSS action cannot appear below a structural operator",
+            action.span.or(rule.body.span),
+        );
+    }
     validate_selector_list(&rule.body.selector, dialect, options, 0, &mut result);
     result
 }

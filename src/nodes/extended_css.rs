@@ -464,6 +464,41 @@ impl ExtendedCssSelectorList {
         self.raw = Some(raw.into());
         self
     }
+
+    pub(crate) fn first_nested_action(&self) -> Option<&ExtendedCssAction> {
+        for branch in &self.children {
+            if let Some(action) = first_action_below_operator(branch, false) {
+                return Some(action);
+            }
+        }
+        None
+    }
+}
+
+fn first_action_below_operator(
+    selector: &ExtendedCssSelector,
+    below_operator: bool,
+) -> Option<&ExtendedCssAction> {
+    for component in &selector.components {
+        match component {
+            ExtendedCssSelectorComponent::Action(action) if below_operator => return Some(action),
+            ExtendedCssSelectorComponent::Operator(operator) => {
+                if let Some(ExtendedCssArgument {
+                    value: ExtendedCssArgumentValue::Selector(nested),
+                    ..
+                }) = &operator.argument
+                {
+                    for branch in &nested.children {
+                        if let Some(action) = first_action_below_operator(branch, true) {
+                            return Some(action);
+                        }
+                    }
+                }
+            }
+            ExtendedCssSelectorComponent::Css(_) | ExtendedCssSelectorComponent::Action(_) => {}
+        }
+    }
+    None
 }
 
 /// Structured semantic body of an extended-CSS cosmetic rule.

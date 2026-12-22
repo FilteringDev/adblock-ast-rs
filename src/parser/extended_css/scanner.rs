@@ -2,6 +2,7 @@ use crate::errors::{ParseError, ParseErrorKind};
 use crate::nodes::{
     ExtendedCssAction, ExtendedCssActionKind, ExtendedCssOperator, ExtendedCssOperatorKind,
     ExtendedCssSelector, ExtendedCssSelectorComponent, ExtendedCssSelectorList,
+    PseudoClassArgument, SelectorList, SimpleSelector,
 };
 
 use super::ParseContext;
@@ -70,7 +71,9 @@ pub(super) fn parse_nested_selector_list(
     context: &mut ParseContext<'_>,
 ) -> Result<ExtendedCssSelectorList, ParseError> {
     context.enter_depth()?;
+    context.enter_structural_operator();
     let result = parse_selector_list_with_relative(input, base_offset, context, true);
+    context.leave_structural_operator();
     context.leave_depth();
     result
 }
@@ -101,6 +104,43 @@ fn parse_selector(
     while let Some((colon, name_start, name_end, role)) =
         find_next_known_pseudo(input, index, trimmed_end)?
     {
+        let argument_close = if input.as_bytes().get(name_end) == Some(&b'(') {
+            Some(matching_close(input, name_end, trimmed_end, offsetter)?)
+        } else {
+            None
+        };
+        let pseudo_end = argument_close.map_or(name_end, |close| close + 1);
+        if let (PseudoRole::Operator(Some(kind)), Some(close)) = (role, argument_close)
+            && operator_takes_selector(kind)
+            && let Some((action_start, action_end)) = selector_action(input, name_end + 1, close)
+        {
+            return Err(offsetter.error(
+                ParseErrorKind::InvalidSyntax,
+                "extended-CSS action cannot appear below a structural operator",
+                action_start,
+                action_end,
+            ));
+        }
+        if pseudo_is_native(
+            role,
+            input,
+            name_start,
+            name_end,
+            argument_close,
+            base_offset,
+            context,
+        )? {
+            index = pseudo_end;
+            continue;
+        }
+        if matches!(role, PseudoRole::Action(_)) && context.is_below_structural_operator() {
+            return Err(offsetter.error(
+                ParseErrorKind::InvalidSyntax,
+                "extended-CSS action cannot appear below a structural operator",
+                colon,
+                pseudo_end,
+            ));
+        }
         let (native_start, native_end) = trim_range(input, segment_start, colon);
         if native_start < native_end {
             let allow_relative =
@@ -115,10 +155,7 @@ fn parse_selector(
                 allow_relative,
             )?;
         }
-        let mut pseudo_end = name_end;
-        let argument = if input.as_bytes().get(name_end) == Some(&b'(') {
-            let close = matching_close(input, name_end, trimmed_end, offsetter)?;
-            pseudo_end = close + 1;
+        let argument = if let Some(close) = argument_close {
             Some(parse_argument(
                 role,
                 input,
@@ -229,6 +266,164 @@ fn parse_selector(
         selector = selector.with_raw(&input[trimmed_start..trimmed_end]);
     }
     Ok(selector)
+}
+
+fn pseudo_is_native(
+    role: PseudoRole,
+    input: &str,
+    name_start: usize,
+    name_end: usize,
+    close: Option<usize>,
+    base_offset: usize,
+    context: &ParseContext<'_>,
+) -> Result<bool, ParseError> {
+    let kind = match role {
+        PseudoRole::Operator(Some(
+            kind @ (ExtendedCssOperatorKind::Has | ExtendedCssOperatorKind::Not),
+        )) => kind,
+        _ => return Ok(false),
+    };
+    let Some(close) = close else {
+        return Ok(false);
+    };
+    let name = &input[name_start..name_end];
+    if name != kind.canonical_name() {
+        return Ok(false);
+    }
+    let offsetter = Offsetter::new(base_offset, input)?;
+    let start = name_end + 1;
+    let nested = if kind == ExtendedCssOperatorKind::Has {
+        parse_relative_selector_list(input, start, close, &context.options().parser, offsetter)?
+    } else {
+        parse_native_selector_list(input, start, close, &context.options().parser, offsetter)?
+    };
+    let semantics = selector_semantics(&nested, context.allows_native_has());
+    Ok(match kind {
+        ExtendedCssOperatorKind::Has => {
+            context.allows_native_has() && !semantics.procedural && !semantics.has
+        }
+        ExtendedCssOperatorKind::Not => !semantics.procedural,
+        _ => false,
+    })
+}
+
+fn selector_action(input: &str, start: usize, end: usize) -> Option<(usize, usize)> {
+    let bytes = input.as_bytes();
+    let mut quote = None;
+    let mut regex = false;
+    let mut regex_class = false;
+    let mut attribute_depth = 0_usize;
+    let mut index = start;
+    while index < end {
+        let byte = bytes[index];
+        if is_escaped(input, index) {
+            index += 1;
+            continue;
+        }
+        if let Some(delimiter) = quote {
+            if byte == delimiter {
+                quote = None;
+            }
+            index += 1;
+            continue;
+        }
+        if regex {
+            advance_regex(byte, &mut regex, &mut regex_class);
+            index += 1;
+            continue;
+        }
+        match byte {
+            b'\'' | b'"' | b'`' => quote = Some(byte),
+            b'/' if can_start_regex(input, index, start, end) => {
+                regex = true;
+                regex_class = false;
+            }
+            b'[' => attribute_depth += 1,
+            b']' => attribute_depth = attribute_depth.saturating_sub(1),
+            b':' if attribute_depth == 0 && bytes.get(index + 1) != Some(&b':') => {
+                let name_start = index + 1;
+                let mut name_end = name_start;
+                while name_end < end
+                    && (bytes[name_end].is_ascii_alphanumeric()
+                        || matches!(bytes[name_end], b'-' | b'_'))
+                {
+                    name_end += 1;
+                }
+                if matches!(
+                    &input[name_start..name_end],
+                    "remove" | "remove-attr" | "remove-class" | "style"
+                ) {
+                    return Some((index, name_end));
+                }
+                index = name_end;
+                continue;
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    None
+}
+
+const fn operator_takes_selector(kind: ExtendedCssOperatorKind) -> bool {
+    matches!(
+        kind,
+        ExtendedCssOperatorKind::Has
+            | ExtendedCssOperatorKind::Is
+            | ExtendedCssOperatorKind::Not
+            | ExtendedCssOperatorKind::If
+            | ExtendedCssOperatorKind::IfNot
+            | ExtendedCssOperatorKind::Content
+            | ExtendedCssOperatorKind::Shadow
+            | ExtendedCssOperatorKind::Upward
+    )
+}
+
+#[derive(Copy, Clone, Debug, Default)]
+struct SelectorSemantics {
+    procedural: bool,
+    has: bool,
+}
+
+fn selector_semantics(selector: &SelectorList, allow_native_has: bool) -> SelectorSemantics {
+    let mut semantics = SelectorSemantics::default();
+    for complex in &selector.children {
+        for compound in &complex.compounds {
+            for simple in &compound.children {
+                let SimpleSelector::PseudoClass(pseudo) = simple else {
+                    continue;
+                };
+                let functional = pseudo.argument.is_some();
+                let role = pseudo_role(&pseudo.name.value, functional);
+                let Some(PseudoClassArgument::SelectorList(nested)) = &pseudo.argument else {
+                    if role.is_some() {
+                        semantics.procedural = true;
+                    }
+                    continue;
+                };
+                let nested = selector_semantics(nested, allow_native_has);
+                semantics.has |= nested.has;
+                match role {
+                    Some(PseudoRole::Action(_)) => semantics.procedural = true,
+                    Some(PseudoRole::Operator(Some(ExtendedCssOperatorKind::Has)))
+                        if pseudo.name.value == "has" =>
+                    {
+                        semantics.has = true;
+                        semantics.procedural |=
+                            !allow_native_has || nested.procedural || nested.has;
+                    }
+                    Some(PseudoRole::Operator(Some(ExtendedCssOperatorKind::Not)))
+                        if pseudo.name.value == "not" =>
+                    {
+                        semantics.procedural |= nested.procedural;
+                    }
+                    Some(PseudoRole::Operator(_)) => semantics.procedural = true,
+                    None => semantics.procedural |= nested.procedural,
+                }
+            }
+        }
+    }
+    semantics
 }
 
 fn push_css_component(

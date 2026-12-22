@@ -40,6 +40,7 @@ impl ExtendedCssGenerator {
         &self,
         selector: &ExtendedCssSelectorList,
     ) -> Result<String, GenerationError> {
+        reject_nested_action(selector)?;
         generate_extended_selector_list(selector, false, false)
     }
 }
@@ -50,10 +51,21 @@ impl ExtendedCssGenerator {
 ///
 /// Returns the same typed errors as [`ExtendedCssGenerator::generate`].
 pub fn generate_extended_css_rule(rule: &ExtendedCssRule) -> Result<String, GenerationError> {
+    reject_nested_action(&rule.body.selector)?;
     if rule.body.declarations.is_some() || rule.body.media_query.is_some() {
         return generate_extended_css_injection(rule);
     }
     generate_extended_element_rule(rule)
+}
+
+fn reject_nested_action(selector: &ExtendedCssSelectorList) -> Result<(), GenerationError> {
+    if let Some(action) = selector.first_nested_action() {
+        return Err(error(
+            "extended-CSS action cannot appear below a structural operator",
+            action.span,
+        ));
+    }
+    Ok(())
 }
 
 fn generate_extended_element_rule(rule: &ExtendedCssRule) -> Result<String, GenerationError> {

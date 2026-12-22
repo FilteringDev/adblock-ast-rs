@@ -24,6 +24,13 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
     adapter: &A,
     options: &ExtendedCssRuntimeOptions,
 ) -> Result<ExtendedCssRuntimeResult<A::Node>, ExtendedCssRuntimeError> {
+    if let Some(action) = rule.body.selector.first_nested_action() {
+        return Err(error(
+            ExtendedCssRuntimeErrorKind::InvalidModel,
+            "extended-CSS action cannot appear below a structural operator",
+            action.span.or(rule.body.span),
+        ));
+    }
     let mut budget = Budget::new(options);
     let profile = options
         .profile

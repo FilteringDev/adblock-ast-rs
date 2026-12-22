@@ -46,6 +46,37 @@ fn validates_adguard_ubo_abp_and_wblock_product_shapes() {
 }
 
 #[test]
+fn validates_native_has_and_not_without_procedural_operator_support() {
+    for (input, platform) in [
+        (
+            "example.org##.ad:has(.sponsor)",
+            SpecificPlatform::AdgExtChrome,
+        ),
+        (
+            "example.org##.ad:not(.promo)",
+            SpecificPlatform::UboExtChrome,
+        ),
+        (
+            "example.org#@#.ad:has(> .sponsor)",
+            SpecificPlatform::AbpExtChrome,
+        ),
+        (
+            "example.org##.ad:not(:has(.promo))",
+            SpecificPlatform::WblockExtSafariMacos,
+        ),
+    ] {
+        let rule = parse(input);
+        assert_eq!(
+            rule.body.selector.children[0].components.len(),
+            1,
+            "{input}"
+        );
+        let result = ExtendedCssValidator::validate(&rule, &options(platform));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+}
+
+#[test]
 fn rejects_unsupported_product_action_and_removed_dialect_syntax() {
     let ubo_style = parse("example.org##.ad:style(display: none)");
     let wrong_target =
@@ -405,6 +436,44 @@ fn validates_nested_selectors_and_regex_through_typed_inputs() {
 }
 
 #[test]
+fn rejects_actions_below_structural_operators_with_action_spans() {
+    for input in [
+        "example.org#?#.a:has(.b)",
+        "example.org#?#.a:not(.b:has-text(x))",
+        "example.org#?#.a:if(.b)",
+        "example.org#?#.host:content(.b)",
+    ] {
+        let mut rule = parse(input);
+        let ExtendedCssSelectorComponent::Operator(operator) =
+            &mut rule.body.selector.children[0].components[1]
+        else {
+            panic!("operator");
+        };
+        let ExtendedCssArgumentValue::Selector(nested) =
+            &mut operator.argument.as_mut().unwrap().value
+        else {
+            panic!("selector");
+        };
+        let action = parse("example.org#?#.b:remove()").body.selector.children[0]
+            .components
+            .pop()
+            .unwrap();
+        let action_span = action.as_action().unwrap().span;
+        nested.children[0].components.push(action);
+
+        let result =
+            ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::UboExtChrome));
+        assert!(!result.is_valid(), "{input}");
+        let error = result
+            .errors
+            .iter()
+            .find(|error| error.message().contains("below a structural operator"))
+            .unwrap_or_else(|| panic!("{input}: {:?}", result.errors));
+        assert_eq!(error.span(), action_span);
+    }
+}
+
+#[test]
 fn applies_ubo_procedural_external_and_inline_flag_profiles() {
     for platform in [
         SpecificPlatform::UboExtChrome,
@@ -481,4 +550,17 @@ fn validates_body_separator_and_custom_registry_overrides() {
         ValidationOptions::for_platform(Platform::custom("abp-if"), Arc::new(registry)).unwrap();
     let result = ExtendedCssValidator::validate(&rule, &custom);
     assert!(result.is_valid(), "{:?}", result.errors);
+}
+
+trait ActionComponent {
+    fn as_action(&self) -> Option<&ExtendedCssAction>;
+}
+
+impl ActionComponent for ExtendedCssSelectorComponent {
+    fn as_action(&self) -> Option<&ExtendedCssAction> {
+        match self {
+            Self::Action(action) => Some(action),
+            _ => None,
+        }
+    }
 }
