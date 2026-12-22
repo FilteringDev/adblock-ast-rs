@@ -63,7 +63,7 @@ fn brave_rejects_html_filtering_conversion_and_unsafe_cosmetic_actions() {
 }
 
 #[test]
-fn brave_conversion_does_not_widen_the_pinned_resource_catalog() {
+fn brave_conversion_uses_exact_paired_resource_names() {
     for name in [
         "opencmp-reject.js",
         "rcs-reject.js",
@@ -73,14 +73,34 @@ fn brave_conversion_does_not_widen_the_pinned_resource_catalog() {
             &parse(&format!("example.org##+js({name})")),
             &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
         )
-        .expect_err("cache-only scriptlet resource must remain unknown");
-        assert_eq!(scriptlet.kind(), ConversionErrorKind::UnsupportedScriptlet);
+        .expect("paired scriptlet resource name");
+        assert_eq!(
+            generate_rule(&scriptlet.rules[0]).unwrap(),
+            format!("example.org##+js({name})")
+        );
 
         let redirect = convert_rule(
             &parse(&format!("||example.org^$script,redirect={name}")),
             &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
         )
-        .expect_err("cache-only redirect resource must remain unknown");
-        assert_eq!(redirect.kind(), ConversionErrorKind::IncompatibleModifier);
+        .expect("paired redirect resource name");
+        assert_eq!(
+            generate_rule(&redirect.rules[0]).unwrap(),
+            format!("||example.org^$script,redirect={name}")
+        );
     }
+
+    let scriptlet = convert_rule(
+        &parse("example.org##+js(not-a-brave-resource.js)"),
+        &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
+    )
+    .expect_err("unproved scriptlet resource must remain unknown");
+    assert_eq!(scriptlet.kind(), ConversionErrorKind::UnsupportedScriptlet);
+
+    let redirect = convert_rule(
+        &parse("||example.org^$script,redirect=not-a-brave-resource.js"),
+        &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
+    )
+    .expect_err("unproved redirect resource must remain unknown");
+    assert_eq!(redirect.kind(), ConversionErrorKind::IncompatibleModifier);
 }

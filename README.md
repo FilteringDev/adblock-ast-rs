@@ -154,14 +154,15 @@ independently recorded from the pinned Brave `adblock-resources` manifest;
 unrelated uBO or Adblock Plus resources are unsupported, and names outside
 that evidence remain unknown. The pinned manifest has no scriptlet templates,
 so Brave does not inherit another product's scriptlet semantics. It does admit
-the 60 exact JavaScript resource identities for `+js(...)` injection, plus
+the 63 exact JavaScript resource identities for `+js(...)` injection, plus
 Brave's runtime `.js` completion for scriptlet lookup, with variadic arguments
 except for a single object-syntax argument and no trust requirement. Brave
 HTML filtering is unsupported. Brave procedural `remove-attr`/`remove-class`
 actions reject arguments beginning directly with a quote or slash, and `style`
 rejects `image-set()`,
-`url()`, backslashes, and block comments. Resource names first observed in the
-newer cache remain unknown rather than widening the pinned catalog.
+`url()`, backslashes, and block comments. Names outside the exact pinned
+catalog remain unknown, and the admitted scriptlet records do not claim an
+individual argument contract.
 Firefox has the distinct `AdblockProduct::Firefox` identity for the in-tree
 ETP fork. It accepts Common, uBlock Origin, and Adblock Plus network syntax and
 emits uBlock Origin output, but it does not inherit Brave resources or claim

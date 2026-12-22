@@ -44,7 +44,7 @@ status inspection could not complete, not that the worktree is clean.
 | AdGuard/tsurlfilter | `0c3356a62d4c` | Dirty | AGTree and AdGuard JS/DNR reference | Both pins ancestors; all selected blobs exact |
 | AdGuard/urlfilter | `61be1fa2c0cd` | Clean | AdGuard Go network/regex reference | Pin ancestor; selected blobs exact |
 | Brave/adblock-lists | `3e360694c174` | Clean | Moving filter corpus | Not pinned by design |
-| Brave/adblock-resources | `70528df4d81c` | Dirty | Resource and generated metadata reference | Pin ancestor; metadata and generated resource blobs drifted |
+| Brave/adblock-resources | `70528df4d81c` | Dirty | Resource and generated metadata reference | Exact pin and selected blobs; independently reviewed name additions |
 | Brave/adblock-rust | `f14703e3ceaa` | Dirty | Brave typed cosmetic and Rust network engine | Pins ancestors; Cargo/engine drift; selected cosmetic blob exact |
 | Brave/brave-core | `6a81a8aed6c3` | Unavailable | Brave consumer wiring reference | Pins ancestors; selected consumer, cosmetic, and iOS blobs exact |
 | easylist | `348a02504418` | Clean | Moving ABP filter corpus | Not pinned by design |
@@ -64,7 +64,7 @@ status inspection could not complete, not that the worktree is clean.
 The 33 repositories produce these aggregate facts: 19 have one or more
 admitted-manifest matches, 14 are unmatched corpus/spec/dependency/unrelated
 worktrees, 10 are dirty, one has unavailable bounded cleanliness status, and
-15 have pin or selected-blob drift. “Dirty” is independent from committed
+14 have pin or selected-blob drift. “Dirty” is independent from committed
 object identity; neither dirty state, ancestry, nor selected-blob drift alone
 is a parser or compatibility failure.
 
@@ -75,6 +75,7 @@ is a parser or compatibility failure.
 | Safari affinity/advanced gates | Commit `aad394473df70a18e92c6ade5bb90e6cc8af4df6`; selected `AffinityRulesGrouper.swift` blob `d03fde871825173c311cdc23c4c579accf9a7f2c`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit the grouper as behavior-only evidence for bare affinity closes and current `!#safari_advanced` gating. This does not add generated support or browser execution claims. |
 | AdGuard shared limited values | Commit `f7bbcc42553d8398e6a8780ef885848172f70dd5`; selected `src/helpers/limited-value-utils.ts` blob `eb01179cb6b250af0d2c17c5c9a63dde25935999`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit independently authored shared cookie/storage facts into the generated compatibility model after focused review. No GPL implementation text or payload is copied. |
 | Brave/wBlock hosts cardinality | Brave `adblock-rust` commit `1108c61472dd5a29ae56388ee936048c4fe5a69f`, selected `src/lists.rs` blob `9b502959d2461c4b3ef1f76d442c90032009f267`; wBlock commit `f00169f643a6b550c411697a0708e7f1cb0370b8`, selected `parse/network.rs` blob `7c7da6ba3242e43404e72ddda177490552906231` | Admit only the independently checked fact that each consumer accepts at most one hostname after the IP in hosts mode. The owned AST remains multi-host, Firefox remains unsupported, and no MPL/GPL parser implementation is copied. |
+| Brave resource pairing | `adblock-resources` commit `70528df4d81c381d5b8073eabe52f3a9ef64489c`, MPL-2.0 license blob `a612ad9813b006ce81d1ee438dd784da99a54007`, `metadata.json` blob `557a4ae991632af9407aba030595c68fdebadfdb`, and generated `dist/resources.json` blob `4ebcae8d087fd3cefa5c685a6224c50c932827a7`, paired with Brave Core `205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064` and `adblock-rust` `1108c61472dd5a29ae56388ee936048c4fe5a69f` | Admit the three added JavaScript resource names only after all six focused redirect/scriptlet name lookups resolve. Argument contracts remain unknown, and no MPL payload or implementation enters generated compatibility data. |
 | wBlock delivery and trust lanes | Commit `f00169f643a6b550c411697a0708e7f1cb0370b8`; selected `parse/cosmetic.rs` blob `3b91b3cdcdd362a5b61330d725652e1f45cf87da`, `compile/mod.rs` blob `d83c4f89139761bfd2387a8d9508e34237505477`, `RemoveParamDNRRuleGenerator.swift` blob `2e33673f934717f3d8e6012f913b27b9f20cac3e`, and `RedirectDNRRules.swift` blob `e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0`; GPL-3.0-or-later license blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | Admit independently authored facts only: native WebKit versus runtime/drop boundaries, trusted-list and limited-value gating, and Safari DNR redirect/removeparam handling. No GPL implementation or payload is copied. |
 | AdGuard product documentation | Commit `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc`; selected documentation blob `afaa10b183012a23f72d332774ebd65b4aad5931`; `UNDECLARED-REFERENCE-ONLY` | Refresh the exact documentation source after review of the changed `$reason`, exception-precedence, MV3 `$removeparam`, and `!#include` descriptions. Documentation remains product evidence, not a generic semantic or conversion contract. |
 
@@ -100,6 +101,9 @@ reviewed.
   exact despite unrelated top-level movement and dirty cache state.
 - Brave Core's selected consumer/resource/iOS blobs remain exact at the
   committed `HEAD`; the cache's bounded cleanliness result is unavailable.
+  The exact provider deserializes the reviewed resource bundle into the exact
+  `adblock-rust` storage, so the paired `70528df4d81c` resource names can be
+  observed without importing payload implementation.
 - wBlock's selected parser, compiler, cosmetic, runtime, and WebKit blobs remain
   exact at the committed `HEAD`, independently of its dirty cache state.
 - uBO's selected procedural parser and MV2 runtime remain exact for the
@@ -115,7 +119,6 @@ or match.
 
 | Area | Exact observation | Current contract decision |
 | --- | --- | --- |
-| Brave resources | The exact `70528df4d81c` `metadata.json` and `dist/resources.json` blobs add three resource names beyond the 60-name admitted pin | Keep the names unknown; do not regenerate the resource catalog or generated compatibility data, and do not admit payloads or argument contracts |
 | Brave engine | The newer committed `HEAD` changes the selected Cargo manifest and engine blob, while the selected cosmetic code remains exact | Keep the reviewed pins; require separate focused consumer/matching evidence before refresh |
 | Eyeo chronology | The cached `eyeo/extensions` `HEAD` is newer than the previously recorded prefix and the worktree is dirty, but the selected parser/cosmetic/DNR implementation blobs are exact | Record ancestry plus package-manifest drift separately from implementation identity; do not promote the cache `HEAD` |
 | Scriptlets chronology | The cache moved past the reviewed shared-value commit and is dirty | The selected reviewed blobs remain exact at `HEAD`, but later unrelated movement is not a pin change |
@@ -129,9 +132,9 @@ or match.
 This layer does not:
 
 - promote a newer commit solely because it is cached at `HEAD`;
-- admit Brave's newly observed resource names or argument contracts;
-- change generated compatibility rows, parser behavior, validators, converters,
-  or runtime behavior;
+- copy Brave resource payloads or claim argument contracts;
+- change parser behavior, validators, converters, or runtime behavior beyond
+  consuming the newly admitted independent Brave name-only facts;
 - copy a GPL or MPL implementation, payload, generated catalog, or source text;
 - generalize an adapter stage across engines;
 - equate parser acceptance, static support, matching, conversion, or host

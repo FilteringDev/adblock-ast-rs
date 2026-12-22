@@ -393,8 +393,8 @@ class RegexOracleTest(unittest.TestCase):
             for fixture in regex_oracle.load_fixtures(corpus)
         ]
 
-        self.assertEqual(len(fixtures), 198)
-        self.assertEqual(len({fixture.id for fixture in fixtures}), 198)
+        self.assertEqual(len(fixtures), 201)
+        self.assertEqual(len({fixture.id for fixture in fixtures}), 201)
         self.assertEqual(
             {fixture.adapter for fixture in fixtures},
             {

@@ -74,7 +74,7 @@ The implemented stack supports five distinct contracts:
 | Host runtime | `extended_css_runtime` evaluates typed operations through caller-supplied DOM capabilities and returns bounded action/observation plans | That a browser performed the plan |
 | Browser/platform execution | Not implemented by this crate or its oracle tooling | Passing syntax, simulation, or host-planning stages cannot fill this gap |
 
-The nine conformance implementation layers reconcile to the public surface as
+The ten conformance implementation layers reconcile to the public surface as
 follows:
 
 | Layer | Implemented correction | Final public boundary |
@@ -86,8 +86,9 @@ follows:
 | 5. Host runtime semantics | Product profiles and explicit host-owned extended-CSS action plans | In-process host planning, not embedded browser execution |
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
-| 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and 60-name scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or admission of newer cache-only names |
+| 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or names absent from the reviewed catalog |
 | 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
+| 10. Brave resource pairing | Exact 63-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
 
 The 2026-12-22 cached-reference review inventoried 33 Git worktrees and compared
 their `HEAD`, exact pins, selected blobs, and required Gitlinks. It did not
@@ -97,7 +98,7 @@ source refreshes and remaining product-specific deferrals are:
 
 | Source | Pinned snapshot | `HEAD` review | Decision |
 | --- | --- | --- | --- |
-| Brave `adblock-resources` | `65b02464a4e9a26d7d030adeda029efa444927f0` | `70528df4d81c381d5b8073eabe52f3a9ef64489c` changes the selected metadata/generated blobs and adds three names beyond the admitted 60-name catalog | Keep the new names unknown and leave generated behavior unchanged until name, argument-role, payload, and authority review exists. |
+| Brave `adblock-resources` | `70528df4d81c381d5b8073eabe52f3a9ef64489c` | Exact MPL-2.0, `metadata.json`, and generated `dist/resources.json` blobs add three JavaScript names; all three resolve in focused redirect and scriptlet lookups through the reviewed Brave Core/adblock-rust pair | Admit only the 63 independent name facts. Do not import payloads/MPL implementation or infer argument contracts. |
 | Brave `adblock-rust` | `1108c61472dd5a29ae56388ee936048c4fe5a69f` | `f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3` changes the selected Cargo manifest and engine blob while the selected cosmetic blob remains exact | Keep the reviewed pin until focused consumer and matching behavior is reviewed. |
 | uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
 | AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
