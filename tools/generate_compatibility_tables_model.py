@@ -29,6 +29,7 @@ __all__ = [
     'as_string',
     'optional_string',
     'string_list',
+    'literal_string_list',
     'parse_platforms',
     'check_fields',
     'normalize_base',
@@ -76,6 +77,21 @@ def string_list(value: Any, context: str) -> list[str]:
     if not isinstance(value, list):
         fail(f"{context}: expected a list")
     result = [as_string(item, f"{context}[{index}]") for index, item in enumerate(value)]
+    if len(result) != len(set(result)):
+        fail(f"{context}: duplicate values in one list are not allowed")
+    return result
+
+
+def literal_string_list(value: Any, context: str) -> list[str]:
+    """Validate a list of exact strings, including one empty semantic value."""
+
+    if not isinstance(value, list):
+        fail(f"{context}: expected a list")
+    result: list[str] = []
+    for index, item in enumerate(value):
+        if not isinstance(item, str) or item != item.strip():
+            fail(f"{context}[{index}]: expected an exact trimmed string")
+        result.append(item)
     if len(result) != len(set(result)):
         fail(f"{context}: duplicate values in one list are not allowed")
     return result
@@ -553,9 +569,130 @@ def _resource_catalog(
     return catalog, manifest
 
 
+def _scriptlet_value_contract(
+    raw: Any, catalog_path: Path
+) -> tuple[ScriptletValueContract, ManifestRow]:
+    """Normalize one independently authored limited-value contract."""
+
+    if not isinstance(raw, dict):
+        fail(f"{catalog_path.name}: scriptlet value entries must be tables")
+    context = str(raw.get("identity", "scriptlet_value_contract"))
+    check_fields(
+        raw,
+        {
+            "source_key",
+            "source_manifest",
+            "source_path",
+            "identity",
+            "syntax",
+            "parameter",
+            "cookie_scriptlets",
+            "storage_scriptlets",
+            "shared_keywords",
+            "storage_keywords",
+            "empty_array_keyword",
+            "empty_object_keyword",
+            "remove_keyword",
+            "minimum_integer",
+            "maximum_integer",
+            "double_quoted_values",
+        },
+        context,
+    )
+    source_key = as_string(raw.get("source_key"), f"{context}.source_key")
+    source_manifest = as_string(raw.get("source_manifest"), f"{context}.source_manifest")
+    source_path = as_string(raw.get("source_path"), f"{context}.source_path")
+    source, blob = _independent_source(
+        catalog_path, source_key, source_path, source_manifest
+    )
+    syntax = as_string(raw.get("syntax"), f"{context}.syntax")
+    if syntax != "AdGuard":
+        fail(f"{context}: limited-value facts must be explicitly AdGuard-scoped")
+    parameter = as_string(raw.get("parameter"), f"{context}.parameter")
+    cookie_scriptlets = tuple(
+        string_list(raw.get("cookie_scriptlets"), f"{context}.cookie_scriptlets")
+    )
+    storage_scriptlets = tuple(
+        string_list(raw.get("storage_scriptlets"), f"{context}.storage_scriptlets")
+    )
+    if not cookie_scriptlets or not storage_scriptlets:
+        fail(f"{context}: cookie and storage scriptlet sets must be nonempty")
+    if set(cookie_scriptlets) & set(storage_scriptlets):
+        fail(f"{context}: cookie and storage scriptlet sets must be disjoint")
+    shared_keywords = tuple(
+        string_list(raw.get("shared_keywords"), f"{context}.shared_keywords")
+    )
+    storage_keywords = tuple(
+        literal_string_list(
+            raw.get("storage_keywords"), f"{context}.storage_keywords"
+        )
+    )
+    if shared_keywords != tuple(sorted(shared_keywords)):
+        fail(f"{context}: shared_keywords must be sorted")
+    if storage_keywords != tuple(sorted(storage_keywords)):
+        fail(f"{context}: storage_keywords must be sorted")
+    minimum_integer = raw.get("minimum_integer")
+    maximum_integer = raw.get("maximum_integer")
+    if (
+        isinstance(minimum_integer, bool)
+        or not isinstance(minimum_integer, int)
+        or isinstance(maximum_integer, bool)
+        or not isinstance(maximum_integer, int)
+        or minimum_integer > maximum_integer
+    ):
+        fail(f"{context}: integer bounds must be ordered integers")
+    identity = as_string(raw.get("identity"), f"{context}.identity")
+    if not identity.startswith("scriptlet-values/"):
+        fail(f"{context}: identity must begin with scriptlet-values/")
+    contract = ScriptletValueContract(
+        identity,
+        syntax,
+        parameter,
+        cookie_scriptlets,
+        storage_scriptlets,
+        shared_keywords,
+        storage_keywords,
+        as_string(
+            raw.get("empty_array_keyword"), f"{context}.empty_array_keyword"
+        ),
+        as_string(
+            raw.get("empty_object_keyword"), f"{context}.empty_object_keyword"
+        ),
+        as_string(raw.get("remove_keyword"), f"{context}.remove_keyword"),
+        minimum_integer,
+        maximum_integer,
+        as_bool(
+            raw.get("double_quoted_values"),
+            f"{context}.double_quoted_values",
+        ),
+        source.repository,
+        source.commit,
+        source_path,
+        blob.sha,
+        source.license,
+    )
+    manifest = ManifestRow(
+        identity,
+        source_path,
+        blob.sha,
+        "Scriptlet",
+        1,
+        source.repository,
+        source.commit,
+        source.license,
+        "IndependentlyAuthoredFactualMetadata",
+    )
+    return contract, manifest
+
+
 def independent_compatibility(
     catalog_path: Path,
-) -> tuple[list[Row], list[ManifestRow], list[ResourceCatalog]]:
+) -> tuple[
+    list[Row],
+    list[ManifestRow],
+    list[ResourceCatalog],
+    list[ScriptletValueContract],
+]:
     """Load independent metadata derived from current admitted behavior sources."""
 
     try:
@@ -565,9 +702,18 @@ def independent_compatibility(
         raise GenerationError(
             f"could not read independent compatibility catalog: {catalog_path}"
         ) from error
-    if catalog.get("schema_version") != 1:
+    if catalog.get("schema_version") != 2:
         fail("independent compatibility catalog schema is unsupported")
-    check_fields(catalog, {"schema_version", "scriptlet", "resource_catalog"}, "catalog")
+    check_fields(
+        catalog,
+        {
+            "schema_version",
+            "scriptlet",
+            "resource_catalog",
+            "scriptlet_value_contract",
+        },
+        "catalog",
+    )
     rows: list[Row] = []
     manifests: list[ManifestRow] = []
     for raw in catalog.get("scriptlet", []):
@@ -579,7 +725,16 @@ def independent_compatibility(
         resource, manifest = _resource_catalog(raw, catalog_path)
         resources.append(resource)
         manifests.append(manifest)
-    identities = [row.identity for row in rows] + [catalog.identity for catalog in resources]
+    contracts: list[ScriptletValueContract] = []
+    for raw in catalog.get("scriptlet_value_contract", []):
+        contract, manifest = _scriptlet_value_contract(raw, catalog_path)
+        contracts.append(contract)
+        manifests.append(manifest)
+    identities = (
+        [row.identity for row in rows]
+        + [resource.identity for resource in resources]
+        + [contract.identity for contract in contracts]
+    )
     if len(identities) != len(set(identities)):
         fail("independent compatibility identities must be unique")
-    return rows, manifests, resources
+    return rows, manifests, resources, contracts

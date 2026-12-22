@@ -3,11 +3,12 @@
 use super::{
     ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, JsonPathDialect,
     ModifierData, ModifierValueValidator, PlatformData, PlatformMask, Provenance, ProvenanceKind,
-    RedirectData, ResourceType, ScriptletData, ScriptletParameter, SourceRowManifest,
+    RedirectData, ResourceType, ScriptletData, ScriptletParameter, ScriptletValueContract,
+    SourceRowManifest,
 };
 
-pub const GENERATED_SCHEMA_VERSION: u32 = 3;
-pub const GENERATOR_VERSION: u32 = 3;
+pub const GENERATED_SCHEMA_VERSION: u32 = 4;
+pub const GENERATOR_VERSION: u32 = 4;
 pub const GENERATED_AT_SOURCE_COMMIT: &str = "0df6bfec6a1321499de025486a16851a90a59fe3";
 pub const GENERATED_AGGREGATE_SHA256: &str = "802783cb0d3998e0d9b881b6322e42731bc389b48e42aaf320bb31afe612ee21";
 pub const MODIFIER_ROW_COUNT: usize = 58;
@@ -2905,6 +2906,19 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 60,
     },
     SourceRowManifest {
+        identity: "scriptlet-values/adguard-limited-values",
+        provenance: Provenance {
+            repository: "AdguardTeam/Scriptlets",
+            commit: "f7bbcc42553d8398e6a8780ef885848172f70dd5",
+            path: "src/helpers/limited-value-utils.ts",
+            blob_sha: "eb01179cb6b250af0d2c17c5c9a63dde25935999",
+            license: "GPL-3.0",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Scriptlet,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "scriptlets/trusted-override-element-method",
         provenance: Provenance {
             repository: "gorhill/uBlock",
@@ -5061,6 +5075,24 @@ pub static BRAVE_SCRIPTLET_DATA: &[ScriptletData] = &[
         parameters_variadic: false,
         requires_trust: false,
         trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+    }
+];
+
+pub static SCRIPTLET_VALUE_CONTRACTS: &[ScriptletValueContract] = &[
+    ScriptletValueContract {
+        identity: "scriptlet-values/adguard-limited-values",
+        syntax: "AdGuard",
+        parameter: "value",
+        cookie_scriptlets: &["set-cookie", "set-cookie-reload", "set-cookie-reload.js", "set-cookie.js", "ubo-set-cookie", "ubo-set-cookie-reload", "ubo-set-cookie-reload.js", "ubo-set-cookie.js"],
+        storage_scriptlets: &["set-local-storage-item", "set-local-storage-item.js", "set-session-storage-item", "set-session-storage-item.js", "ubo-set-local-storage-item", "ubo-set-local-storage-item.js", "ubo-set-session-storage-item", "ubo-set-session-storage-item.js"],
+        shared_keywords: &["accept", "accepted", "agree", "all", "allow", "allowed", "approved", "checked", "closed", "decline", "declined", "denied", "deny", "disable", "disabled", "disagree", "disallow", "disapproved", "dismiss", "dismissed", "done", "enable", "enabled", "essential", "f", "false", "forbidden", "forever", "functional", "given", "granted", "hidden", "hide", "mandatory", "n", "necessary", "next", "no", "none", "nonessential", "notaccepted", "off", "ok", "on", "reject", "rejected", "required", "set", "t", "true", "unchecked", "unset", "y", "yes"],
+        storage_keywords: &["", "\"\"", "[]", "null", "undefined", "{}"],
+        empty_array_keyword: "emptyArr",
+        empty_object_keyword: "emptyObj",
+        remove_keyword: "$remove$",
+        minimum_integer: -32767,
+        maximum_integer: 32767,
+        double_quoted_values: true,
     }
 ];
 

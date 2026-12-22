@@ -149,8 +149,10 @@ class PlatformAndAliasTests(unittest.TestCase):
 
     def test_independent_behavior_catalog_preserves_source_boundaries(self) -> None:
         tools = Path(generator.__file__).resolve().parent
-        rows, manifests, resources = generator.independent_compatibility(
-            tools / "independent-compatibility-data.toml"
+        rows, manifests, resources, value_contracts = (
+            generator.independent_compatibility(
+                tools / "independent-compatibility-data.toml"
+            )
         )
         by_identity = {row.identity: row for row in rows}
         self.assertEqual(len(by_identity), 4)
@@ -176,7 +178,18 @@ class PlatformAndAliasTests(unittest.TestCase):
         for resource in resources:
             self.assertIn("brave-fix.js", resource.names)
             self.assertNotIn("noop.js", resource.names)
-        self.assertEqual(len(manifests), 6)
+        self.assertEqual(len(value_contracts), 1)
+        values = value_contracts[0]
+        self.assertEqual(values.repository, "AdguardTeam/Scriptlets")
+        self.assertEqual(values.syntax, "AdGuard")
+        self.assertEqual(values.minimum_integer, -32767)
+        self.assertEqual(values.maximum_integer, 32767)
+        self.assertIn("agree", values.shared_keywords)
+        self.assertIn("[]", values.storage_keywords)
+        self.assertIn("", values.storage_keywords)
+        self.assertIn("set-cookie", values.cookie_scriptlets)
+        self.assertIn("set-session-storage-item.js", values.storage_scriptlets)
+        self.assertEqual(len(manifests), 7)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -198,6 +211,12 @@ class PlatformAndAliasTests(unittest.TestCase):
                 generator.indent(generator.render_brave_scriptlet(name), 4),
                 generated,
             )
+        self.assertIn(
+            generator.indent(
+                generator.render_scriptlet_value_contract(value_contracts[0]), 4
+            ),
+            generated,
+        )
 
     def test_overlapping_platform_variants_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

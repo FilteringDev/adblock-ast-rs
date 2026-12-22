@@ -224,6 +224,27 @@ fn preserves_raw_lexemes_quotes_and_parameter_spans() {
 }
 
 #[test]
+fn preserves_nested_double_quotes_in_adguard_value_lexemes() {
+    for input in [
+        r#"#%#//scriptlet('set-cookie', 'key', '"no"')"#,
+        r#"#%#//scriptlet("set-cookie", "key", "\"no\"")"#,
+    ] {
+        let rule = scriptlet(input);
+        let argument = value(&rule.body.children[0].children[2]);
+        assert_eq!(argument.value, r#""no""#, "{input}");
+        assert_eq!(
+            argument.raw.as_deref(),
+            if input.contains("'key'") {
+                Some(r#"'"no"'"#)
+            } else {
+                Some(r#""\"no\"""#)
+            },
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn trims_body_whitespace_but_preserves_full_rule_metadata_and_raw() {
     for (input, syntax, body_raw, body_start, argument) in [
         (

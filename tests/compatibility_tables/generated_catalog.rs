@@ -13,8 +13,8 @@ fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) 
 
 #[test]
 fn generated_manifest_has_complete_set_and_provenance_coverage() {
-    assert_eq!(GENERATED_SCHEMA_VERSION, 3);
-    assert_eq!(GENERATOR_VERSION, 3);
+    assert_eq!(GENERATED_SCHEMA_VERSION, 4);
+    assert_eq!(GENERATOR_VERSION, 4);
     assert_eq!(
         GENERATED_AT_SOURCE_COMMIT,
         "0df6bfec6a1321499de025486a16851a90a59fe3"
@@ -64,7 +64,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         (150, 107, 142)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 226);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 227);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
@@ -98,6 +98,17 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
                     "65b02464a4e9a26d7d030adeda029efa444927f0"
                 );
                 assert_eq!(source.provenance.license, "MPL-2.0");
+                assert_eq!(
+                    source.provenance.kind,
+                    ProvenanceKind::IndependentlyAuthoredFactualMetadata
+                );
+            }
+            "AdguardTeam/Scriptlets" => {
+                assert_eq!(
+                    source.provenance.commit,
+                    "f7bbcc42553d8398e6a8780ef885848172f70dd5"
+                );
+                assert_eq!(source.provenance.license, "GPL-3.0");
                 assert_eq!(
                     source.provenance.kind,
                     ProvenanceKind::IndependentlyAuthoredFactualMetadata
@@ -140,6 +151,15 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
     assert_eq!(
         brave_scriptlets.provenance.category,
         CompatibilityCategory::Scriptlet
+    );
+    let limited_values = SOURCE_ROW_MANIFEST
+        .iter()
+        .find(|source| source.identity == "scriptlet-values/adguard-limited-values")
+        .expect("pinned AdGuard limited-value manifest");
+    assert_eq!(limited_values.entry_count, 1);
+    assert_eq!(
+        limited_values.provenance.path,
+        "src/helpers/limited-value-utils.ts"
     );
 }
 

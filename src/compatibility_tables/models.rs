@@ -273,6 +273,23 @@ pub struct ScriptletParameter {
     pub role_provenance: ProvenanceKind,
 }
 
+/// Generated independently authored limited-value facts for scriptlet parameters.
+pub(crate) struct ScriptletValueContract {
+    pub identity: &'static str,
+    pub syntax: &'static str,
+    pub parameter: &'static str,
+    pub cookie_scriptlets: &'static [&'static str],
+    pub storage_scriptlets: &'static [&'static str],
+    pub shared_keywords: &'static [&'static str],
+    pub storage_keywords: &'static [&'static str],
+    pub empty_array_keyword: &'static str,
+    pub empty_object_keyword: &'static str,
+    pub remove_keyword: &'static str,
+    pub minimum_integer: i32,
+    pub maximum_integer: i32,
+    pub double_quoted_values: bool,
+}
+
 /// One scriptlet compatibility variant.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ScriptletData {

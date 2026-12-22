@@ -1,4 +1,4 @@
-schema_version = 1
+schema_version = 2
 
 [[scriptlet]]
 source_key = "ublock"
@@ -91,6 +91,97 @@ description = "Invoke a Zee media player's ad tag callback."
 parameters_known = true
 parameters_variadic = false
 requires_trust = false
+
+[[scriptlet_value_contract]]
+source_key = "scriptlets"
+source_manifest = "reference-sources.toml"
+source_path = "src/helpers/limited-value-utils.ts"
+identity = "scriptlet-values/adguard-limited-values"
+syntax = "AdGuard"
+parameter = "value"
+cookie_scriptlets = [
+  "set-cookie",
+  "set-cookie-reload",
+  "set-cookie-reload.js",
+  "set-cookie.js",
+  "ubo-set-cookie",
+  "ubo-set-cookie-reload",
+  "ubo-set-cookie-reload.js",
+  "ubo-set-cookie.js",
+]
+storage_scriptlets = [
+  "set-local-storage-item",
+  "set-local-storage-item.js",
+  "set-session-storage-item",
+  "set-session-storage-item.js",
+  "ubo-set-local-storage-item",
+  "ubo-set-local-storage-item.js",
+  "ubo-set-session-storage-item",
+  "ubo-set-session-storage-item.js",
+]
+shared_keywords = [
+  "accept",
+  "accepted",
+  "agree",
+  "all",
+  "allow",
+  "allowed",
+  "approved",
+  "checked",
+  "closed",
+  "decline",
+  "declined",
+  "denied",
+  "deny",
+  "disable",
+  "disabled",
+  "disagree",
+  "disallow",
+  "disapproved",
+  "dismiss",
+  "dismissed",
+  "done",
+  "enable",
+  "enabled",
+  "essential",
+  "f",
+  "false",
+  "forbidden",
+  "forever",
+  "functional",
+  "given",
+  "granted",
+  "hidden",
+  "hide",
+  "mandatory",
+  "n",
+  "necessary",
+  "next",
+  "no",
+  "none",
+  "nonessential",
+  "notaccepted",
+  "off",
+  "ok",
+  "on",
+  "reject",
+  "rejected",
+  "required",
+  "set",
+  "t",
+  "true",
+  "unchecked",
+  "unset",
+  "y",
+  "yes",
+]
+storage_keywords = ["", "\"\"", "[]", "null", "undefined", "{}"]
+empty_array_keyword = "emptyArr"
+empty_object_keyword = "emptyObj"
+remove_keyword = "$remove$"
+minimum_integer = -32767
+maximum_integer = 32767
+double_quoted_values = true
 
 [[resource_catalog]]
 source_key = "adblock-resources"
