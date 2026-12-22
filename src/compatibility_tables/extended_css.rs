@@ -105,6 +105,43 @@ impl ExtendedCssCapability {
         self.canonical_name == name || self.aliases.contains(&name)
     }
 
+    /// Returns the preferred source spelling for `dialect` and this meaning.
+    #[must_use]
+    pub fn source_name(self, dialect: ExtendedCssDialect) -> Option<&'static str> {
+        if self.support(dialect) != FeatureSupport::Supported {
+            return None;
+        }
+        Some(
+            if self.canonical_name == "matches-property"
+                && matches!(
+                    dialect,
+                    ExtendedCssDialect::UBlockOrigin | ExtendedCssDialect::WBlock
+                )
+            {
+                "matches-prop"
+            } else {
+                self.canonical_name
+            },
+        )
+    }
+
+    /// Returns whether `name` is admitted as source spelling in `dialect`.
+    #[must_use]
+    pub fn admits_source_name(self, dialect: ExtendedCssDialect, name: &str) -> bool {
+        self.matches_name(name)
+            && self.support(dialect) == FeatureSupport::Supported
+            && (self.canonical_name != "matches-property"
+                || self.source_name(dialect) == Some(name))
+    }
+
+    /// Returns whether an action must be represented by a braced cosmetic
+    /// body instead of an inline procedural action.
+    #[must_use]
+    pub fn requires_braced_body(self, dialect: ExtendedCssDialect) -> bool {
+        dialect == ExtendedCssDialect::AdblockPlus
+            && matches!(self.canonical_name, "remove" | "style")
+    }
+
     /// Returns whether `dialect` admits an explicit empty argument.
     #[must_use]
     pub fn allows_empty_argument(&self, dialect: ExtendedCssDialect) -> bool {
@@ -415,11 +452,11 @@ const OPERATOR_CAPABILITIES: &[ExtendedCssCapability] = &[
     capability(
         "-abp-properties",
         &[],
-        ExtendedCssArgumentShape::NameValue,
+        ExtendedCssArgumentShape::Pattern,
         true,
         false,
         ExtendedCssPlacement::Anywhere,
-        DOM_PROPERTY,
+        COMPUTED_CSS,
         ABP,
         EMPTY_DIALECTS,
     ),
@@ -574,7 +611,14 @@ pub fn normalize_extended_css_operator_name(name: &str) -> Option<&'static str> 
 /// Returns support for an operator spelling on one concrete built-in target.
 #[must_use]
 pub fn extended_css_operator_support(platform: SpecificPlatform, name: &str) -> FeatureSupport {
-    extended_css_support(platform, extended_css_operator(name))
+    let capability = extended_css_operator(name);
+    if capability.is_some_and(|capability| {
+        !capability.admits_source_name(extended_css_platform_dialect(platform), name)
+    }) {
+        FeatureSupport::Unsupported
+    } else {
+        extended_css_support(platform, capability)
+    }
 }
 
 /// Returns support for an action spelling on one concrete built-in target.

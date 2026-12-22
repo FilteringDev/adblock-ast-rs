@@ -87,6 +87,7 @@ pub fn validate_extended_css_rule(
     } else {
         rule.dialect
     };
+    validate_abp_action_bodies(rule, dialect, &mut result);
     if let Some(action) = rule.body.selector.first_nested_action() {
         push_error(
             &mut result,
@@ -175,6 +176,47 @@ fn validate_body(
                 .and_then(|value| value.span)
                 .or(rule.body.span),
         );
+    }
+}
+
+fn validate_abp_action_bodies(
+    rule: &ExtendedCssRule,
+    dialect: ExtendedCssDialect,
+    result: &mut ValidationResult,
+) {
+    for branch in &rule.body.selector.children {
+        for component in &branch.components {
+            let ExtendedCssSelectorComponent::Action(action) = component else {
+                continue;
+            };
+            let capability = action
+                .kind
+                .map(extended_css_action_by_kind)
+                .or_else(|| extended_css_action(&action.name.value));
+            let Some(capability) = capability else {
+                continue;
+            };
+            if !capability.requires_braced_body(dialect) {
+                continue;
+            }
+            let is_braced_remove = capability.canonical_name == "remove"
+                && rule
+                    .body
+                    .declarations
+                    .as_ref()
+                    .is_some_and(|declarations| declarations.value.trim().is_empty());
+            if !is_braced_remove {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!(
+                        "Adblock Plus action {:?} requires a braced cosmetic body",
+                        action.name.value
+                    ),
+                    action.span.or(rule.body.span),
+                );
+            }
+        }
     }
 }
 
@@ -313,6 +355,17 @@ fn validate_operator(
             operator.span,
             result,
         );
+        if !capability.admits_source_name(dialect, &operator.name.value) {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!(
+                    "operator spelling {:?} is not admitted by dialect {dialect:?}",
+                    operator.name.value
+                ),
+                operator.span.or(operator.name.span),
+            );
+        }
     }
     validate_registry_feature(
         options,

@@ -89,13 +89,15 @@ pub(super) fn parse_argument(
                     &context.options().parser,
                 )?)
             }
-            crate::nodes::ExtendedCssOperatorKind::Properties => parse_name_value_argument(
-                input,
-                start,
-                end,
-                base_offset,
-                &context.options().parser,
-            )?,
+            crate::nodes::ExtendedCssOperatorKind::Properties => {
+                ExtendedCssArgumentValue::Pattern(parse_stylesheet_pattern(
+                    input,
+                    start,
+                    end,
+                    base_offset,
+                    &context.options().parser,
+                )?)
+            }
             _ => ExtendedCssArgumentValue::Raw(retained_value(
                 &input[start..end],
                 start,
@@ -283,6 +285,49 @@ fn parse_pattern(
                 options,
             )?);
         }
+    }
+    Ok(pattern)
+}
+
+fn parse_stylesheet_pattern(
+    input: &str,
+    start: usize,
+    end: usize,
+    base_offset: usize,
+    options: &crate::parser::ParserOptions,
+) -> Result<ExtendedCssPattern, ParseError> {
+    let raw = &input[start..end];
+    if regex_end(raw) == Some(raw.len().saturating_sub(1)) {
+        return parse_pattern(input, start, end, base_offset, options);
+    }
+    let (semantic, quote, value_start, value_end) = if raw.len() >= 2
+        && matches!(
+            (raw.as_bytes()[0], raw.as_bytes()[raw.len() - 1]),
+            (b'\'', b'\'') | (b'"', b'"')
+        ) {
+        (
+            &raw[1..raw.len() - 1],
+            if raw.as_bytes()[0] == b'\'' {
+                QuoteKind::Single
+            } else {
+                QuoteKind::Double
+            },
+            start + 1,
+            start + raw.len() - 1,
+        )
+    } else {
+        (raw, QuoteKind::Unquoted, start, end)
+    };
+    let mut pattern = ExtendedCssPattern::new(
+        semantic,
+        crate::nodes::ExtendedCssPatternKind::Literal,
+        quote,
+    );
+    if options.include_locations {
+        pattern.value.span = Some(source_span(base_offset, value_start, value_end)?);
+    }
+    if options.include_raw {
+        pattern.value.raw = Some(input[value_start..value_end].to_owned());
     }
     Ok(pattern)
 }

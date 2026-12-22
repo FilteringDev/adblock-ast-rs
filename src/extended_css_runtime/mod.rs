@@ -383,6 +383,19 @@ pub trait ExtendedCssDomAdapter {
         ))
     }
 
+    /// Returns a serialized declaration block used by stylesheet-pattern
+    /// selectors, or `None` when the candidate has no applicable block.
+    fn computed_style_declaration_block(
+        &self,
+        node: Self::Node,
+    ) -> Result<Option<String>, ExtendedCssRuntimeError> {
+        let _ = node;
+        Err(ExtendedCssRuntimeError::unsupported(
+            ExtendedCssRuntimeNeed::ComputedCss,
+            "host computed-style declaration access is unavailable",
+        ))
+    }
+
     /// Returns nearest-to-farthest ancestors, excluding `node`.
     fn ancestors(&self, node: Self::Node) -> Result<Vec<Self::Node>, ExtendedCssRuntimeError> {
         let _ = node;
