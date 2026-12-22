@@ -193,7 +193,11 @@ impl PlatformRegistry {
     ///
     /// Group queries return one pipeline result per concrete member. The query
     /// fails on unknown names or stage ambiguity instead of widening support
-    /// from another syntax/product catalog.
+    /// from another syntax/product catalog. Current families are
+    /// `Source`→`Mv2` (uBO MV2, Brave, Firefox), `Source`→`Dnr` (uBOL),
+    /// `Source`→`WebKit` (wBlock), and `Source`→`SafariDnr` only for wBlock
+    /// Safari-extension `redirect` and `removeparam`. These are static source
+    /// admissions, not browser/platform execution results.
     pub fn modifier_support(
         &self,
         query: impl Into<PlatformQuery>,

@@ -10,6 +10,7 @@ on:
       - "CONTRIBUTING.md"
       - "CHANGELOG.md"
       - "docs/architecture.md"
+      - "docs/reference-audit.md"
   schedule:
     - cron: "41 5 * * 2"
 

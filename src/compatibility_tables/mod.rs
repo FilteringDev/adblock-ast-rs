@@ -9,6 +9,12 @@
 //! group states into a Boolean. Runtime lookup does not read files, invoke
 //! Git, inspect environment variables, or access the network.
 //!
+//! Static rows and ordered consumer stages are evidence about admitted syntax
+//! and transformations, not proof that a browser, WebKit, Gecko, Chromium, or
+//! another platform executed a rule. In particular, exact consumer spelling
+//! admission does not establish a generic semantic or conversion contract for
+//! `$reason`.
+//!
 //! Names are matched exactly. Aliases select a logical row; retrieval then
 //! selects the requested platform variant, while existence checks additionally
 //! require the queried alias to belong to that variant. Generic platform masks

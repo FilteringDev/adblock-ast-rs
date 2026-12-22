@@ -2,10 +2,12 @@
 
 ## Goal
 
-The crate is intended to reproduce the user-visible responsibilities of the
-TypeScript AGTree package with idiomatic, testable Rust. The TypeScript package
-defines the behavior reference, but it does not prescribe Rust object shapes,
-ownership, allocation, or error implementation.
+The crate implements an admitted, tested subset of the user-visible
+responsibilities of the TypeScript AGTree package with idiomatic Rust. The
+TypeScript package defines a behavior reference, but it does not prescribe
+Rust object shapes, ownership, allocation, or error implementation. Full AGTree
+parity is not claimed; constructs without focused Rust evidence and an
+admitted reference contract remain unsupported or unclaimed.
 
 For the v5 public-surface redesign, the admitted design reference is
 `release/agtree-v5` commit
@@ -90,20 +92,21 @@ follows:
 | 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
 | 10. Brave resource pairing | Exact 63-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
 
-The 2026-12-22 cached-reference review inventoried 33 Git worktrees and compared
-their `HEAD`, exact pins, selected blobs, and required Gitlinks. It did not
-infer equivalence from a commit alone. The complete sanitized classification is
-in [the cached reference audit](reference-audit.md). The reviewed public
-source refreshes and remaining product-specific deferrals are:
+The 2026-12-22 closeout reviewed all ten layers above. Its cached-reference
+inventory compared 33 Git worktrees' `HEAD`, exact pins, selected blobs, and
+required Gitlinks. It did not infer equivalence from a commit alone. The
+complete sanitized classification and manifest snapshot dates are in
+[the cached reference audit](reference-audit.md). The reviewed public source
+refreshes and remaining product-specific deferrals are:
 
-| Source | Pinned snapshot | `HEAD` review | Decision |
-| --- | --- | --- | --- |
-| Brave `adblock-resources` | `70528df4d81c381d5b8073eabe52f3a9ef64489c` | Exact MPL-2.0, `metadata.json`, and generated `dist/resources.json` blobs add three JavaScript names; all three resolve in focused redirect and scriptlet lookups through the reviewed Brave Core/adblock-rust pair | Admit only the 63 independent name facts. Do not import payloads/MPL implementation or infer argument contracts. |
-| Brave `adblock-rust` | `1108c61472dd5a29ae56388ee936048c4fe5a69f` | `f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3` changes the selected Cargo manifest and engine blob while the selected cosmetic blob remains exact | Keep the reviewed pin until focused consumer and matching behavior is reviewed. |
-| uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
-| AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
-| AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit independently authored shared limited-value facts through the generated compatibility source model. |
-| AdGuard syntax documentation | `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc` | The selected document changed with product-specific `$reason`, exception-precedence, MV3 removal, and include descriptions | Refresh the exact documentation source while deferring generic semantic, compatibility, and conversion claims. |
+| Source | Admitted commit | Manifest snapshot | `HEAD` review | Decision |
+| --- | --- | --- | --- | --- |
+| Brave `adblock-resources` | `70528df4d81c381d5b8073eabe52f3a9ef64489c` | 2026-12-22 | Exact MPL-2.0, `metadata.json`, and generated `dist/resources.json` blobs add three JavaScript names; all three resolve in focused redirect and scriptlet lookups through the reviewed Brave Core/adblock-rust pair | Admit only the 63 independent name facts. Do not import payloads/MPL implementation or infer argument contracts. |
+| Brave `adblock-rust` | `1108c61472dd5a29ae56388ee936048c4fe5a69f` | 2026-12-11 | `f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3` changes the selected Cargo manifest and engine blob while the selected cosmetic blob remains exact | Keep the reviewed pin until focused consumer and matching behavior is reviewed. |
+| uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | 2026-12-18 | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
+| AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | 2026-12-18 | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
+| AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | 2026-12-10 | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit independently authored shared limited-value facts through the generated compatibility source model. |
+| AdGuard syntax documentation | `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc` | 2026-12-09 | The selected document changed with product-specific `$reason`, exception-precedence, MV3 removal, and include descriptions | Refresh the exact documentation source while deferring generic semantic, compatibility, and conversion claims. |
 
 The selected-pin checks establish content identity, not that a newer public
 revision is equivalent. Pin freshness is intentionally advisory: a moving
@@ -114,10 +117,11 @@ Conservative deferrals are explicit:
 
 | Topic | Fixed/implemented behavior | Deferred claim |
 | --- | --- | --- |
-| `$reason` | Generic network lexical retention can parse the modifier spelling | No admitted compatibility row, semantic validation, or conversion contract |
+| `$reason` | Generic network lexical retention and some exact consumer spelling-stage rows can identify the modifier | No generic value semantic, cross-product compatibility, semantic validation, or conversion contract; product-specific source rows do not broaden that boundary |
 | MV3 `$removeparam` | AdGuard/uBOL and ABP MV3 regex contexts fail closed; wBlock Safari extensions remain a separate non-MV3 source/Rust/opaque path with a WBE DNR-drop observation | No generic MV3 support or host-browser application claim |
 | Safari version | Admitted SafariConverterLib observations configure the Safari 26 target with the exact source and Swift runtime; the wBlock CLI explicitly names its `18.0` translation target | Adapter target options do not prove a host Safari/WebKit version, installation, or execution result |
-| Browser evidence | Missing DNR installation, `WKContentRuleListStore`, Gecko, Chromium, or Safari execution is classified unavailable | No headless compile, simulator, or static profile is promoted to browser application |
+| Browser/platform evidence | DNR installation, `WKContentRuleListStore`, WebKit, Chromium, Gecko, Safari, Firefox, Brave, and other browser/platform execution remain unimplemented and unavailable | No headless compile, simulator, static profile, adapter observation, or host action plan is promoted to browser/platform execution |
+| AGTree gaps | The owned AST, parser, generator, converter, validator, and adapters cover only focused admitted fixtures | Any TypeScript behavior without an independently reviewed Rust contract remains unsupported or unclaimed; upstream presence is not parity evidence |
 | Local corpus workflow | Explicit clean roots, read-only drift comparison, bounded aggregate reports, and optional user-local pins | Not a reference oracle, compatibility catalog, or engine-matching test; absent roots are unavailable |
 
 The public API follows the conceptual AGTree v5 split:
@@ -377,20 +381,25 @@ concrete platform and `ValidationOptions` exposes the concrete query.
 
 Network modifier support for uBO/uBOL, Brave, Firefox, and wBlock is a
 separate independently authored catalog. It records exact spellings and
-provenance at source, MV2/native-runtime, and DNR stages rather than deriving
-one consumer from the union of UBO and ABP MIT rows. `modifier_support`
-returns ordered per-stage states; ambiguity and unknown support fail with
-typed query diagnostics. The aggregate support is usable only when every
-required stage retains the spelling, so a source-recognized modifier which a
-DNR compiler drops cannot widen into a plain block. The generated AGTree
-compatibility data remains unchanged and independently manifested.
+provenance at a consumer's source and delivery stage rather than deriving one
+consumer from the union of uBO and ABP MIT rows. The stage families are
+`Source`→`Mv2` for uBlock Origin MV2, Brave, and Firefox; `Source`→`Dnr` for
+uBOL; and `Source`→`WebKit` for wBlock. WBlock Safari extensions select
+`Source`→`SafariDnr` only for `redirect` and `removeparam`; their other
+modifier paths remain on the WebKit family. `modifier_support` returns those
+ordered static states; ambiguity and unknown support fail with typed query
+diagnostics. Aggregate support is usable only when every required stage
+retains the spelling, so a source-recognized modifier dropped by a later
+compiler cannot widen into a plain block. These are not MV2, DNR, WebKit, or
+browser execution results. The generated AGTree compatibility data remains
+unchanged and independently manifested.
 
-wBlock modifier actions are resolved per delivery lane. Ordinary network
-admission stays on the exact native WebKit path, while `$redirect`,
-`$redirect-rule`, and `$removeparam` on Scripts targets use the separately
-admitted Safari DNR evidence. Native WebKit targets do not claim redirect
-semantics merely because the WBE parser recognizes the action; unsupported
-actions remain explicit stage failures. Procedural cosmetics, style/remove
+WBlock modifier actions are resolved per delivery lane. Ordinary network
+admission stays on the exact native WebKit path. On Scripts targets,
+`$redirect` and `$removeparam` use the separately admitted Safari DNR evidence;
+`$redirect-rule` is not admitted by that path. Native WebKit targets do not
+claim redirect semantics merely because the WBE parser recognizes the action;
+unsupported actions remain explicit stage failures. Procedural cosmetics, style/remove
 actions, and regex cosmetic domains belong to the Scripts runtime, while
 native WebKit selectors remain ordinary static hides. HTML filtering and
 intentionally raw rules are rejected for wBlock targets rather than returned
@@ -615,9 +624,9 @@ The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
 engine, and `adblock-resources` supplies the exact MIME/redirect manifest
 admitted for compatibility queries. The pinned manifest contains no
 scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
-AdGuard scriptlet parameters or aliases. It separately admits the exact 60
-JavaScript resource names as injectable Brave identities with an unknown
-argument contract. Native request and resource observations are separate from
+AdGuard scriptlet parameters or aliases. It admits the exact 63 JavaScript
+resource names as injectable Brave identities and redirect lookups with unknown
+argument contracts. Native request and resource observations are separate from
 iOS Apple content-blocking translation. A newer adblock-rust release or a
 Firefox fork cannot substitute for this Brave consumer pin.
 
@@ -735,7 +744,10 @@ JSONPath-like arguments. It is a syntax/diagnostic analyzer, not an evaluator;
 unsupported constructs remain explicit warnings and no full AGTree parity is
 claimed. Conversion is implemented only for the proven subsets documented in
 `src/converter/mod.rs`; all changed values are generated and validated before
-return. The cosmetic slice structurally models CSS blocks but does not create CSS
+return. Upstream AGTree behavior is not admitted by description alone; any gap
+without a focused Rust test and documented evidence stays outside this
+surface, including a generic `$reason` semantic/conversion contract. The
+cosmetic slice structurally models CSS blocks but does not create CSS
 declaration or element-selector ASTs. HTML filtering retains a raw selector by
 default and creates compound/combinator/attribute/pseudo-class selector nodes
 when `parse_html_filtering_bodies` is enabled. Comment preprocessor expressions

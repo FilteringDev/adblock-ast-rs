@@ -204,19 +204,30 @@ pub enum ModifierConsumer {
     WBlockSafariDnr,
 }
 
-/// One independently reviewed processing stage for network modifiers.
+/// One independently reviewed network-modifier processing stage.
+///
+/// These tags describe exact static admissions in a stage family; they do not
+/// mean that this crate executes the stage. Consumer queries use `Source` with
+/// `Mv2`, `Dnr`, `WebKit`, or the wBlock-specific `SafariDnr` lane. The
+/// aggregate is supported only when every required stage retains the spelling.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum ModifierStage {
     /// Recognition of the filter-list spelling.
     Source,
-    /// Manifest V2 or native consumer request-processing runtime.
+    /// MV2-style or native consumer request-processing admission.
+    ///
+    /// This family is used by uBlock Origin MV2, Brave, and Firefox, but the
+    /// tag does not claim a running extension, browser, Gecko, or Chromium
+    /// process.
     Mv2,
-    /// Declarative network request compilation.
+    /// Manifest V3 declarative network request compilation.
     Dnr,
-    /// Native WebKit content-blocker compilation.
+    /// Native WebKit content-blocker translation.
     WebKit,
-    /// Safari WebExtension declarative-network compilation.
+    /// wBlock Safari WebExtension DNR translation for admitted actions.
+    ///
+    /// Exact current admission is limited to `redirect` and `removeparam`.
     SafariDnr,
 }
 

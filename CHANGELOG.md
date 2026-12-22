@@ -142,6 +142,12 @@ protected tag is pushed.
 
 ### Changed
 
+- Reconcile the 2026-12-22 conformance closeout across the README, architecture
+  and reference audit, contributor checks, changelog, public rustdoc, and oracle
+  workflow path contracts. The documentation now distinguishes exact
+  source/consumer stages, records the 63-name Brave resource catalog and
+  manifest evidence dates, and keeps `$reason`, unadmitted AGTree gaps, and
+  unsupported WebKit/Chromium/Gecko/browser execution explicit.
 - **BREAKING:** expose `FilterList::children`, `RawSource`, semantic
   `RawRule`, and the curated v5-style crate-root API.
 - **BREAKING:** conversion and validation accept registry-aware platform
@@ -153,9 +159,10 @@ protected tag is pushed.
 - Validate regex structure and stage support in-place instead of treating the
   analyzer as a standalone API; unresolved or opaque target behavior becomes a
   validation warning and a conversion failure.
-- Keep `$reason` outside semantic compatibility claims and describe wBlock
-  Safari-extension `$removeparam` evidence as its separate non-MV3 source/Rust/
-  opaque pipeline, not an MV3 exception.
+- Keep `$reason` outside a generic semantic or conversion contract, despite
+  any exact consumer-stage spelling facts, and describe wBlock Safari-extension
+  `$removeparam` evidence as its separate non-MV3 source/Rust/opaque pipeline,
+  not an MV3 exception.
 
 ### Fixed
 

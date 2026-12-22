@@ -50,6 +50,7 @@ ORACLE_PULL_REQUEST_PATHS = frozenset(
         "CONTRIBUTING.md",
         "CHANGELOG.md",
         "docs/architecture.md",
+        "docs/reference-audit.md",
     }
 )
 _STAGING_DESTINATION_PATTERN = re.compile(

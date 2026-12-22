@@ -1,12 +1,13 @@
 # adblock-ast-rs
 
 `adblock-ast-rs` provides a Rust toolkit for parsing, generating,
-converting, and validating adblock filter rules through a shared abstract
-syntax tree. The Rust API is intended to cover the responsibilities of the
+converting, and validating an admitted subset of adblock filter rules through
+a shared abstract syntax tree. The Rust API follows the responsibilities of the
 TypeScript AGTree package in
 [`tsurlfilter/packages/agtree`](https://github.com/AdguardTeam/tsurlfilter/tree/master/packages/agtree).
 The public entry points follow the AGTree v5 conceptual surface while using
 idiomatic Rust ownership, typed results, and explicit dependency injection.
+This is not complete AGTree parity or a TypeScript wire-format promise.
 
 ## Status
 
@@ -41,6 +42,17 @@ compatibility, and optional oracle tooling; the fourth is a host-owned
 `ExtendedCssDomAdapter` contract. Browser and platform execution remain
 outside this crate. The final evidence and pin audit is in
 [the architecture contract](docs/architecture.md#conformance-evidence-and-pin-audit).
+The closeout reviewed on 2026-12-22 reconciles all ten preceding conformance
+implementation layers; source-specific snapshot dates and unresolved evidence
+remain recorded in [the cached reference audit](docs/reference-audit.md).
+
+The closeout keeps these conservative deferrals explicit:
+
+| Topic | Current public boundary |
+| --- | --- |
+| `$reason` | Generic lexical retention and exact consumer spelling-stage evidence do not establish a generic semantic, compatibility, or conversion contract |
+| Browser/platform execution | The crate executes neither WebKit nor Chromium, Gecko, Safari, Firefox, Brave, or another installed browser/platform; static, simulator, and headless observations remain distinct |
+| AGTree parity | Constructs without an admitted Rust fixture and reviewed evidence remain unsupported or unclaimed, even when a TypeScript symbol or current upstream description exists |
 
 ## Public API quick start
 
@@ -143,7 +155,13 @@ Native content-blocker targets stop at WebKit output and reject scriptlet/raw
 JavaScript rule families and every extended-CSS construct. Safari-extension
 targets retain the separately implemented runtime path that can consume
 scriptlets and procedural cosmetics. This delivery-lane split is reflected in
-both rule-family and ordered regex-stage queries.
+rule-family, exact modifier-stage, and ordered regex-stage queries. Exact
+consumer modifier support is the conjunction of `Source` and one delivery
+stage: `Mv2` for uBlock Origin MV2, Brave, and Firefox; `Dnr` for uBOL; and
+`WebKit` for wBlock. WBlock Safari extensions use `SafariDnr` only for the
+admitted `redirect` and `removeparam` action paths. These stage families are
+static evidence, not browser execution.
+
 Brave has the distinct `AdblockProduct::Brave` identity, accepts Common,
 uBlock Origin, and Adblock Plus syntax, and produces uBlock Origin output.
 Its Linux/Windows/macOS/Android descriptors use the pinned paired
@@ -270,9 +288,9 @@ pseudos, JSONPath regexes and needles, and metadata-annotated scriptlet
 arguments. Structural defects are `InvalidValue`; known target rejection is
 `UnsupportedPlatform`; unknown or opaque capability evidence is the
 non-fatal `UnverifiedRegex` warning. The selected built-in pipeline can include
-separate source JavaScript, browser RE2, WebKit, Rust, JavaScript runtime, or
-CoreLibrary stages. The static descriptors are not engines or substitutes for
-executing a pattern.
+separate source JavaScript, Chromium-RE2 compatibility, WebKit, Rust,
+JavaScript runtime, or CoreLibrary stages. The static descriptors are not
+engines or substitutes for executing a pattern.
 
 wBlock uses a consumer-specific translation profile rather than the generic
 unknown WebKit profile. It admits the pinned wBlock source lowering facts for
@@ -293,9 +311,11 @@ limit, rule installation, or browser application boundary was exercised.
 AdGuard/uBOL and ABP MV3 contexts deliberately reject regex-bearing
 `removeparam`. wBlock Safari extensions are a separate, non-MV3 source/Rust/
 opaque pipeline with WBE runtime and DNR-drop observations; that evidence is
-not an MV3 exception or browser-application claim. `$reason` is likewise only
-lexically retainable as a generic modifier today: the crate does not claim
-semantic compatibility, validation, or conversion support for it.
+not an MV3 exception or browser-application claim. `$reason` remains
+deferred: some exact consumer datasets admit its spelling at selected stages,
+and the parser can retain it generically, but the crate does not claim a
+generic value semantic, cross-product compatibility, validation, or
+conversion contract.
 
 ## Optional regex oracle protocol
 
