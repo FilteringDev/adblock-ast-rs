@@ -87,7 +87,10 @@ impl fmt::Display for ModifierStage {
     }
 }
 
-/// One exact stage result in a consumer modifier pipeline.
+/// One exact static stage result in a consumer modifier pipeline.
+///
+/// The result records reviewed source spelling/delivery evidence, not execution
+/// by a browser, WebKit, Gecko, or Chromium installation.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ModifierStageSupport {
     stage: ModifierStage,
@@ -115,6 +118,12 @@ impl ModifierStageSupport {
 }
 
 /// Exact stage-by-stage support for one concrete consumer platform.
+///
+/// The stage families are consumer-specific: uBlock Origin MV2, Brave, and
+/// Firefox use source then `Mv2`; uBlock Origin Lite uses source then `Dnr`;
+/// wBlock normally uses source then `WebKit`; only wBlock Safari-extension
+/// `redirect` and `removeparam` use source then `SafariDnr`. Aggregate support
+/// requires both stages, so recognition alone cannot become delivery support.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PlatformModifierSupport {
     platform: Platform,
@@ -136,13 +145,13 @@ impl PlatformModifierSupport {
         &self.modifier
     }
 
-    /// Returns ordered source and delivery-stage results.
+    /// Returns the ordered source and delivery-stage evidence results.
     #[must_use]
     pub fn stages(&self) -> &[ModifierStageSupport] {
         &self.stages
     }
 
-    /// Returns the aggregate state: every required stage must be usable.
+    /// Returns the aggregate static state: every required stage must be usable.
     #[must_use]
     pub const fn support(&self) -> FeatureSupport {
         self.support

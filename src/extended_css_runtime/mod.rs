@@ -1,3 +1,10 @@
+//! Dependency-free extended-CSS evaluation through host-owned capabilities.
+//!
+//! Evaluation produces bounded action and observation plans; it never embeds a
+//! DOM, selector engine, browser, WebKit, Gecko, or Chromium runtime. A host
+//! that executes a returned plan remains responsible for actual mutation and
+//! platform behavior.
+
 mod evaluator;
 mod others;
 mod values;

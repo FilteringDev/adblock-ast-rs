@@ -2,10 +2,12 @@
 
 ## Purpose
 
-This is a sanitized snapshot of the optional cached-reference audit performed
-for `2026-12-22`. It inventories all 33 Git worktrees in the supplied cache,
-including nested build checkouts and Gitlinks, and compares each exact `HEAD`
-with the admitted manifests:
+This is the sanitized closeout snapshot of the optional cached-reference audit
+performed on `2026-12-22` after the ten preceding conformance implementation
+layers. The audit date is distinct from the per-source manifest snapshot dates.
+It inventories all 33 Git worktrees in the supplied cache, including nested
+build checkouts and Gitlinks, and compares each exact `HEAD` with the admitted
+manifests:
 
 - `tools/reference-sources.toml`
 - `tools/regex-oracle-sources.toml`
@@ -68,16 +70,16 @@ worktrees, 10 are dirty, one has unavailable bounded cleanliness status, and
 object identity; neither dirty state, ancestry, nor selected-blob drift alone
 is a parser or compatibility failure.
 
-## Reviewed evidence admitted in this layer
+## Reviewed evidence admitted across the closeout
 
-| Area | Exact reviewed evidence | Decision and boundary |
-| --- | --- | --- |
-| Safari affinity/advanced gates | Commit `aad394473df70a18e92c6ade5bb90e6cc8af4df6`; selected `AffinityRulesGrouper.swift` blob `d03fde871825173c311cdc23c4c579accf9a7f2c`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit the grouper as behavior-only evidence for bare affinity closes and current `!#safari_advanced` gating. This does not add generated support or browser execution claims. |
-| AdGuard shared limited values | Commit `f7bbcc42553d8398e6a8780ef885848172f70dd5`; selected `src/helpers/limited-value-utils.ts` blob `eb01179cb6b250af0d2c17c5c9a63dde25935999`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit independently authored shared cookie/storage facts into the generated compatibility model after focused review. No GPL implementation text or payload is copied. |
-| Brave/wBlock hosts cardinality | Brave `adblock-rust` commit `1108c61472dd5a29ae56388ee936048c4fe5a69f`, selected `src/lists.rs` blob `9b502959d2461c4b3ef1f76d442c90032009f267`; wBlock commit `f00169f643a6b550c411697a0708e7f1cb0370b8`, selected `parse/network.rs` blob `7c7da6ba3242e43404e72ddda177490552906231` | Admit only the independently checked fact that each consumer accepts at most one hostname after the IP in hosts mode. The owned AST remains multi-host, Firefox remains unsupported, and no MPL/GPL parser implementation is copied. |
-| Brave resource pairing | `adblock-resources` commit `70528df4d81c381d5b8073eabe52f3a9ef64489c`, MPL-2.0 license blob `a612ad9813b006ce81d1ee438dd784da99a54007`, `metadata.json` blob `557a4ae991632af9407aba030595c68fdebadfdb`, and generated `dist/resources.json` blob `4ebcae8d087fd3cefa5c685a6224c50c932827a7`, paired with Brave Core `205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064` and `adblock-rust` `1108c61472dd5a29ae56388ee936048c4fe5a69f` | Admit the three added JavaScript resource names only after all six focused redirect/scriptlet name lookups resolve. Argument contracts remain unknown, and no MPL payload or implementation enters generated compatibility data. |
-| wBlock delivery and trust lanes | Commit `f00169f643a6b550c411697a0708e7f1cb0370b8`; selected `parse/cosmetic.rs` blob `3b91b3cdcdd362a5b61330d725652e1f45cf87da`, `compile/mod.rs` blob `d83c4f89139761bfd2387a8d9508e34237505477`, `RemoveParamDNRRuleGenerator.swift` blob `2e33673f934717f3d8e6012f913b27b9f20cac3e`, and `RedirectDNRRules.swift` blob `e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0`; GPL-3.0-or-later license blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | Admit independently authored facts only: native WebKit versus runtime/drop boundaries, trusted-list and limited-value gating, and Safari DNR redirect/removeparam handling. No GPL implementation or payload is copied. |
-| AdGuard product documentation | Commit `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc`; selected documentation blob `afaa10b183012a23f72d332774ebd65b4aad5931`; `UNDECLARED-REFERENCE-ONLY` | Refresh the exact documentation source after review of the changed `$reason`, exception-precedence, MV3 `$removeparam`, and `!#include` descriptions. Documentation remains product evidence, not a generic semantic or conversion contract. |
+| Area | Manifest snapshot | Exact reviewed evidence | Decision and boundary |
+| --- | --- | --- | --- |
+| Safari affinity/advanced gates | 2026-12-18 | Commit `aad394473df70a18e92c6ade5bb90e6cc8af4df6`; selected `AffinityRulesGrouper.swift` blob `d03fde871825173c311cdc23c4c579accf9a7f2c`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit the grouper as behavior-only evidence for bare affinity closes and current `!#safari_advanced` gating. This does not add generated support or browser execution claims. |
+| AdGuard shared limited values | 2026-12-10 | Commit `f7bbcc42553d8398e6a8780ef885848172f70dd5`; selected `src/helpers/limited-value-utils.ts` blob `eb01179cb6b250af0d2c17c5c9a63dde25935999`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit independently authored shared cookie/storage facts into the generated compatibility model after focused review. No GPL implementation text or payload is copied. |
+| Brave/wBlock hosts cardinality | 2026-12-11 / 2026-12-18 | Brave `adblock-rust` commit `1108c61472dd5a29ae56388ee936048c4fe5a69f`, selected `src/lists.rs` blob `9b502959d2461c4b3ef1f76d442c90032009f267`; wBlock commit `f00169f643a6b550c411697a0708e7f1cb0370b8`, selected `parse/network.rs` blob `7c7da6ba3242e43404e72ddda177490552906231` | Admit only the independently checked fact that each consumer accepts at most one hostname after the IP in hosts mode. The owned AST remains multi-host, Firefox remains unsupported, and no MPL/GPL parser implementation is copied. |
+| Brave resource pairing | 2026-12-22 | `adblock-resources` commit `70528df4d81c381d5b8073eabe52f3a9ef64489c`, MPL-2.0 license blob `a612ad9813b006ce81d1ee438dd784da99a54007`, `metadata.json` blob `557a4ae991632af9407aba030595c68fdebadfdb`, and generated `dist/resources.json` blob `4ebcae8d087fd3cefa5c685a6224c50c932827a7`, paired with Brave Core `205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064` and `adblock-rust` `1108c61472dd5a29ae56388ee936048c4fe5a69f` | Admit a 63-name catalog after the three added JavaScript resource names resolve in all six focused redirect/scriptlet lookups. Argument contracts remain unknown, and no MPL payload or implementation enters generated compatibility data. |
+| wBlock delivery and trust lanes | 2026-12-18 | Commit `f00169f643a6b550c411697a0708e7f1cb0370b8`; selected `parse/cosmetic.rs` blob `3b91b3cdcdd362a5b61330d725652e1f45cf87da`, `compile/mod.rs` blob `d83c4f89139761bfd2387a8d9508e34237505477`, `RemoveParamDNRRuleGenerator.swift` blob `2e33673f934717f3d8e6012f913b27b9f20cac3e`, and `RedirectDNRRules.swift` blob `e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0`; GPL-3.0-or-later license blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | Admit independently authored facts only: native WebKit versus extension-runtime/drop boundaries, trusted-list and limited-value gating, and Safari DNR redirect/removeparam handling. `redirect-rule` is not admitted by that DNR path. No GPL implementation or payload is copied. |
+| AdGuard product documentation | 2026-12-09 | Commit `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc`; selected documentation blob `afaa10b183012a23f72d332774ebd65b4aad5931`; `UNDECLARED-REFERENCE-ONLY` | Refresh the exact documentation source after review of the changed `$reason`, exception-precedence, MV3 `$removeparam`, and `!#include` descriptions. Documentation remains product evidence, not a generic semantic or conversion contract. |
 
 These entries meet the source-manifest requirements only for their exact
 committed objects. Later cached `HEAD` movement by itself did not refresh a
@@ -125,20 +127,25 @@ or match.
 | Knowledge Base chronology | The cache moved past the reviewed documentation commit and is dirty | The selected document remains exact at `HEAD`; later translations or repository movement do not broaden its authority |
 | uBOL nested child | The cached nested `uBlock` checkout is an ancestor of the declared child pins, while the parent selected blobs remain exact | The nested checkout is not an exact admitted child; require a matching Gitlink checkout before child execution |
 | Other selected drift | AdGuard ExtendedCss has package-manifest drift, and uBO has network-code drift | Keep those claims at the existing selected pins pending focused behavior review |
-| `$reason` | The refreshed product document describes product-specific support and limitations | Retain lexical parsing only; defer compatibility, semantic validation, and conversion claims |
+| `$reason` | The refreshed product document describes product-specific support and limitations | Keep generic lexical retention and independently admitted consumer spelling-stage facts; defer a generic value semantic, cross-product compatibility, semantic validation, and conversion contract. A consumer stage row is not a generic AGTree or AdGuard contract. |
 
 ## Non-actions
 
-This layer does not:
+This closeout does not:
 
 - promote a newer commit solely because it is cached at `HEAD`;
 - copy Brave resource payloads or claim argument contracts;
-- change parser behavior, validators, converters, or runtime behavior beyond
-  consuming the newly admitted independent Brave name-only facts;
+- change parser behavior, validators, converters, or runtime behavior in this
+  final documentation layer; the behavior described here is already present in
+  the ten reconciled implementation layers;
 - copy a GPL or MPL implementation, payload, generated catalog, or source text;
 - generalize an adapter stage across engines;
 - equate parser acceptance, static support, matching, conversion, or host
   planning with browser execution;
+- execute or install WebKit, Chromium, Gecko, Safari, Firefox, Brave, or any
+  other browser/platform runtime;
+- admit unreviewed TypeScript AGTree behavior merely because an upstream symbol
+  or later README describes it; or
 - treat a moving filter corpus as a normative support matrix; or
 - admit `string2fingerprint`, editor tooling, native build infrastructure, or
   resolved Swift build dependencies as product references.

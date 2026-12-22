@@ -172,6 +172,12 @@ outcomes are not interchangeable. Required Cargo/package/`check.yml` jobs never
 require an external root; the scheduled or manual reference workflows isolate
 exact roots in runner temporary storage. See the
 [conformance evidence and pin audit](docs/architecture.md#conformance-evidence-and-pin-audit).
+The 2026-12-22 closeout reconciles the ten preceding implementation layers.
+Keep that contract synchronized across `README.md`, `docs/architecture.md`,
+`docs/reference-audit.md`, `CHANGELOG.md`, public rustdoc, and the oracle
+workflow path filters. Manifest snapshot dates describe source evidence, while
+the audit date describes the sanitized review snapshot; neither date implies
+browser execution or an AGTree-equivalence claim.
 
 Use `tools/reference-sources.toml` for public repository URLs, exact 40-character
 commits, selected blob hashes, licenses, admitted use, and authority. GPL and
@@ -307,13 +313,30 @@ downloading. A missing root or adapter is **unavailable** local tooling, not an
 engine outcome. An adapter response with `accepted: false` is a stage-specific
 **unsupported** observation and may carry a bounded `reason`.
 
-`$reason` has no admitted compatibility or semantic conversion contract in the
-current stack. MV3 regex-bearing `$removeparam` remains unsupported for
+`$reason` remains an explicit deferral. The parser and some exact consumer
+stage catalogs can retain or recognize its spelling, but no generic value
+semantic, cross-product compatibility, semantic validation, or conversion
+contract is admitted. MV3 regex-bearing `$removeparam` remains unsupported for
 AdGuard, uBOL, and ABP. wBlock's Safari-extension descriptor is a separate
 non-MV3 source/Rust/opaque pipeline with an observed DNR drop. The Safari
 converter adapter targets Safari 26, alongside its exact source and Swift
 runtime pin; that adapter option is not evidence of a host Safari/WebKit
 installation or application result.
+
+Document exact modifier stage families rather than a single "effective"
+consumer capability:
+
+| Consumer/lane | Required ordered stages |
+| --- | --- |
+| uBlock Origin MV2, Brave, Firefox | `Source`, then `Mv2` |
+| uBlock Origin Lite MV3 | `Source`, then `Dnr` |
+| wBlock native content blocker and ordinary Safari-extension network modifiers | `Source`, then `WebKit` |
+| wBlock Safari-extension `redirect` and `removeparam` | `Source`, then `SafariDnr` |
+
+These are reviewed static spelling/delivery facts. `Mv2`, DNR, WebKit,
+headless-adapter, simulator, and source outcomes do not execute Chromium,
+Gecko, Safari, Firefox, Brave, `WKContentRuleListStore`, or any other installed
+browser/platform.
 
 Use the strict local commands:
 
@@ -323,7 +346,12 @@ python3 tools/reference_check.py verify-oracle-sources
 python3 tools/reference_check.py check-oracle-workflow
 bash tools/run-with-regex-oracles.sh <optional-debug-command>
 python3 -m unittest discover -s tools/tests -p "test_*.py"
+python3 -m unittest discover -s tools/tests \
+  -p "test_documentation_consistency.py"
 ```
+
+The last selector is the focused documentation/oracle-path consistency check;
+the complete discovery command remains the tool-suite gate.
 
 Extended-CSS behavior-only evidence uses the separate
 `tools/extended-css-oracle-sources.toml` contract. Set only the explicitly
@@ -432,12 +460,14 @@ and add `v:1`; responses are one JSON line containing `v`, `id`, and
 `observation`.
 
 Run both source contracts through `check-repository` and `check-package`; they
-do not require oracle roots. The scheduled/manual-only
-`regex-oracle-conformance.yml` isolates exact GitHub and GitLab checkouts in
-runner temporary storage, materializes only manifest-declared submodules, and
-runs the focused protocol fake plus the pinned headless uBO/uBOL adapter corpus.
-Browser-only DNR validation and application remain unavailable rather than
-being inferred from Node.js conversion.
+do not require oracle roots. `regex-oracle-conformance.yml` has a bounded pull-request smoke job and a
+scheduled/manual full job. Both isolate exact GitHub and GitLab checkouts in
+runner temporary storage when product roots are needed, materialize only
+manifest-declared submodules, and preserve the admitted product-specific
+stage boundaries. Browser-only DNR validation and application remain
+unavailable rather than being inferred from Node.js conversion. Pull-request
+path contracts must include every maintained oracle document, including
+`docs/reference-audit.md`.
 
 The uBO corpus separates the headless engine boundaries:
 

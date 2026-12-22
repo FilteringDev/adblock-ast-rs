@@ -1,20 +1,29 @@
 //! Rust AST toolkit for adblock filter lists.
 //!
-//! The crate provides an AGTree v5-style public surface over an owned AST:
-//! reusable rule/filter-list parser pipelines, typed generators, AST and raw
-//! converters, compatibility-aware validators, deterministic walk/find
+//! The crate provides an implemented, AGTree v5-style public surface over an
+//! owned AST: reusable rule/filter-list parser pipelines, typed generators, AST
+//! and raw converters, compatibility-aware validators, deterministic walk/find
 //! traversal, and an immutable platform registry for built-in or custom
 //! targets. Modifier, redirect, scriptlet, selector, JSONPath, and trust
-//! support are represented as independently tagged capabilities and unknown
-//! support fails closed.
+//! support are independently tagged capabilities, and unknown support fails
+//! closed.
+//!
+//! This is not a claim of complete TypeScript AGTree parity or wire-format
+//! compatibility. Behavior outside the focused tests and admitted evidence
+//! remains unsupported or unclaimed, including a generic semantic
+//! compatibility/conversion contract for `$reason`.
 //!
 //! The parser/generator/converter/validator flow is synchronous. With the
 //! default `tokio-pipeline` feature, the separate `pipeline` module also
 //! processes filter lists over bounded asynchronous input and output.
+//! Extended-CSS runtime evaluation only returns host-owned action and
+//! observation plans. The crate and its optional oracle adapters do not run
+//! WebKit, Chromium, Gecko, or another browser/platform installation.
 //!
 //! See [`CONTRIBUTING.md`](https://github.com/FilteringDev/adblock-ast-rs/blob/main/CONTRIBUTING.md)
-//! for development requirements and `docs/architecture.md` for the
-//! TypeScript-to-Rust mapping.
+//! for development requirements, `docs/architecture.md` for the
+//! TypeScript-to-Rust mapping, and `docs/reference-audit.md` for the dated
+//! source-evidence closeout and explicit gaps.
 
 mod ast_utils;
 pub mod compatibility_tables;

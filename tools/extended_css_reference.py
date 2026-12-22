@@ -27,6 +27,7 @@ PULL_REQUEST_PATHS = {
     "CONTRIBUTING.md",
     "CHANGELOG.md",
     "docs/architecture.md",
+    "docs/reference-audit.md",
 }
 
 
