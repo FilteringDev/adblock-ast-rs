@@ -187,7 +187,11 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         self.assertEqual(len(brave_resources), 2)
         for resource in brave_resources:
+            self.assertEqual(len(resource.names), 63)
             self.assertIn("brave-fix.js", resource.names)
+            self.assertIn("opencmp-reject.js", resource.names)
+            self.assertIn("rcs-reject.js", resource.names)
+            self.assertIn("usercentrics-reject-unblock.js", resource.names)
             self.assertNotIn("noop.js", resource.names)
         wblock_trust = next(
             resource

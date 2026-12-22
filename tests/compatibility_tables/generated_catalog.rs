@@ -95,7 +95,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             "brave/adblock-resources" => {
                 assert_eq!(
                     source.provenance.commit,
-                    "65b02464a4e9a26d7d030adeda029efa444927f0"
+                    "70528df4d81c381d5b8073eabe52f3a9ef64489c"
                 );
                 assert_eq!(source.provenance.license, "MPL-2.0");
                 assert_eq!(
@@ -148,14 +148,14 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         .iter()
         .find(|source| source.identity == "consumer/brave/adblock-resources")
         .expect("pinned Brave consumer resource manifest");
-    assert_eq!(brave.entry_count, 60);
+    assert_eq!(brave.entry_count, 63);
     assert_eq!(brave.provenance.path, "metadata.json");
     assert_eq!(brave.provenance.category, CompatibilityCategory::Redirect);
     let brave_scriptlets = SOURCE_ROW_MANIFEST
         .iter()
         .find(|source| source.identity == "consumer/brave/adblock-scriptlets")
         .expect("pinned Brave consumer scriptlet manifest");
-    assert_eq!(brave_scriptlets.entry_count, 60);
+    assert_eq!(brave_scriptlets.entry_count, 63);
     assert_eq!(brave_scriptlets.provenance.path, "metadata.json");
     assert_eq!(
         brave_scriptlets.provenance.category,

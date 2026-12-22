@@ -8,6 +8,11 @@ protected tag is pushed.
 
 ### Added
 
+- Refresh the exact Brave `adblock-resources` pin to the independently proven
+  63-name manifest after focused redirect and scriptlet lookup observations
+  against the reviewed Brave Core/adblock-rust pair. Resource payloads and
+  per-scriptlet argument contracts remain outside the generated facts.
+
 - Enforce exact consumer hosts-file cardinality after IP addresses: the owned
   parser and generator retain multiple hostname aliases, Brave and wBlock
   targets admit only one, Firefox remains hosts-unsupported, and conversion

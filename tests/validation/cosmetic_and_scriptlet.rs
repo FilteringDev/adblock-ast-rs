@@ -271,17 +271,23 @@ fn brave_resource_scriptlets_observe_exact_name_and_argument_boundaries() {
         );
     }
     for name in [
-        "not-a-brave-resource.js",
         "opencmp-reject.js",
         "rcs-reject.js",
         "usercentrics-reject-unblock.js",
     ] {
         let input = format!("example.org##+js({name})");
         assert!(
-            !validate_rule(&parse(&input), &options(SpecificPlatform::BraveOsLinux)).is_valid(),
+            validate_rule(&parse(&input), &options(SpecificPlatform::BraveOsLinux)).is_valid(),
             "{name}"
         );
     }
+    assert!(
+        !validate_rule(
+            &parse("example.org##+js(not-a-brave-resource.js)"),
+            &options(SpecificPlatform::BraveOsLinux),
+        )
+        .is_valid()
+    );
     assert!(
         validate_rule(
             &parse("example.org##+js(brave-fix.js, value)"),

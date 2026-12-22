@@ -347,12 +347,19 @@ fn brave_resources_are_exact_and_never_union_legacy_redirects_or_scriptlets() {
     ] {
         let public_platform = Platform::from(platform);
         let resources = redirects().all_for_platform(platform);
-        assert_eq!(resources.len(), 60);
+        assert_eq!(resources.len(), 63);
         let names: HashSet<_> = resources
             .iter()
             .map(|resource| resource.metadata.name)
             .collect();
-        assert_eq!(names.len(), 60);
+        assert_eq!(names.len(), 63);
+        for added_name in [
+            "opencmp-reject.js",
+            "rcs-reject.js",
+            "usercentrics-reject-unblock.js",
+        ] {
+            assert!(names.contains(added_name));
+        }
         for name in names {
             assert_eq!(
                 redirects()
@@ -383,12 +390,19 @@ fn brave_resources_are_exact_and_never_union_legacy_redirects_or_scriptlets() {
         assert!(scriptlets().single("set-constant", platform).is_none());
         assert!(!scriptlets().supports("set-constant", &public_platform));
         let scriptlet_resources = scriptlets().all_for_platform(platform);
-        assert_eq!(scriptlet_resources.len(), 60);
+        assert_eq!(scriptlet_resources.len(), 63);
         let scriptlet_names: HashSet<_> = scriptlet_resources
             .iter()
             .map(|resource| resource.metadata.name)
             .collect();
-        assert_eq!(scriptlet_names.len(), 60);
+        assert_eq!(scriptlet_names.len(), 63);
+        for added_name in [
+            "opencmp-reject.js",
+            "rcs-reject.js",
+            "usercentrics-reject-unblock.js",
+        ] {
+            assert!(scriptlet_names.contains(added_name));
+        }
         for name in scriptlet_names {
             let data = scriptlets()
                 .single(name, platform)
