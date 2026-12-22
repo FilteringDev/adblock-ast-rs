@@ -3,7 +3,7 @@
 use std::net::IpAddr;
 
 use crate::errors::ValidationErrorKind;
-use crate::nodes::NetworkRule;
+use crate::nodes::{NetworkRule, RawRule, RuleCategory, SourceSpan};
 use crate::regex::RegexContext;
 
 use super::diagnostics::{ValidationResult, push_error};
@@ -20,6 +20,11 @@ pub(super) fn validate(
 ) {
     match rule {
         NetworkRule::Basic(network) => {
+            let (input, source_span) = network.metadata.raw.as_ref().map_or(
+                (network.pattern.value.as_str(), network.pattern.span),
+                |raw| (raw.text.as_str(), network.metadata.span),
+            );
+            validate_raw_host_cardinality(input, source_span, options, result);
             if crate::validator::regex::is_committed_network_regex(&network.pattern.value) {
                 validate_regex_input(
                     &network.pattern.value,
@@ -80,6 +85,22 @@ pub(super) fn validate(
                     host.hostnames.span.or(host.metadata.span),
                 );
             }
+            if let Some(max_hostnames) =
+                crate::compatibility_tables::host_rule_max_hostnames(options.platform)
+                && host.hostnames.children.len() > max_hostnames
+            {
+                let excess = &host.hostnames.children[max_hostnames];
+                push_error(
+                    result,
+                    ValidationErrorKind::UnsupportedPlatform,
+                    format!(
+                        "hosts rule contains {} hostnames; target platform {} accepts only one hostname after the IP address",
+                        host.hostnames.children.len(),
+                        options.target
+                    ),
+                    excess.span.or(host.hostnames.span).or(host.metadata.span),
+                );
+            }
             for hostname in &host.hostnames.children {
                 if !valid_host_name(hostname.value.as_str()) {
                     push_error(
@@ -92,4 +113,51 @@ pub(super) fn validate(
             }
         }
     }
+}
+
+pub(super) fn validate_raw_host(
+    raw: &RawRule,
+    options: &ValidationOptions,
+    result: &mut ValidationResult,
+) -> bool {
+    raw.kind == RuleCategory::Network
+        && validate_raw_host_cardinality(&raw.raw, raw.metadata.span, options, result)
+}
+
+fn validate_raw_host_cardinality(
+    input: &str,
+    source_span: Option<SourceSpan>,
+    options: &ValidationOptions,
+    result: &mut ValidationResult,
+) -> bool {
+    let Some(max_hostnames) =
+        crate::compatibility_tables::host_rule_max_hostnames(options.platform)
+    else {
+        return false;
+    };
+    let Some((start, end)) = crate::utils::host_rule_extra_hostname_range(input) else {
+        return false;
+    };
+    let span = source_span
+        .and_then(|span| {
+            span.start()
+                .checked_add(start)
+                .zip(span.start().checked_add(end))
+                .and_then(|(start, end)| {
+                    (end <= span.end())
+                        .then(|| SourceSpan::new(start, end).ok())
+                        .flatten()
+                })
+        })
+        .or(source_span);
+    push_error(
+        result,
+        ValidationErrorKind::UnsupportedPlatform,
+        format!(
+            "target platform {} accepts only {max_hostnames} hostname after an IP address in hosts-file syntax",
+            options.target
+        ),
+        span,
+    );
+    true
 }

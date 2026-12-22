@@ -11,12 +11,18 @@ pub(super) fn convert_network(
     network: &NetworkRule,
     options: &ConversionOptions,
 ) -> Result<Vec<Rule>, ConversionError> {
+    if let NetworkRule::Host(rule) = network {
+        if crate::compatibility_tables::host_rule_max_hostnames(options.target).is_none() {
+            return Err(error_at(
+                ConversionErrorKind::UnsupportedSyntax,
+                "hosts-file rules have no proven adblock network conversion",
+                network.metadata().span,
+            ));
+        }
+        return Ok(vec![Rule::Network(NetworkRule::Host(rule.clone()))]);
+    }
     let NetworkRule::Basic(rule) = network else {
-        return Err(error_at(
-            ConversionErrorKind::UnsupportedSyntax,
-            "hosts-file rules have no proven adblock network conversion",
-            network.metadata().span,
-        ));
+        unreachable!("all network rule variants handled");
     };
     let mut output = rule.clone();
     if let Some(list) = &mut output.modifiers {

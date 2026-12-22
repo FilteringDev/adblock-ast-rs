@@ -175,6 +175,11 @@ pub(super) fn validate_rule_inner(
     {
         return;
     }
+    if let Rule::Raw(raw) = rule
+        && network::validate_raw_host(raw, options, result)
+    {
+        return;
+    }
     if let Rule::Raw(_) = rule
         && (!options.target.is_built_in()
             || options.platform.product() == crate::nodes::AdblockProduct::WBlock)

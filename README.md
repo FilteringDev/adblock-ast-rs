@@ -979,7 +979,11 @@ Rule-level parsing recognizes comments and scriptlets first, then basic network
 rules; setting `ParseOptions::parse_host_rules` additionally recognizes hosts
 syntax before falling back to a basic network rule. Network generation emits
 canonical comma-separated modifiers. Domain-only hosts rules carry an implicit
-`0.0.0.0` address and therefore generate in full hosts-file form.
+`0.0.0.0` address and therefore generate in full hosts-file form. The owned
+hosts AST, parser, and generator preserve every alias after an IP address.
+Target validation and conversion separately enforce the pinned Brave and wBlock
+consumer boundary of one hostname after the IP; Firefox's hosts family remains
+unsupported.
 
 ## AST traversal
 

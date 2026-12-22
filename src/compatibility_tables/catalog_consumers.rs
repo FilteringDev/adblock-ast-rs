@@ -9,6 +9,14 @@ const BRAVE_SYNTAXES: &[AdblockSyntax] = &[
 ];
 const FIREFOX_SYNTAXES: &[AdblockSyntax] = BRAVE_SYNTAXES;
 
+pub(crate) fn host_rule_max_hostnames(platform: SpecificPlatform) -> Option<usize> {
+    matches!(
+        platform.product(),
+        AdblockProduct::Brave | AdblockProduct::WBlock
+    )
+    .then_some(1)
+}
+
 pub(super) const fn descriptor(platform: SpecificPlatform) -> Option<PlatformDescriptor> {
     let values = match platform {
         SpecificPlatform::BraveOsLinux => {
