@@ -245,14 +245,14 @@ key = "knowledge-base"
 environment = "ADBLOCK_AST_KNOWLEDGE_BASE_ROOT"
 repository = "AdguardTeam/KnowledgeBase"
 url = "https://github.com/AdguardTeam/KnowledgeBase.git"
-commit = "c5b4779445739b2ac66c2723ea17684aff03ef60"
+commit = "d02b3373b231fbe2ac34e967d1d8b5278d3d63bc"
 snapshot = "2026-12-09"
 license = "UNDECLARED-REFERENCE-ONLY"
 admitted_use = "behavior-only"
 authority = "AdGuard product-facing filtering syntax, exceptions, and trusted-filter semantics"
 history = false
 blobs = [
-    { path = "docs/general/ad-filtering/create-own-filters.md", sha = "e738b3dd6f3e34a98bfb986def1589b5868afa78" },
+    { path = "docs/general/ad-filtering/create-own-filters.md", sha = "afaa10b183012a23f72d332774ebd65b4aad5931" },
 ]
 
 [[source]]
@@ -260,19 +260,20 @@ key = "scriptlets"
 environment = "ADBLOCK_AST_SCRIPTLETS_ROOT"
 repository = "AdguardTeam/Scriptlets"
 url = "https://github.com/AdguardTeam/Scriptlets.git"
-commit = "19382cface711699cc3b57d2941f65a307cf5173"
-snapshot = "2026-12-09"
+commit = "f7bbcc42553d8398e6a8780ef885848172f70dd5"
+snapshot = "2026-12-10"
 license = "GPL-3.0"
 admitted_use = "behavior-only"
-authority = "AdGuard scriptlet names, argument contracts, validation, and JSONPath semantics"
+authority = "AdGuard scriptlet names, argument contracts, JSONPath semantics, and shared cookie/storage value validation"
 history = false
 blobs = [
     { path = "LICENSE", sha = "e72bfddabc15be5718a7cc061ac10e47741d8219" },
     { path = "src/converters/converters.ts", sha = "0f8b064101dd024616ce235603719b2cc579a2a7" },
     { path = "src/validators/validators.ts", sha = "50403ebf78911a4aa0cc9b1a3b81a71a07674611" },
     { path = "src/helpers/json-path-utils.ts", sha = "b01b693e6058ecb6d080a4c9143fcf9b8e1bf323" },
-    { path = "src/helpers/cookie-utils.ts", sha = "4bdcd13023513b58420da146e852590d30b522df", admitted_use = "behavior-only" },
-    { path = "src/helpers/storage-utils.ts", sha = "bdc35f6af773d96fbb12dca93f66c62a55fb4dd8", admitted_use = "behavior-only" },
+    { path = "src/helpers/cookie-utils.ts", sha = "fc4d73a48f1a397cdb39df4e414e125685099fe9", admitted_use = "behavior-only" },
+    { path = "src/helpers/storage-utils.ts", sha = "8f938338b759feb73ecf71b28b92799cd8fda247", admitted_use = "behavior-only" },
+    { path = "src/helpers/limited-value-utils.ts", sha = "eb01179cb6b250af0d2c17c5c9a63dde25935999", admitted_use = "behavior-only" },
     { path = "wiki/about-scriptlets.md", sha = "3fb455beda9ca0f9c44d45db957f32922c91a34d" },
 ]
 
