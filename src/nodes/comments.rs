@@ -54,6 +54,8 @@ pub enum PreProcessorCommentParams {
     Value(Value<String>),
     /// A semantic comma-separated parameter list.
     ParameterList(ParameterList),
+    /// The typed boolean parameter of `!#safari_advanced`.
+    Boolean(Value<bool>),
 }
 
 /// A preprocessor comment such as `!#if` or `!#include`.
@@ -475,6 +477,7 @@ impl AstNode for PreProcessorCommentRule {
         match &self.params {
             Some(PreProcessorCommentParams::Value(value)) => children.push(value),
             Some(PreProcessorCommentParams::ParameterList(list)) => children.push(list),
+            Some(PreProcessorCommentParams::Boolean(value)) => children.push(value),
             None => {}
         }
         children

@@ -110,7 +110,9 @@ fn generate_preprocessor(rule: &PreProcessorCommentRule) -> Result<String, Gener
         ));
     }
 
-    let safari = rule.name.value == "safari_cb_affinity";
+    let safari_affinity = rule.name.value == "safari_cb_affinity";
+    let safari_advanced = rule.name.value == "safari_advanced";
+    let safari = safari_affinity || safari_advanced;
     ensure_syntax(
         rule.metadata.syntax,
         if safari {
@@ -128,7 +130,7 @@ fn generate_preprocessor(rule: &PreProcessorCommentRule) -> Result<String, Gener
             if safari {
                 return Err(error_at(
                     GenerationErrorKind::InvalidConfiguration,
-                    "safari_cb_affinity requires a parenthesized parameter list",
+                    "Safari directives require typed adjacent parameters",
                     value.span.or(rule.metadata.span),
                 ));
             }
@@ -148,7 +150,7 @@ fn generate_preprocessor(rule: &PreProcessorCommentRule) -> Result<String, Gener
             output.push_str(&value.value);
         }
         Some(PreProcessorCommentParams::ParameterList(list)) => {
-            if !safari {
+            if !safari_affinity {
                 return Err(error_at(
                     GenerationErrorKind::InvalidConfiguration,
                     "semantic parameter lists are supported only for safari_cb_affinity",
@@ -159,12 +161,17 @@ fn generate_preprocessor(rule: &PreProcessorCommentRule) -> Result<String, Gener
             generate_parameters(list, &mut output, ",", rule.metadata.span)?;
             output.push(')');
         }
-        None if safari => {
-            return Err(error_at(
-                GenerationErrorKind::InvalidConfiguration,
-                "safari_cb_affinity requires a parenthesized parameter list",
-                rule.name.span.or(rule.metadata.span),
-            ));
+        Some(PreProcessorCommentParams::Boolean(value)) => {
+            if !safari_advanced {
+                return Err(error_at(
+                    GenerationErrorKind::InvalidConfiguration,
+                    "boolean parameters are supported only for safari_advanced",
+                    value.span.or(rule.metadata.span),
+                ));
+            }
+            output.push('(');
+            output.push_str(if value.value { "true" } else { "false" });
+            output.push(')');
         }
         None => {}
         #[allow(unreachable_patterns)]
