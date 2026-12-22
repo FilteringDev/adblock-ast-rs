@@ -59,14 +59,20 @@ def load_checked_data(
     verify_reference(root, source)
     selected = approved_paths(source)
     rows, manifest_rows, aggregate = compatibility_rows(root, selected)
-    independent_rows, independent_manifests, resource_catalogs = (
+    independent_rows, independent_manifests, resource_catalogs, value_contracts = (
         independent_compatibility(independent_path)
     )
     rows["scriptlets"].extend(independent_rows)
     rows["scriptlets"].sort(key=lambda row: row.identity)
     validate_aliases(rows)
     manifest_rows.extend(sorted(independent_manifests, key=lambda row: row.identity))
-    return generate_source(rows, manifest_rows, aggregate, resource_catalogs)
+    return generate_source(
+        rows,
+        manifest_rows,
+        aggregate,
+        resource_catalogs,
+        value_contracts,
+    )
 
 
 def check_generated(output: Path, expected: str) -> None:

@@ -25,6 +25,7 @@ __all__ = [
     'render_source_manifest',
     'render_brave_redirect',
     'render_brave_scriptlet',
+    'render_scriptlet_value_contract',
     'generate_source',
 ]
 
@@ -335,11 +336,37 @@ def render_brave_scriptlet(name: str) -> str:
     return render_scriptlet(data, 1 << 10)
 
 
+def render_scriptlet_value_contract(contract: ScriptletValueContract) -> str:
+    """Render one independently authored shared scriptlet value contract."""
+
+    return "\n".join(
+        [
+            "ScriptletValueContract {",
+            f"    identity: {rust_string(contract.identity)},",
+            f"    syntax: {rust_string(contract.syntax)},",
+            f"    parameter: {rust_string(contract.parameter)},",
+            f"    cookie_scriptlets: {rust_string_slice(contract.cookie_scriptlets)},",
+            f"    storage_scriptlets: {rust_string_slice(contract.storage_scriptlets)},",
+            f"    shared_keywords: {rust_string_slice(contract.shared_keywords)},",
+            f"    storage_keywords: {rust_string_slice(contract.storage_keywords)},",
+            f"    empty_array_keyword: {rust_string(contract.empty_array_keyword)},",
+            f"    empty_object_keyword: {rust_string(contract.empty_object_keyword)},",
+            f"    remove_keyword: {rust_string(contract.remove_keyword)},",
+            f"    minimum_integer: {contract.minimum_integer},",
+            f"    maximum_integer: {contract.maximum_integer},",
+            "    double_quoted_values: "
+            f"{str(contract.double_quoted_values).lower()},",
+            "}",
+        ]
+    )
+
+
 def generate_source(
     rows: dict[str, list[Row]],
     manifest_rows: Sequence[ManifestRow],
     aggregate: str,
     resource_catalogs: Sequence[ResourceCatalog] = (),
+    scriptlet_value_contracts: Sequence[ScriptletValueContract] = (),
 ) -> str:
     """Render the deterministic generated Rust module."""
 
@@ -352,7 +379,8 @@ def generate_source(
         "use super::{",
         "    ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRow, JsonPathDialect,",
         "    ModifierData, ModifierValueValidator, PlatformData, PlatformMask, Provenance, ProvenanceKind,",
-        "    RedirectData, ResourceType, ScriptletData, ScriptletParameter, SourceRowManifest,",
+        "    RedirectData, ResourceType, ScriptletData, ScriptletParameter, ScriptletValueContract,",
+        "    SourceRowManifest,",
         "};",
         "",
         f"pub const GENERATED_SCHEMA_VERSION: u32 = {SCHEMA_VERSION};",
@@ -401,6 +429,18 @@ def generate_source(
                     + "\n];",
                 ]
             )
+    if scriptlet_value_contracts:
+        lines.extend(
+            [
+                "",
+                "pub static SCRIPTLET_VALUE_CONTRACTS: &[ScriptletValueContract] = &[",
+                ",\n".join(
+                    indent(render_scriptlet_value_contract(contract), 4)
+                    for contract in scriptlet_value_contracts
+                ),
+                "];",
+            ]
+        )
     for group, type_name in (
         ("modifiers", "Modifier"),
         ("redirects", "Redirect"),

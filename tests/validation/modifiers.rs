@@ -71,6 +71,21 @@ fn validates_modifier_lookup_assignment_scope_lifecycle_and_values() {
         unknown.errors[0].kind(),
         ValidationErrorKind::UnknownModifier
     );
+    let reason = parse("ads$reason=reviewed-product-only");
+    let Rule::Network(NetworkRule::Basic(reason_rule)) = &reason else {
+        panic!("network rule");
+    };
+    let reason_modifier = &reason_rule.modifiers.as_ref().expect("modifiers").children[0];
+    assert_eq!(reason_modifier.name.value, "reason");
+    assert_eq!(
+        reason_modifier.value.as_ref().expect("reason value").value,
+        "reviewed-product-only"
+    );
+    let reason_result = validate_rule(&reason, &options(SpecificPlatform::AdgExtChrome));
+    assert_eq!(
+        reason_result.errors[0].kind(),
+        ValidationErrorKind::UnknownModifier
+    );
 
     let deprecated = validate_rule(&parse("ads$empty"), &ValidationOptions::default());
     assert!(deprecated.is_valid());

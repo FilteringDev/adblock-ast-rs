@@ -99,7 +99,7 @@ source refreshes and remaining product-specific deferrals are:
 | Brave `adblock-rust` | `1108c61472dd5a29ae56388ee936048c4fe5a69f` | `f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3` changes the selected Cargo manifest and engine blob while the selected cosmetic blob remains exact | Keep the reviewed pin until focused consumer and matching behavior is reviewed. |
 | uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
 | AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
-| AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit shared limited-value validation as behavior-only evidence; generated value metadata remains unchanged. |
+| AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit independently authored shared limited-value facts through the generated compatibility source model. |
 | AdGuard syntax documentation | `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc` | The selected document changed with product-specific `$reason`, exception-precedence, MV3 removal, and include descriptions | Refresh the exact documentation source while deferring generic semantic, compatibility, and conversion claims. |
 
 The selected-pin checks establish content identity, not that a newer public
@@ -530,11 +530,13 @@ keep variadic suffix arguments, parameter roles, and trust requirements
 distinct; they do not contain GPL implementation text or payloads.
 
 AdGuard `set-cookie`/`set-cookie-reload` and local/session-storage value
-constraints are separately admitted from the pinned Scriptlets helpers. The
-owned validator rejects values outside the exact pinned keyword, alias, and
-unsigned 0..32767 integer contracts, while allowing the storage-only empty and
-`$remove$` values. The facts are syntax- and product-specific, do not constrain
-uBO or trusted scriptlets, and do not promote a newer uncached snapshot.
+constraints are separately admitted from the pinned Scriptlets helper into the
+independently authored compatibility source model, then rendered by the
+repository generator. The owned validator applies the shared keyword set,
+exact aliases, one pair of double quotes, signed -32767..32767 integers, and
+storage-only `[]`, `{}`, `""`, empty, and `$remove$` values. The facts are
+syntax- and product-specific, do not constrain uBO, Brave, or trusted
+scriptlets, and do not promote a newer uncached snapshot.
 
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from

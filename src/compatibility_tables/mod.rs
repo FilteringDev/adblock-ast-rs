@@ -30,6 +30,7 @@ mod scriptlet_values;
 mod tables;
 
 use catalog::reserved_platform_availability;
+pub(crate) use models::ScriptletValueContract;
 
 pub use catalog::{PlatformAvailability, PlatformDescriptor, SpecificPlatform};
 pub use extended_css::{
