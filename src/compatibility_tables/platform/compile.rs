@@ -483,9 +483,11 @@ pub(super) fn rule_family_support(
             ElementHiding => true,
             CssInjection => !platform.is_wblock_content_blocker(),
             HtmlFiltering => {
-                platform.product() != AdblockProduct::WBlock
-                    && (platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
-                        || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin))
+                !matches!(
+                    platform.product(),
+                    AdblockProduct::WBlock | AdblockProduct::Brave
+                ) && (platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin))
             }
             JsInjection => {
                 !platform.is_wblock_content_blocker()

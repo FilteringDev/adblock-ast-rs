@@ -175,6 +175,7 @@ fn generate_ubo_css_body(
         && rule.body.declarations.value.trim().is_empty()
         && rule.body.media_query.is_none()
         && !rule.body.selector.value.contains(":matches-media(")
+        && !has_inline_ubo_action(&rule.body.selector.value)
     {
         return Err(error_at(
             GenerationErrorKind::InvalidConfiguration,
@@ -197,6 +198,10 @@ fn generate_ubo_css_body(
         output.push(')');
     }
     Ok(())
+}
+
+fn has_inline_ubo_action(selector: &str) -> bool {
+    selector.contains(":remove-attr(") || selector.contains(":remove-class(")
 }
 
 fn generate_html_rule(rule: &HtmlFilteringRule) -> Result<String, GenerationError> {

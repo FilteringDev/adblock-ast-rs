@@ -574,16 +574,49 @@ fn validate_argument_value(
     depth: usize,
     result: &mut ValidationResult,
 ) {
+    let consumer_dialect = if options.platform.product() == crate::nodes::AdblockProduct::Brave {
+        ExtendedCssDialect::Brave
+    } else {
+        dialect
+    };
     match &argument.value {
         ExtendedCssArgumentValue::Selector(selector) => {
             validate_selector_list(selector, dialect, options, depth, result)
         }
-        ExtendedCssArgumentValue::Pattern(pattern) => validate_pattern(
-            pattern,
-            capability.allows_empty_argument(dialect),
-            options,
-            result,
-        ),
+        ExtendedCssArgumentValue::Pattern(pattern) => {
+            let exact = argument.raw.as_deref().unwrap_or(&pattern.value.value);
+            let forbids_prefix =
+                capability.forbids_quoted_or_regex_argument_prefix(consumer_dialect);
+            let accepted_whitespace_prefix = forbids_prefix
+                && exact
+                    .as_bytes()
+                    .first()
+                    .is_some_and(u8::is_ascii_whitespace);
+            if !accepted_whitespace_prefix {
+                validate_pattern(
+                    pattern,
+                    capability.allows_empty_argument(dialect),
+                    options,
+                    result,
+                );
+            }
+            if forbids_prefix
+                && matches!(
+                    exact.as_bytes().first(),
+                    Some(b'/') | Some(b'\'') | Some(b'"')
+                )
+            {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!(
+                        "Brave action {:?} does not accept quoted or regex arguments",
+                        capability.canonical_name
+                    ),
+                    pattern.value.span.or(argument.span),
+                );
+            }
+        }
         ExtendedCssArgumentValue::Integer(value) => {
             if operator == Some(crate::nodes::ExtendedCssOperatorKind::Upward)
                 && !(1..=255).contains(&value.value)
@@ -633,8 +666,14 @@ fn validate_argument_value(
                     value.span.or(argument.span),
                 );
             }
-            if capability.requires_safe_style_declarations(dialect) {
-                validate_safe_style_declarations(value, argument.span, result);
+            if capability.requires_safe_style_declarations(consumer_dialect) {
+                validate_safe_style_declarations(
+                    &value.value,
+                    value.span,
+                    consumer_dialect,
+                    argument.span,
+                    result,
+                );
             }
         }
     }
@@ -683,28 +722,34 @@ fn validate_pattern(
     }
 }
 
-fn validate_safe_style_declarations(
-    declarations: &crate::nodes::Value<String>,
+pub(super) fn validate_safe_style_declarations(
+    declarations: &str,
+    span: Option<SourceSpan>,
+    dialect: ExtendedCssDialect,
     fallback_span: Option<SourceSpan>,
     result: &mut ValidationResult,
 ) {
-    let lower = declarations.value.to_ascii_lowercase();
-    let has_line_comment = declarations.value.match_indices('/').any(|(index, _)| {
-        declarations.value[index + 1..]
-            .trim_start()
-            .starts_with('/')
-    });
+    let lower = declarations.to_ascii_lowercase();
+    let has_line_comment = declarations
+        .match_indices('/')
+        .any(|(index, _)| declarations[index + 1..].trim_start().starts_with('/'));
     if lower.contains("image-set(")
         || lower.contains("url(")
         || lower.contains('\\')
         || lower.contains("/*")
-        || has_line_comment
+        || (dialect != ExtendedCssDialect::Brave && has_line_comment)
     {
         push_error(
             result,
             ValidationErrorKind::InvalidValue,
-            "uBlock Origin style declarations cannot contain image-set(), url(), backslashes, or comments",
-            declarations.span.or(fallback_span),
+            format!(
+                "{} style declarations contain unsafe image-set(), url(), backslash, or comment syntax",
+                match dialect {
+                    ExtendedCssDialect::Brave => "Brave",
+                    _ => "uBlock Origin",
+                }
+            ),
+            span.or(fallback_span),
         );
     }
 }

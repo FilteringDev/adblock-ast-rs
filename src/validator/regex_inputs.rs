@@ -4,12 +4,14 @@ use crate::errors::{ValidationError, ValidationErrorKind};
 use crate::nodes::{SourceSpan, Value};
 use crate::regex::{CapabilitySupport, RegexContext, RegexProfile};
 
-use crate::compatibility_tables::RegexStageAvailability;
+use crate::compatibility_tables::{RegexStageAvailability, extended_css_action};
+use crate::nodes::ExtendedCssDialect;
 
-use super::diagnostics::{ValidationResult, ValidationWarningKind, push_warning};
+use super::diagnostics::{ValidationResult, ValidationWarningKind, push_error, push_warning};
 use super::options::ValidationOptions;
 use super::regex::{
-    RegexIssue, RegexIssueKind, RegexSpan, analyze_regex, procedural_regex_arguments,
+    RegexIssue, RegexIssueKind, RegexSpan, analyze_regex, procedural_action_arguments,
+    procedural_regex_arguments,
 };
 
 pub(super) fn validate_regex_input(
@@ -300,9 +302,17 @@ pub(super) fn validate_procedural_selector(
     fallback_span: Option<SourceSpan>,
     result: &mut ValidationResult,
 ) {
+    if options.platform.product() == crate::nodes::AdblockProduct::Brave {
+        validate_brave_procedural_actions(selector, fallback_span, result);
+    }
     let arguments: Vec<super::regex::ProceduralRegexArgument> =
         procedural_regex_arguments(&selector.value);
     for argument in arguments {
+        if options.platform.product() == crate::nodes::AdblockProduct::Brave
+            && brave_action_prefix_accepts_literal_regex(selector, argument.start(), argument.end())
+        {
+            continue;
+        }
         let input = &selector.value[argument.start()..argument.end()];
         let argument_span = selector
             .span
@@ -322,6 +332,74 @@ pub(super) fn validate_procedural_selector(
             true,
             result,
         );
+    }
+}
+
+fn brave_action_prefix_accepts_literal_regex(
+    selector: &Value<String>,
+    start: usize,
+    end: usize,
+) -> bool {
+    procedural_action_arguments(&selector.value)
+        .into_iter()
+        .any(|action| {
+            let raw = &selector.value[action.start()..action.end()];
+            action.start() <= start
+                && end <= action.end()
+                && raw.as_bytes().first().is_some_and(u8::is_ascii_whitespace)
+                && extended_css_action(action.name()).is_some_and(|capability| {
+                    capability.forbids_quoted_or_regex_argument_prefix(ExtendedCssDialect::Brave)
+                })
+        })
+}
+
+fn validate_brave_procedural_actions(
+    selector: &Value<String>,
+    fallback_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    for argument in procedural_action_arguments(&selector.value) {
+        let raw = &selector.value[argument.start()..argument.end()];
+        let span = selector
+            .span
+            .filter(|span| span.len() == selector.value.len())
+            .and_then(|span| {
+                SourceSpan::new(
+                    span.start().checked_add(argument.start())?,
+                    span.start().checked_add(argument.end())?,
+                )
+                .ok()
+            })
+            .or(selector.span)
+            .or(fallback_span);
+        let Some(capability) = extended_css_action(argument.name()) else {
+            continue;
+        };
+        if capability.forbids_quoted_or_regex_argument_prefix(ExtendedCssDialect::Brave)
+            && matches!(
+                raw.as_bytes().first(),
+                Some(b'/') | Some(b'\'') | Some(b'"')
+            )
+        {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!(
+                    "Brave action {:?} does not accept quoted or regex arguments",
+                    capability.canonical_name
+                ),
+                span,
+            );
+        }
+        if capability.requires_safe_style_declarations(ExtendedCssDialect::Brave) {
+            super::extended_css::validate_safe_style_declarations(
+                raw,
+                span,
+                ExtendedCssDialect::Brave,
+                fallback_span,
+                result,
+            );
+        }
     }
 }
 

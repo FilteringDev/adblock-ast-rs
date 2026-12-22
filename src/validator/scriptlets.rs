@@ -433,6 +433,9 @@ pub(super) fn validate_scriptlet_parameters(
     call_span: Option<SourceSpan>,
     result: &mut ValidationResult,
 ) {
+    if options.platform.product() == AdblockProduct::Brave {
+        validate_brave_scriptlet_parameter_shape(call, data.metadata.name, call_span, result);
+    }
     if !data.parameters_known {
         return;
     }
@@ -653,6 +656,27 @@ pub(super) fn validate_scriptlet_parameters(
                 _ => {}
             }
         }
+    }
+}
+
+fn validate_brave_scriptlet_parameter_shape(
+    call: &[Parameter],
+    scriptlet: &str,
+    call_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let [_, Parameter::Value(argument)] = call else {
+        return;
+    };
+    if argument.value.starts_with('{') && argument.value.ends_with('}') {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            format!(
+                "Brave scriptlet {scriptlet:?} does not support a single object-syntax argument"
+            ),
+            argument.span.or(call_span),
+        );
     }
 }
 

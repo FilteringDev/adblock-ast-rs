@@ -18,6 +18,75 @@ impl ProceduralRegexArgument {
     }
 }
 
+/// A final procedural action argument found in a raw cosmetic selector.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct ProceduralActionArgument<'a> {
+    name: &'a str,
+    start: usize,
+    end: usize,
+}
+
+impl<'a> ProceduralActionArgument<'a> {
+    pub(crate) const fn name(self) -> &'a str {
+        self.name
+    }
+
+    pub(crate) const fn start(self) -> usize {
+        self.start
+    }
+
+    pub(crate) const fn end(self) -> usize {
+        self.end
+    }
+}
+
+/// Extracts balanced arguments from recognized final procedural actions.
+#[must_use]
+pub(crate) fn procedural_action_arguments(input: &str) -> Vec<ProceduralActionArgument<'_>> {
+    const NAMES: &[&str] = &["remove-attr", "remove-class", "style"];
+
+    let bytes = input.as_bytes();
+    let mut result = Vec::new();
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' {
+            index = (index + 2).min(bytes.len());
+            continue;
+        }
+        if matches!(bytes[index], b'\'' | b'"') {
+            index = skip_quoted_selector(input, index);
+            continue;
+        }
+        if bytes[index] != b':' {
+            index += char_width(input, index);
+            continue;
+        }
+        let name_start = index + 1;
+        let mut name_end = name_start;
+        while bytes
+            .get(name_end)
+            .is_some_and(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
+        {
+            name_end += 1;
+        }
+        let name = &input[name_start..name_end];
+        if !NAMES.contains(&name) || bytes.get(name_end) != Some(&b'(') {
+            index = name_end;
+            continue;
+        }
+        let Some(argument_end) = matching_selector_parenthesis(input, name_end) else {
+            break;
+        };
+        result.push(ProceduralActionArgument {
+            name,
+            start: name_end + 1,
+            end: argument_end,
+        });
+        index = argument_end + 1;
+    }
+    result
+}
+
 /// Extracts slash-literal arguments only from audited regex-capable pseudos.
 ///
 /// Unknown pseudo-classes remain opaque plain selector text. Slash characters

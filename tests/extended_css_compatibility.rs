@@ -47,6 +47,20 @@ fn capability_records_expose_argument_placement_and_runtime_needs() {
     assert_eq!(remove.argument, ExtendedCssArgumentShape::None);
     assert!(remove.empty_argument_allowed);
     assert_eq!(remove.placement, ExtendedCssPlacement::Final);
+    for action in ["remove-attr", "remove-class"] {
+        assert!(
+            extended_css_action(action)
+                .unwrap()
+                .forbids_quoted_or_regex_argument_prefix(ExtendedCssDialect::Brave)
+        );
+        assert!(
+            !extended_css_action(action)
+                .unwrap()
+                .forbids_quoted_or_regex_argument_prefix(ExtendedCssDialect::UBlockOrigin)
+        );
+    }
+    let style = extended_css_action("style").unwrap();
+    assert!(style.requires_safe_style_declarations(ExtendedCssDialect::Brave));
 
     let has_text = extended_css_operator("has-text").unwrap();
     assert!(has_text.empty_argument_allowed);

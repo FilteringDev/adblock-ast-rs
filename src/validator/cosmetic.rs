@@ -238,13 +238,24 @@ pub(super) fn validate(
             if !css.body.remove
                 && css.body.declarations.value.trim().is_empty()
                 && !(css.metadata.syntax == AdblockSyntax::UBlockOrigin
-                    && css.body.media_query.is_some())
+                    && (css.body.media_query.is_some()
+                        || has_inline_ubo_action(&css.body.selector.value)))
             {
                 push_error(
                     result,
                     ValidationErrorKind::InvalidValue,
                     "CSS injection declarations must not be empty",
                     css.body.declarations.span.or(css.body.span),
+                );
+            }
+            if !css.body.remove && options.platform.product() == crate::nodes::AdblockProduct::Brave
+            {
+                super::extended_css::validate_safe_style_declarations(
+                    &css.body.declarations.value,
+                    css.body.declarations.span,
+                    crate::nodes::ExtendedCssDialect::Brave,
+                    css.body.span,
+                    result,
                 );
             }
             if css.body.remove && !css.body.declarations.value.is_empty() {
@@ -413,6 +424,10 @@ pub(super) fn validate(
             }
         }
     }
+}
+
+fn has_inline_ubo_action(selector: &str) -> bool {
+    selector.contains(":remove-attr(") || selector.contains(":remove-class(")
 }
 
 #[allow(clippy::too_many_arguments)]

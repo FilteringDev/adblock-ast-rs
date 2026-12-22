@@ -246,19 +246,104 @@ fn wblock_cookie_storage_values_and_trust_are_exactly_scoped() {
 }
 
 #[test]
-fn brave_resource_scriptlets_are_names_only_with_unknown_arguments() {
+fn brave_resource_scriptlets_observe_exact_name_and_argument_boundaries() {
     for input in [
         "example.org##+js(brave-fix.js)",
+        "example.org##+js(brave-fix)",
         "example.org##+js(brave-fix.js, value, another)",
+        r#"example.org##+js(brave-fix.js, { "one": true }, second)"#,
     ] {
         let result = validate_rule(&parse(input), &options(SpecificPlatform::BraveOsLinux));
         assert!(result.is_valid(), "{input}: {:?}", result.errors);
     }
-    let unknown = validate_rule(
-        &parse("example.org##+js(not-a-brave-resource.js)"),
+    for input in [
+        r#"example.org##+js(brave-fix.js, { "one": true })"#,
+        "example.org##+js(brave-fix.js, {})",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("object-syntax")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+    for name in [
+        "not-a-brave-resource.js",
+        "opencmp-reject.js",
+        "rcs-reject.js",
+        "usercentrics-reject-unblock.js",
+    ] {
+        let input = format!("example.org##+js({name})");
+        assert!(
+            !validate_rule(&parse(&input), &options(SpecificPlatform::BraveOsLinux)).is_valid(),
+            "{name}"
+        );
+    }
+    assert!(
+        validate_rule(
+            &parse("example.org##+js(brave-fix.js, value)"),
+            &ValidationOptions::new(SpecificPlatform::BraveOsLinux)
+                .with_filter_list_trusted(true)
+                .with_trusted_resource_eligible(true),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
+fn brave_rejects_html_filtering_and_unsafe_action_arguments() {
+    for input in ["example.org##^script:has-text(ads)", "example.org$$div.ad"] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+
+    for input in [
+        r#"example.org##.ad:remove-attr("data-ad")"#,
+        "example.org##.ad:remove-class(/sponsor/)",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("quoted or regex")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+    let unsafe_style = validate_rule(
+        &parse("example.org##.ad:style(background: URL(x))"),
         &options(SpecificPlatform::BraveOsLinux),
     );
-    assert!(!unknown.is_valid());
+    assert!(
+        unsafe_style
+            .errors
+            .iter()
+            .any(|error| error.message().contains("unsafe")),
+        "{unsafe_style:?}"
+    );
+    assert!(
+        validate_rule(
+            &parse("example.org##.ad:style(top: 0 / /x)"),
+            &options(SpecificPlatform::BraveOsLinux),
+        )
+        .is_valid()
+    );
+    let leading_space = validate_rule(
+        &parse(r#"example.org##.ad:remove-attr( "data-ad")"#),
+        &options(SpecificPlatform::BraveOsLinux),
+    );
+    assert!(leading_space.is_valid(), "{leading_space:?}");
 }
 
 #[test]
