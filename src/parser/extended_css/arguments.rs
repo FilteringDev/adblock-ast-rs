@@ -15,6 +15,8 @@ pub(super) fn parse_argument(
     base_offset: usize,
     context: &mut ParseContext<'_>,
 ) -> Result<ExtendedCssArgument, ParseError> {
+    let lexical_start = start;
+    let lexical_end = end;
     let (start, end) = trim_range(input, start, end);
     context.count_nodes(1)?;
     let value = match role {
@@ -139,7 +141,7 @@ pub(super) fn parse_argument(
         argument.span = Some(source_span(base_offset, start, end)?);
     }
     if context.options().parser.include_raw {
-        argument.raw = Some(input[start..end].to_owned());
+        argument.raw = Some(input[lexical_start..lexical_end].to_owned());
     }
     Ok(argument)
 }

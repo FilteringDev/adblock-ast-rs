@@ -314,6 +314,33 @@ fn rejects_unsafe_ubo_style_declarations_after_conversion() {
 }
 
 #[test]
+fn rejects_unsafe_brave_actions_and_styles_after_conversion() {
+    for input in [
+        r#"example.org##.ad:remove-attr("data-ad")"#,
+        "example.org##.ad:remove-class(/sponsor/)",
+        "example.org#$?#.ad { background: URL(x) }",
+    ] {
+        let error = ExtendedCssConverter
+            .convert(
+                &parse(input),
+                &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
+            )
+            .expect_err("unsafe Brave conversion");
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedExtendedCss,
+            "{input}: {error:?}"
+        );
+    }
+
+    let (_, generated) = convert(
+        "example.org#$?#.ad { top: 0 / /x }",
+        SpecificPlatform::BraveOsLinux,
+    );
+    assert_eq!(generated, "example.org#?#.ad:style(top: 0 / /x)");
+}
+
+#[test]
 fn rejects_kind_name_mismatch_and_lossy_multi_branch_style() {
     let mut mismatch = parse("example.org#?#.ad:has(.sponsor)");
     let ExtendedCssSelectorComponent::Operator(operator) =

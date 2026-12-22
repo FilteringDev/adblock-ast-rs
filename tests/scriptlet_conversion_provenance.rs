@@ -155,6 +155,16 @@ fn brave_scriptlet_conversion_preserves_exact_resource_identity() {
             generate_rule(&converted.rules[0]).unwrap(),
             "example.org##+js(brave-fix.js, argument)"
         );
+        let extensionless = convert_rule(
+            &parse("example.org##+js(brave-fix, argument)"),
+            &ConversionOptions::new(target),
+        )
+        .expect("Brave canonicalizes extensionless resource lookup at runtime");
+        assert!(!extensionless.converted);
+        assert_eq!(
+            generate_rule(&extensionless.rules[0]).unwrap(),
+            "example.org##+js(brave-fix, argument)"
+        );
         let converted = convert_rule(
             &parse("example.org#$#brave-fix.js argument"),
             &ConversionOptions::new(target),
@@ -165,4 +175,29 @@ fn brave_scriptlet_conversion_preserves_exact_resource_identity() {
             "example.org##+js(brave-fix.js, argument)"
         );
     }
+}
+
+#[test]
+fn brave_scriptlet_conversion_enforces_runtime_argument_boundary() {
+    for input in [
+        r#"example.org##+js(brave-fix.js, { "one": true })"#,
+        "example.org##+js(brave-fix, {})",
+    ] {
+        let error = convert_rule(
+            &parse(input),
+            &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
+        )
+        .expect_err("Brave rejects one object-syntax scriptlet argument");
+        assert_eq!(error.kind(), ConversionErrorKind::InvalidRule);
+        assert!(error.message().contains("object-syntax"), "{error:?}");
+    }
+    let two_arguments = convert_rule(
+        &parse(r#"example.org##+js(brave-fix.js, { "one": true }, second)"#),
+        &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
+    )
+    .expect("Brave permits variadic ordinary arguments");
+    assert_eq!(
+        generate_rule(&two_arguments.rules[0]).unwrap(),
+        r#"example.org##+js(brave-fix.js, { "one": true }, second)"#
+    );
 }

@@ -571,15 +571,23 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
-        Self::consumer_all(platform)
+        let catalog = Self::consumer_all(platform);
+        if let Some(exact) = catalog.iter().find(|data| data.metadata.name == name) {
+            return Some(exact);
+        }
+        if name.ends_with(".js") {
+            return None;
+        }
+        catalog
             .iter()
-            .find(|data| data.metadata.name == name)
+            .find(|data| data.metadata.name.strip_suffix(".js") == Some(name))
     }
 
     fn consumer_exists(name: &str) -> bool {
-        super::generated::BRAVE_SCRIPTLET_DATA
-            .iter()
-            .any(|data| data.metadata.name == name)
+        super::generated::BRAVE_SCRIPTLET_DATA.iter().any(|data| {
+            data.metadata.name == name
+                || (!name.ends_with(".js") && data.metadata.name.strip_suffix(".js") == Some(name))
+        })
     }
 
     fn consumer_all(platform: SpecificPlatform) -> &'static [Self] {

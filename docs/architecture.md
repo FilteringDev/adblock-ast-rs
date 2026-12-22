@@ -74,7 +74,7 @@ The implemented stack supports five distinct contracts:
 | Host runtime | `extended_css_runtime` evaluates typed operations through caller-supplied DOM capabilities and returns bounded action/observation plans | That a browser performed the plan |
 | Browser/platform execution | Not implemented by this crate or its oracle tooling | Passing syntax, simulation, or host-planning stages cannot fill this gap |
 
-The seven conformance implementation layers reconcile to the public surface as
+The eight conformance implementation layers reconcile to the public surface as
 follows:
 
 | Layer | Implemented correction | Final public boundary |
@@ -86,6 +86,7 @@ follows:
 | 5. Host runtime semantics | Product profiles and explicit host-owned extended-CSS action plans | In-process host planning, not embedded browser execution |
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
+| 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and 60-name scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or admission of newer cache-only names |
 
 The 2026-12-22 cached-reference review inventoried 33 Git worktrees and compared
 their `HEAD`, exact pins, selected blobs, and required Gitlinks. It did not

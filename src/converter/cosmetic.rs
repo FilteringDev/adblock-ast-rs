@@ -123,6 +123,13 @@ fn convert_html(
     rule: &HtmlFilteringRule,
     options: &ConversionOptions,
 ) -> Result<HtmlFilteringRule, ConversionError> {
+    if options.target_output_product() == AdblockProduct::Brave {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            "Brave does not support HTML filtering rules",
+            rule.metadata.span,
+        ));
+    }
     if options.target_output_product() == AdblockProduct::AdblockPlus {
         return Err(error_at(
             ConversionErrorKind::UnsupportedSyntax,

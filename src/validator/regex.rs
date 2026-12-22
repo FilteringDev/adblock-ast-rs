@@ -34,7 +34,9 @@ pub use model::{
 };
 
 pub(crate) use crate::regex::is_committed_network_regex;
-pub(crate) use extraction::{ProceduralRegexArgument, procedural_regex_arguments};
+pub(crate) use extraction::{
+    ProceduralRegexArgument, procedural_action_arguments, procedural_regex_arguments,
+};
 
 use extraction::extract_literal;
 use scanner::Scanner;

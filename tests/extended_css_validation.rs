@@ -248,6 +248,60 @@ fn enforces_ubo_safe_style_declaration_restrictions() {
 }
 
 #[test]
+fn enforces_brave_action_argument_and_style_boundaries() {
+    for input in [
+        "example.org##.ad:remove-attr(data-ad)",
+        "example.org##.ad:remove-class(sponsor)",
+        r#"example.org##.ad:remove-attr( "data-ad")"#,
+        "example.org##.ad:remove-class( /sponsor/)",
+        "example.org##.ad:style(top: 0 / /x)",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+
+    for input in [
+        r#"example.org##.ad:remove-attr("data-ad")"#,
+        "example.org##.ad:remove-attr(/data-.*/)",
+        "example.org##.ad:remove-class('sponsor')",
+        "example.org##.ad:remove-class(/sponsor/)",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("quoted or regex")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+
+    for declarations in [
+        "background: image-set(x 1x)",
+        "background: URL(x)",
+        r#"content: '\61'"#,
+        "color: /* comment */ red",
+    ] {
+        let input = format!("example.org##.ad:style({declarations})");
+        let result = ExtendedCssValidator::validate(
+            &parse(&input),
+            &options(SpecificPlatform::BraveOsLinux),
+        );
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("unsafe")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
 fn separates_wblock_content_blocker_from_scripts_extension_capabilities() {
     let procedural = parse("example.org#?#.ad:has-text(foo)");
     assert!(

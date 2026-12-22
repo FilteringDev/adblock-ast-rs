@@ -150,15 +150,25 @@ impl ExtendedCssCapability {
                 || self.empty_argument_dialects.contains(&dialect))
     }
 
-    /// Returns whether uBO-style declaration restrictions apply to a style
-    /// argument in `dialect`.
+    /// Returns whether declaration restrictions apply to a style argument in
+    /// `dialect`.
     #[must_use]
     pub fn requires_safe_style_declarations(&self, dialect: ExtendedCssDialect) -> bool {
         self.canonical_name == "style"
             && matches!(
                 dialect,
-                ExtendedCssDialect::UBlockOrigin | ExtendedCssDialect::WBlock
+                ExtendedCssDialect::UBlockOrigin
+                    | ExtendedCssDialect::Brave
+                    | ExtendedCssDialect::WBlock
             )
+    }
+
+    /// Returns whether `dialect` rejects action arguments beginning directly
+    /// with quote or regular-expression delimiters.
+    #[must_use]
+    pub fn forbids_quoted_or_regex_argument_prefix(&self, dialect: ExtendedCssDialect) -> bool {
+        dialect == ExtendedCssDialect::Brave
+            && matches!(self.canonical_name, "remove-attr" | "remove-class")
     }
 
     /// Returns supported source dialects in deterministic declaration order.
