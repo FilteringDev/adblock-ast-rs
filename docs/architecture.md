@@ -87,19 +87,20 @@ follows:
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
 
-The 2026-12-18 cached-reference review inventoried 33 Git worktrees and compared
+The 2026-12-22 cached-reference review inventoried 33 Git worktrees and compared
 their `HEAD`, exact pins, selected blobs, and required Gitlinks. It did not
 infer equivalence from a commit alone. The complete sanitized classification is
 in [the cached reference audit](reference-audit.md). The reviewed public
-`HEAD` comparisons that require product-specific follow-up are:
+source refreshes and remaining product-specific deferrals are:
 
 | Source | Pinned snapshot | `HEAD` review | Decision |
 | --- | --- | --- | --- |
-| wBlock regex oracle | `f00169f643a6b550c411697a0708e7f1cb0370b8` | Selected regex/network blobs now enforce wide-step, expansion, and group-depth bounds while `webkit.rs` remains exact | Refresh the pin with matching static profile limits and focused DNR fixtures. |
-| wBlock extended CSS oracle | `f00169f643a6b550c411697a0708e7f1cb0370b8` | Selected AST/parser/compiler blobs were reviewed at the same exact `HEAD` | Refresh the cosmetic pin without changing the parser/runtime evidence boundary. |
-| Brave `adblock-resources` | `65b02464a4e9a26d7d030adeda029efa444927f0` | Selected metadata/generated resource blobs were verified at the exact cached `HEAD`; the source contains 60 resource names versus the earlier 41 | Refresh the independently authored redirect-name facts and generated catalog. No resource payload or implementation is copied. |
-| uBlock network/scriptlets | `092e026a64b2e35afddd4c44bb02c65800e242b7` | Reviewed long-plain-pattern representation and the exact `zee-media-video.js` addition; procedural parser/runtime selected blobs remained exact | Move the reference, regex, extended-CSS, and uBOL child pins together with focused matching/DNR and scriptlet-arity evidence. |
-| AdGuard syntax documentation | `c5b4779445739b2ac66c2723ea17684aff03ef60` | `f8718d375ed44cd7e248e05ee2ca6d3553b3e5c3`; the selected document changed | Retain the admitted source document until product-specific semantics and provenance are reviewed. |
+| Brave `adblock-resources` | `65b02464a4e9a26d7d030adeda029efa444927f0` | `70528df4d81c381d5b8073eabe52f3a9ef64489c` changes the selected metadata/generated blobs and adds three names beyond the admitted 60-name catalog | Keep the new names unknown and leave generated behavior unchanged until name, argument-role, payload, and authority review exists. |
+| Brave `adblock-rust` | `1108c61472dd5a29ae56388ee936048c4fe5a69f` | `f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3` changes the selected Cargo manifest and engine blob while the selected cosmetic blob remains exact | Keep the reviewed pin until focused consumer and matching behavior is reviewed. |
+| uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
+| AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
+| AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit shared limited-value validation as behavior-only evidence; generated value metadata remains unchanged. |
+| AdGuard syntax documentation | `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc` | The selected document changed with product-specific `$reason`, exception-precedence, MV3 removal, and include descriptions | Refresh the exact documentation source while deferring generic semantic, compatibility, and conversion claims. |
 
 The selected-pin checks establish content identity, not that a newer public
 revision is equivalent. Pin freshness is intentionally advisory: a moving

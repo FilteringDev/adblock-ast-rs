@@ -127,7 +127,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: AdguardTeam/SafariConverterLib
-          ref: 44a3ba4a78f8fa6876e307b8aef3e2ae481f71b8
+          ref: aad394473df70a18e92c6ade5bb90e6cc8af4df6
           path: reference-stage/safari-extended-css
           persist-credentials: false
           submodules: false

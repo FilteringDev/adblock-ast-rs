@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: AdguardTeam/KnowledgeBase
-          ref: c5b4779445739b2ac66c2723ea17684aff03ef60
+          ref: d02b3373b231fbe2ac34e967d1d8b5278d3d63bc
           path: reference-stage/knowledge-base
           persist-credentials: false
 
@@ -40,7 +40,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: AdguardTeam/Scriptlets
-          ref: 19382cface711699cc3b57d2941f65a307cf5173
+          ref: f7bbcc42553d8398e6a8780ef885848172f70dd5
           path: reference-stage/scriptlets
           persist-credentials: false
 

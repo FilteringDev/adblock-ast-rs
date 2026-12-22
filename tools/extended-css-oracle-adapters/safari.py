@@ -11,7 +11,7 @@ import subprocess
 import sys
 
 
-EXPECTED_COMMIT = "44a3ba4a78f8fa6876e307b8aef3e2ae481f71b8"
+EXPECTED_COMMIT = "aad394473df70a18e92c6ade5bb90e6cc8af4df6"
 EXPECTED_SWIFT = "6.4.3"
 WORKER = Path(__file__).with_name("safari_extended_worker.swift")
 
