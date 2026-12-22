@@ -598,6 +598,7 @@ def _scriptlet_value_contract(
             "minimum_integer",
             "maximum_integer",
             "double_quoted_values",
+            "ascii_case_folding",
         },
         context,
     )
@@ -608,8 +609,8 @@ def _scriptlet_value_contract(
         catalog_path, source_key, source_path, source_manifest
     )
     syntax = as_string(raw.get("syntax"), f"{context}.syntax")
-    if syntax != "AdGuard":
-        fail(f"{context}: limited-value facts must be explicitly AdGuard-scoped")
+    if syntax not in {"AdGuard", "UBlockOrigin"}:
+        fail(f"{context}: limited-value syntax must be explicitly product-scoped")
     parameter = as_string(raw.get("parameter"), f"{context}.parameter")
     cookie_scriptlets = tuple(
         string_list(raw.get("cookie_scriptlets"), f"{context}.cookie_scriptlets")
@@ -667,6 +668,10 @@ def _scriptlet_value_contract(
             raw.get("double_quoted_values"),
             f"{context}.double_quoted_values",
         ),
+        as_bool(
+            raw.get("ascii_case_folding"),
+            f"{context}.ascii_case_folding",
+        ),
         source.repository,
         source.commit,
         source_path,
@@ -718,10 +723,17 @@ def _consumer_modifier_set(
     if not identity.startswith("consumer-modifiers/"):
         fail(f"{context}: identity must begin with consumer-modifiers/")
     consumer = as_string(raw.get("consumer"), f"{context}.consumer")
-    if consumer not in {"UBlockOrigin", "UBlockOriginLite", "Brave", "Firefox", "WBlock"}:
+    if consumer not in {
+        "UBlockOrigin",
+        "UBlockOriginLite",
+        "Brave",
+        "Firefox",
+        "WBlock",
+        "WBlockSafariDnr",
+    }:
         fail(f"{context}: unknown consumer {consumer!r}")
     stage = as_string(raw.get("stage"), f"{context}.stage")
-    if stage not in {"Source", "Mv2", "Dnr"}:
+    if stage not in {"Source", "Mv2", "Dnr", "WebKit", "SafariDnr"}:
         fail(f"{context}: unknown consumer modifier stage {stage!r}")
     names = tuple(string_list(raw.get("names"), f"{context}.names"))
     if not names or tuple(sorted(set(names))) != tuple(sorted(names)):

@@ -176,15 +176,31 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
         self.assertTrue(outbound.entries[0].data["parameters_variadic"])
-        self.assertEqual(len(resources), 2)
+        self.assertEqual(len(resources), 3)
+        brave_resources = [
+            resource
+            for resource in resources
+            if resource.repository == "brave/adblock-resources"
+        ]
         self.assertTrue(
-            all(resource.repository == "brave/adblock-resources" for resource in resources)
+            all(resource.repository == "brave/adblock-resources" for resource in brave_resources)
         )
-        for resource in resources:
+        self.assertEqual(len(brave_resources), 2)
+        for resource in brave_resources:
             self.assertIn("brave-fix.js", resource.names)
             self.assertNotIn("noop.js", resource.names)
-        self.assertEqual(len(value_contracts), 1)
-        values = value_contracts[0]
+        wblock_trust = next(
+            resource
+            for resource in resources
+            if resource.identity == "consumer/wblock/trusted-scriptlets"
+        )
+        self.assertIn("adg:js", wblock_trust.names)
+        self.assertEqual(len(value_contracts), 2)
+        values = next(
+            value
+            for value in value_contracts
+            if value.identity == "scriptlet-values/adguard-limited-values"
+        )
         self.assertEqual(values.repository, "AdguardTeam/Scriptlets")
         self.assertEqual(values.syntax, "AdGuard")
         self.assertEqual(values.minimum_integer, -32767)
@@ -194,7 +210,15 @@ class PlatformAndAliasTests(unittest.TestCase):
         self.assertIn("", values.storage_keywords)
         self.assertIn("set-cookie", values.cookie_scriptlets)
         self.assertIn("set-session-storage-item.js", values.storage_scriptlets)
-        self.assertEqual(len(modifier_sets), 9)
+        wblock_values = next(
+            value
+            for value in value_contracts
+            if value.identity == "scriptlet-values/wblock-limited-values"
+        )
+        self.assertEqual(wblock_values.repository, "0xCUB3/wBlock")
+        self.assertEqual(wblock_values.syntax, "UBlockOrigin")
+        self.assertTrue(wblock_values.ascii_case_folding)
+        self.assertEqual(len(modifier_sets), 11)
         by_stage = {
             (modifier_set.consumer, modifier_set.stage): modifier_set
             for modifier_set in modifier_sets
@@ -208,8 +232,26 @@ class PlatformAndAliasTests(unittest.TestCase):
             "requestheader", by_stage[("UBlockOriginLite", "Dnr")].names
         )
         self.assertNotIn("rewrite", by_stage[("Firefox", "Mv2")].names)
+        self.assertIn(
+            "removeparam",
+            next(
+                modifier_set
+                for modifier_set in modifier_sets
+                if modifier_set.identity
+                == "consumer-modifiers/wblock/safari-dnr-removeparam"
+            ).names,
+        )
+        self.assertIn(
+            "redirect",
+            next(
+                modifier_set
+                for modifier_set in modifier_sets
+                if modifier_set.identity
+                == "consumer-modifiers/wblock/safari-dnr-redirect"
+            ).names,
+        )
         self.assertEqual(len(modifier_shapes), 16)
-        self.assertEqual(len(manifests), 32)
+        self.assertEqual(len(manifests), 36)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -224,13 +266,17 @@ class PlatformAndAliasTests(unittest.TestCase):
             "pub static BRAVE_SCRIPTLET_DATA: &[ScriptletData] = &[",
             generated,
         )
-        for name in resources[0].names:
+        for name in brave_resources[0].names:
             self.assertIn(generator.indent(generator.render_brave_redirect(name), 4), generated)
-        for name in resources[1].names:
+        for name in brave_resources[1].names:
             self.assertIn(
                 generator.indent(generator.render_brave_scriptlet(name), 4),
                 generated,
             )
+        self.assertIn(
+            "pub static WBLOCK_TRUSTED_SCRIPTLET_NAMES: &[&str] = &[",
+            generated,
+        )
         self.assertIn(
             generator.indent(
                 generator.render_scriptlet_value_contract(value_contracts[0]), 4

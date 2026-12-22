@@ -410,11 +410,27 @@ pub(super) fn built_in_support(
     }
     match feature {
         SyntaxFeature::RuleFamily(family) => rule_family_support(platform, *family),
-        SyntaxFeature::NetworkModifier(name) => table_support(modifiers(), name, platform),
+        SyntaxFeature::NetworkModifier(name) => {
+            if platform.is_wblock_content_blocker()
+                && matches!(name.as_ref(), "redirect" | "redirect-rule" | "rewrite")
+            {
+                FeatureSupport::Unsupported
+            } else {
+                table_support(modifiers(), name, platform)
+            }
+        }
+        SyntaxFeature::Redirect(_) if platform.is_wblock_content_blocker() => {
+            FeatureSupport::Unsupported
+        }
         SyntaxFeature::Redirect(name) => table_support(redirects(), name, platform),
         SyntaxFeature::ScriptletInjection(name) => {
             if platform.is_wblock_content_blocker() {
                 FeatureSupport::Unsupported
+            } else if platform.product() == AdblockProduct::WBlock {
+                wblock_scriptlet_compat_name(name.as_ref())
+                    .map_or(FeatureSupport::Unsupported, |name| {
+                        table_support(scriptlets(), name, platform)
+                    })
             } else {
                 table_support(scriptlets(), name, platform)
             }
@@ -432,6 +448,24 @@ pub(super) fn built_in_support(
     }
 }
 
+fn wblock_scriptlet_compat_name(name: &str) -> Option<&str> {
+    let name = name.strip_suffix(".js").unwrap_or(name);
+    if name.ends_with(".js")
+        || (name.starts_with("ubo-")
+            && matches!(
+                name.strip_prefix("ubo-").unwrap_or(name),
+                "set-cookie"
+                    | "set-cookie-reload"
+                    | "set-local-storage-item"
+                    | "set-session-storage-item"
+            ))
+    {
+        None
+    } else {
+        Some(name)
+    }
+}
+
 pub(super) fn rule_family_support(
     platform: SpecificPlatform,
     family: RuleFamily,
@@ -445,10 +479,13 @@ pub(super) fn rule_family_support(
         matches!(family, Network | Comment)
     } else {
         match family {
-            Network | Host | Cosmetic | Comment | ElementHiding | CssInjection => true,
+            Network | Host | Cosmetic | Comment => true,
+            ElementHiding => true,
+            CssInjection => !platform.is_wblock_content_blocker(),
             HtmlFiltering => {
-                platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
-                    || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin)
+                platform.product() != AdblockProduct::WBlock
+                    && (platform.accepts_syntax(crate::nodes::AdblockSyntax::AdGuard)
+                        || platform.accepts_syntax(crate::nodes::AdblockSyntax::UBlockOrigin))
             }
             JsInjection => {
                 !platform.is_wblock_content_blocker()
@@ -626,6 +663,19 @@ pub(super) fn trust_gated_support(
         return FeatureSupport::Unsupported;
     }
     match syntax {
+        TrustGatedSyntax::RawJavaScript => {
+            if platform.product() == AdblockProduct::WBlock {
+                if platform.is_wblock_content_blocker()
+                    || !crate::compatibility_tables::WBLOCK_TRUSTED_SCRIPTLETS.contains(&"adg:js")
+                {
+                    FeatureSupport::Unsupported
+                } else {
+                    FeatureSupport::Supported
+                }
+            } else {
+                FeatureSupport::Unsupported
+            }
+        }
         TrustGatedSyntax::Scriptlet(name) => {
             if platform.product() == AdblockProduct::Brave {
                 let Some(data) = scriptlets().single(name, platform) else {

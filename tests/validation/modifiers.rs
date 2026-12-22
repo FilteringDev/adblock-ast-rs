@@ -292,6 +292,13 @@ fn consumer_modifier_validation_never_uses_another_product_union() {
         );
     }
 
+    for supported in ["ads$redirect=noop.js", "ads$removeparam=utm_source"] {
+        assert!(
+            validate_rule(&parse(supported), &options(S::WblockExtSafariMacos)).is_valid(),
+            "{supported}"
+        );
+    }
+
     for unsupported in [
         "ads$redirect-rule=noop.js",
         "ads$requestheader=x-requested-with",
@@ -304,7 +311,7 @@ fn consumer_modifier_validation_never_uses_another_product_union() {
             result
                 .errors
                 .iter()
-                .any(|error| error.message().contains("DNR stage")),
+                .any(|error| error.message().contains("WebKit stage")),
             "{unsupported}: {:?}",
             result.errors
         );

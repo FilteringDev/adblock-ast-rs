@@ -8,8 +8,8 @@ use super::{
     SourceRowManifest,
 };
 
-pub const GENERATED_SCHEMA_VERSION: u32 = 5;
-pub const GENERATOR_VERSION: u32 = 5;
+pub const GENERATED_SCHEMA_VERSION: u32 = 6;
+pub const GENERATOR_VERSION: u32 = 6;
 pub const GENERATED_AT_SOURCE_COMMIT: &str = "0df6bfec6a1321499de025486a16851a90a59fe3";
 pub const GENERATED_AGGREGATE_SHA256: &str = "802783cb0d3998e0d9b881b6322e42731bc389b48e42aaf320bb31afe612ee21";
 pub const MODIFIER_ROW_COUNT: usize = 58;
@@ -3193,6 +3193,32 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 43,
     },
     SourceRowManifest {
+        identity: "consumer-modifiers/wblock/safari-dnr-redirect",
+        provenance: Provenance {
+            repository: "0xCUB3/wBlock",
+            commit: "f00169f643a6b550c411697a0708e7f1cb0370b8",
+            path: "wBlockCoreService/RedirectDNRRules.swift",
+            blob_sha: "e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0",
+            license: "GPL-3.0-or-later",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Modifier,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "consumer-modifiers/wblock/safari-dnr-removeparam",
+        provenance: Provenance {
+            repository: "0xCUB3/wBlock",
+            commit: "f00169f643a6b550c411697a0708e7f1cb0370b8",
+            path: "wBlockCoreService/RemoveParamDNRRuleGenerator.swift",
+            blob_sha: "2e33673f934717f3d8e6012f913b27b9f20cac3e",
+            license: "GPL-3.0-or-later",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Modifier,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
         identity: "consumer-modifiers/wblock/source",
         provenance: Provenance {
             repository: "0xCUB3/wBlock",
@@ -3232,6 +3258,19 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 60,
     },
     SourceRowManifest {
+        identity: "consumer/wblock/trusted-scriptlets",
+        provenance: Provenance {
+            repository: "0xCUB3/wBlock",
+            commit: "f00169f643a6b550c411697a0708e7f1cb0370b8",
+            path: "Packages/wblock-engine/crates/wbe/src/parse/cosmetic.rs",
+            blob_sha: "3b91b3cdcdd362a5b61330d725652e1f45cf87da",
+            license: "GPL-3.0-or-later",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Scriptlet,
+        },
+        entry_count: 7,
+    },
+    SourceRowManifest {
         identity: "scriptlet-values/adguard-limited-values",
         provenance: Provenance {
             repository: "AdguardTeam/Scriptlets",
@@ -3239,6 +3278,19 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
             path: "src/helpers/limited-value-utils.ts",
             blob_sha: "eb01179cb6b250af0d2c17c5c9a63dde25935999",
             license: "GPL-3.0",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Scriptlet,
+        },
+        entry_count: 1,
+    },
+    SourceRowManifest {
+        identity: "scriptlet-values/wblock-limited-values",
+        provenance: Provenance {
+            repository: "0xCUB3/wBlock",
+            commit: "f00169f643a6b550c411697a0708e7f1cb0370b8",
+            path: "Packages/wblock-engine/crates/wbe/src/parse/cosmetic.rs",
+            blob_sha: "3b91b3cdcdd362a5b61330d725652e1f45cf87da",
+            license: "GPL-3.0-or-later",
             kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
             category: CompatibilityCategory::Scriptlet,
         },
@@ -3297,6 +3349,8 @@ pub const SOURCE_ROW_MANIFEST: &[SourceRowManifest] = &[
         entry_count: 1,
     }
 ];
+
+pub static WBLOCK_TRUSTED_SCRIPTLET_NAMES: &[&str] = &["adg:js", "adg:prevent-innerHTML", "adg:set-attr", "trusted-set-cookie", "trusted-set-cookie-reload", "trusted-set-local-storage-item", "trusted-set-session-storage-item"];
 
 pub static BRAVE_REDIRECT_DATA: &[RedirectData] = &[
     RedirectData {
@@ -5419,6 +5473,23 @@ pub static SCRIPTLET_VALUE_CONTRACTS: &[ScriptletValueContract] = &[
         minimum_integer: -32767,
         maximum_integer: 32767,
         double_quoted_values: true,
+        ascii_case_folding: false,
+    },
+    ScriptletValueContract {
+        identity: "scriptlet-values/wblock-limited-values",
+        syntax: "UBlockOrigin",
+        parameter: "value",
+        cookie_scriptlets: &["set-cookie", "set-cookie-reload", "set-cookie-reload.js", "set-cookie.js"],
+        storage_scriptlets: &["set-local-storage-item", "set-local-storage-item.js", "set-session-storage-item", "set-session-storage-item.js"],
+        shared_keywords: &["accept", "accepted", "agree", "all", "allow", "allowed", "approved", "checked", "closed", "decline", "declined", "denied", "deny", "disable", "disabled", "disagree", "disallow", "disapproved", "dismiss", "dismissed", "done", "enable", "enabled", "essential", "f", "false", "forbidden", "forever", "functional", "given", "granted", "hidden", "hide", "mandatory", "n", "necessary", "next", "no", "none", "nonessential", "notaccepted", "off", "ok", "on", "reject", "rejected", "required", "set", "t", "true", "unchecked", "unset", "y", "yes"],
+        storage_keywords: &["", "\"\"", "[]", "null", "undefined", "{}"],
+        empty_array_keyword: "emptyArr",
+        empty_object_keyword: "emptyObj",
+        remove_keyword: "$remove$",
+        minimum_integer: -32767,
+        maximum_integer: 32767,
+        double_quoted_values: true,
+        ascii_case_folding: true,
     }
 ];
 
@@ -5555,8 +5626,38 @@ pub static CONSUMER_MODIFIER_SETS: &[ConsumerModifierSet] = &[
             category: CompatibilityCategory::Modifier,
         },
         consumer: ModifierConsumer::WBlock,
-        stage: ModifierStage::Dnr,
+        stage: ModifierStage::WebKit,
         names: &["_", "1p", "3p", "all", "badfilter", "beacon", "css", "denyallow", "doc", "document", "domain", "ehide", "elemhide", "empty", "first-party", "font", "frame", "from", "genericblock", "generichide", "ghide", "image", "important", "match-case", "media", "mp4", "object", "object-subrequest", "other", "ping", "redirect", "rewrite", "script", "shide", "specifichide", "stylesheet", "subdocument", "third-party", "to", "top", "websocket", "xhr", "xmlhttprequest"],
+    },
+    ConsumerModifierSet {
+        identity: "consumer-modifiers/wblock/safari-dnr-removeparam",
+        provenance: Provenance {
+            repository: "0xCUB3/wBlock",
+            commit: "f00169f643a6b550c411697a0708e7f1cb0370b8",
+            path: "wBlockCoreService/RemoveParamDNRRuleGenerator.swift",
+            blob_sha: "2e33673f934717f3d8e6012f913b27b9f20cac3e",
+            license: "GPL-3.0-or-later",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Modifier,
+        },
+        consumer: ModifierConsumer::WBlockSafariDnr,
+        stage: ModifierStage::SafariDnr,
+        names: &["removeparam"],
+    },
+    ConsumerModifierSet {
+        identity: "consumer-modifiers/wblock/safari-dnr-redirect",
+        provenance: Provenance {
+            repository: "0xCUB3/wBlock",
+            commit: "f00169f643a6b550c411697a0708e7f1cb0370b8",
+            path: "wBlockCoreService/RedirectDNRRules.swift",
+            blob_sha: "e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0",
+            license: "GPL-3.0-or-later",
+            kind: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
+            category: CompatibilityCategory::Modifier,
+        },
+        consumer: ModifierConsumer::WBlockSafariDnr,
+        stage: ModifierStage::SafariDnr,
+        names: &["redirect"],
     }
 ];
 

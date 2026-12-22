@@ -31,6 +31,7 @@ mod scriptlet_values;
 mod tables;
 
 use catalog::reserved_platform_availability;
+pub(crate) use generated::WBLOCK_TRUSTED_SCRIPTLET_NAMES as WBLOCK_TRUSTED_SCRIPTLETS;
 pub(crate) use models::ScriptletValueContract;
 
 pub use catalog::{PlatformAvailability, PlatformDescriptor, SpecificPlatform};
@@ -70,7 +71,9 @@ pub use regex::{
     PlatformRegexBehavior, RegexContextBehavior, RegexEngine, RegexStage, RegexStageAvailability,
     RegexStageProfile, built_in_regex_behavior,
 };
-pub use scriptlet_values::{ScriptletValueConstraint, scriptlet_value_constraint};
+pub use scriptlet_values::{
+    ScriptletValueConstraint, scriptlet_value_constraint, wblock_scriptlet_value_constraint,
+};
 
 pub(crate) use consumer_modifiers::known_consumer_name_public as consumer_modifier_known;
 pub(crate) use consumer_modifiers::{

@@ -8,6 +8,12 @@ protected tag is pushed.
 
 ### Added
 
+- Enforce wBlock's native WebKit, Scripts-extension runtime, and Safari DNR
+  delivery lanes independently: extension actions retain exact source-stage
+  provenance, content-blocker/runtime-only syntax fails closed, and admitted
+  raw JavaScript and selected cookie/storage scriptlets require the exact
+  trust or limited-value contract.
+
 - Add exact, separately provenanced Brave, Firefox, wBlock, and uBO/uBOL
   modifier-stage capability rows, including current uBO request/response
   header, top, URL-skip, and URI-transform spellings and fail-closed DNR

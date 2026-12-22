@@ -382,6 +382,17 @@ required stage retains the spelling, so a source-recognized modifier which a
 DNR compiler drops cannot widen into a plain block. The generated AGTree
 compatibility data remains unchanged and independently manifested.
 
+wBlock modifier actions are resolved per delivery lane. Ordinary network
+admission stays on the exact native WebKit path, while `$redirect`,
+`$redirect-rule`, and `$removeparam` on Scripts targets use the separately
+admitted Safari DNR evidence. Native WebKit targets do not claim redirect
+semantics merely because the WBE parser recognizes the action; unsupported
+actions remain explicit stage failures. Procedural cosmetics, style/remove
+actions, and regex cosmetic domains belong to the Scripts runtime, while
+native WebKit selectors remain ordinary static hides. HTML filtering and
+intentionally raw rules are rejected for wBlock targets rather than returned
+without semantic inspection.
+
 The validator maps analyzer output by origin instead of treating every regex
 diagnostic as invalid syntax: structural defects are `InvalidValue`, explicit
 profile rejection is `UnsupportedPlatform`, and unknown/opaque support is an
@@ -547,6 +558,16 @@ exact aliases, one pair of double quotes, signed -32767..32767 integers, and
 storage-only `[]`, `{}`, `""`, empty, and `$remove$` values. The facts are
 syntax- and product-specific, do not constrain uBO, Brave, or trusted
 scriptlets, and do not promote a newer uncached snapshot.
+
+The reviewed wBlock parser contributes a separate uBlock-syntax value
+contract for non-trusted cookie and local/session-storage scriptlets. It uses
+the exact ASCII folding, `emptyArr`/`emptyObj`, storage-only empty/remove
+values, and signed bounded-integer facts from the pinned parser. Raw
+JavaScript and wBlock's trusted-only scriptlets require both trusted-list
+provenance and eligible trusted-resource execution; AdGuard-style
+`set-attr`/`prevent-innerHTML` gates are not inherited by the corresponding
+uBlock-style spelling. Conversion still rejects raw JavaScript when no proven
+output serialization exists.
 
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from

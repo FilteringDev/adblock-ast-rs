@@ -35,6 +35,13 @@ pub fn evaluate_extended_css_rule<A: ExtendedCssDomAdapter>(
     let profile = options
         .profile
         .unwrap_or_else(|| ExtendedCssRuntimeProfile::for_dialect(rule.dialect));
+    if !profile.runtime_available {
+        return Err(error(
+            ExtendedCssRuntimeErrorKind::UnsupportedCapability,
+            "extended-CSS runtime is unavailable on the selected delivery lane",
+            rule.metadata.span,
+        ));
+    }
     let mut observations = Vec::new();
     if let Some(modifiers) = &rule.modifiers {
         for modifier in &modifiers.children {

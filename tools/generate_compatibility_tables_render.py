@@ -358,6 +358,8 @@ def render_scriptlet_value_contract(contract: ScriptletValueContract) -> str:
             f"    maximum_integer: {contract.maximum_integer},",
             "    double_quoted_values: "
             f"{str(contract.double_quoted_values).lower()},",
+            "    ascii_case_folding: "
+            f"{str(contract.ascii_case_folding).lower()},",
             "}",
         ]
     )
@@ -480,6 +482,18 @@ def generate_source(
                         for name in resource_catalog.names
                     )
                     + "\n];",
+                ]
+            )
+        elif (
+            resource_catalog.identity == "consumer/wblock/trusted-scriptlets"
+            and resource_catalog.category == "Scriptlet"
+        ):
+            lines.extend(
+                [
+                    "",
+                    "pub static WBLOCK_TRUSTED_SCRIPTLET_NAMES: &[&str] = "
+                    + rust_string_slice(resource_catalog.names)
+                    + ";",
                 ]
             )
     if scriptlet_value_contracts:

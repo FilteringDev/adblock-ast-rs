@@ -136,6 +136,116 @@ fn adguard_cookie_and_storage_scriptlet_values_are_product_specific() {
 }
 
 #[test]
+fn wblock_cookie_storage_values_and_trust_are_exactly_scoped() {
+    let wblock = options(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "example.org##+js(set-cookie.js, consent, NECESSARY)",
+        "example.org##+js(set-cookie-reload.js, consent, -32767)",
+        "example.org##+js(set-local-storage-item.js, consent, emptyArr)",
+        r#"example.org##+js(set-session-storage-item.js, consent, "")"#,
+    ] {
+        let result = validate_rule(&parse(input), &wblock);
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+    for input in [
+        "example.org##+js(set-cookie.js, consent, oK)",
+        "example.org##+js(set-cookie.js, consent, custom)",
+        "example.org##+js(set-local-storage-item.js, consent, custom)",
+    ] {
+        let result = validate_rule(&parse(input), &wblock);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("limited wBlock")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+    assert!(
+        !validate_rule(
+            &parse("example.org##+js(set-cookie.js.js, consent, necessary)"),
+            &wblock,
+        )
+        .is_valid()
+    );
+    assert!(
+        !validate_rule(
+            &parse("example.org##+js(ubo-set-cookie, consent, necessary)"),
+            &wblock,
+        )
+        .is_valid()
+    );
+    assert!(
+        !validate_rule(
+            &parse("example.org##+js(set-cookie.js, consent, necessary, /nested)"),
+            &wblock,
+        )
+        .is_valid()
+    );
+
+    let adguard_set_attr = parse("#%#//scriptlet('set-attr', '.ad', 'data-state', 'custom')");
+    let untrusted = validate_rule(&adguard_set_attr, &wblock);
+    assert!(
+        untrusted
+            .errors
+            .iter()
+            .any(|error| error.kind() == ValidationErrorKind::TrustRequired)
+    );
+    let trusted = wblock
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true);
+    assert!(
+        validate_rule(&adguard_set_attr, &trusted).is_valid(),
+        "{:?}",
+        validate_rule(&adguard_set_attr, &trusted).errors
+    );
+    assert!(
+        validate_rule(
+            &parse("example.org##+js(set-attr.js, .ad, data-state, custom)"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+
+    let trusted_cookie = parse("example.org##+js(trusted-set-cookie.js, session, custom)");
+    assert!(
+        validate_rule(
+            &trusted_cookie,
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .errors
+        .iter()
+        .any(|error| error.kind() == ValidationErrorKind::TrustRequired),
+        "{:?}",
+        validate_rule(
+            &trusted_cookie,
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .errors
+    );
+    assert!(
+        validate_rule(&trusted_cookie, &trusted).is_valid(),
+        "{:?}",
+        validate_rule(&trusted_cookie, &trusted).errors
+    );
+    assert!(
+        validate_rule(
+            &parse("example.org#@#+js(trusted-set-cookie.js, session, custom)"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+    assert!(
+        !validate_rule(
+            &parse("example.org##+js(trusted-set-cookie.js, session, custom, 2months, /)",),
+            &trusted,
+        )
+        .is_valid()
+    );
+}
+
+#[test]
 fn brave_resource_scriptlets_are_names_only_with_unknown_arguments() {
     for input in [
         "example.org##+js(brave-fix.js)",

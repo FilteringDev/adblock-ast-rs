@@ -6,22 +6,25 @@ use crate::nodes::AdblockSyntax;
 pub enum ScriptletValueConstraint {
     Cookie,
     Storage,
+    WBlockCookie,
+    WBlockStorage,
 }
 
 impl ScriptletValueConstraint {
     /// Returns whether `value` is admitted by the exact scriptlet constraint.
     #[must_use]
     pub fn accepts(self, value: &str) -> bool {
-        let Some(contract) = generated_contract() else {
+        let Some(contract) = self.contract() else {
             return false;
         };
+        let storage = matches!(self, Self::Storage | Self::WBlockStorage);
         let is_alias =
             value == contract.empty_array_keyword || value == contract.empty_object_keyword;
         if is_alias {
-            return true;
+            return self != Self::WBlockCookie;
         }
         if value == contract.remove_keyword {
-            return self == Self::Storage;
+            return storage;
         }
 
         let unquoted = if contract.double_quoted_values {
@@ -29,10 +32,20 @@ impl ScriptletValueConstraint {
         } else {
             value
         };
-        if keyword_value(contract.shared_keywords, unquoted) {
+        if keyword_value(
+            contract.shared_keywords,
+            unquoted,
+            contract.ascii_case_folding,
+        ) {
             return true;
         }
-        if self == Self::Storage && keyword_value(contract.storage_keywords, unquoted) {
+        if storage
+            && keyword_value(
+                contract.storage_keywords,
+                unquoted,
+                contract.ascii_case_folding,
+            )
+        {
             return true;
         }
         limited_integer(unquoted, contract.minimum_integer, contract.maximum_integer)
@@ -44,15 +57,27 @@ impl ScriptletValueConstraint {
         match self {
             Self::Cookie => "limited AdGuard cookie value",
             Self::Storage => "limited AdGuard storage value",
+            Self::WBlockCookie => "limited wBlock cookie value",
+            Self::WBlockStorage => "limited wBlock storage value",
+        }
+    }
+
+    fn contract(self) -> Option<&'static ScriptletValueContract> {
+        match self {
+            Self::Cookie | Self::Storage => {
+                generated_contract("scriptlet-values/adguard-limited-values", "AdGuard")
+            }
+            Self::WBlockCookie | Self::WBlockStorage => {
+                generated_contract("scriptlet-values/wblock-limited-values", "UBlockOrigin")
+            }
         }
     }
 }
 
-fn generated_contract() -> Option<&'static ScriptletValueContract> {
-    SCRIPTLET_VALUE_CONTRACTS.iter().find(|contract| {
-        contract.identity == "scriptlet-values/adguard-limited-values"
-            && contract.syntax == "AdGuard"
-    })
+fn generated_contract(identity: &str, syntax: &str) -> Option<&'static ScriptletValueContract> {
+    SCRIPTLET_VALUE_CONTRACTS
+        .iter()
+        .find(|contract| contract.identity == identity && contract.syntax == syntax)
 }
 
 fn unquote_once(value: &str) -> Option<&str> {
@@ -60,9 +85,15 @@ fn unquote_once(value: &str) -> Option<&str> {
     (!inner.is_empty()).then_some(inner)
 }
 
-fn keyword_value(values: &[&str], value: &str) -> bool {
-    let lowercase = value.to_lowercase();
-    values.iter().any(|allowed| *allowed == lowercase)
+fn keyword_value(values: &[&str], value: &str, ascii: bool) -> bool {
+    if ascii {
+        values
+            .iter()
+            .any(|allowed| allowed.eq_ignore_ascii_case(value))
+    } else {
+        let lowercase = value.to_lowercase();
+        values.iter().any(|allowed| *allowed == lowercase)
+    }
 }
 
 fn limited_integer(value: &str, minimum: i32, maximum: i32) -> bool {
@@ -98,7 +129,7 @@ pub fn scriptlet_value_constraint(
     if syntax != AdblockSyntax::AdGuard {
         return None;
     }
-    let contract = generated_contract()?;
+    let contract = generated_contract("scriptlet-values/adguard-limited-values", "AdGuard")?;
     if parameter != contract.parameter {
         return None;
     }
@@ -111,9 +142,38 @@ pub fn scriptlet_value_constraint(
     }
 }
 
+/// Resolves the exact independently authored wBlock limited-value contract.
+///
+/// The admitted wBlock source applies these bounds to uBlock-style cookie and
+/// storage scriptlets in its extension runtime. AdGuard-style calls remain a
+/// separate execution path.
+#[must_use]
+pub fn wblock_scriptlet_value_constraint(
+    syntax: AdblockSyntax,
+    scriptlet: &str,
+    parameter: &str,
+) -> Option<ScriptletValueConstraint> {
+    if syntax != AdblockSyntax::UBlockOrigin {
+        return None;
+    }
+    let contract = generated_contract("scriptlet-values/wblock-limited-values", "UBlockOrigin")?;
+    if parameter != contract.parameter {
+        return None;
+    }
+    if contract.cookie_scriptlets.contains(&scriptlet) {
+        Some(ScriptletValueConstraint::WBlockCookie)
+    } else if contract.storage_scriptlets.contains(&scriptlet) {
+        Some(ScriptletValueConstraint::WBlockStorage)
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ScriptletValueConstraint, scriptlet_value_constraint};
+    use super::{
+        ScriptletValueConstraint, scriptlet_value_constraint, wblock_scriptlet_value_constraint,
+    };
     use crate::nodes::AdblockSyntax;
 
     #[test]
@@ -222,5 +282,32 @@ mod tests {
                 "{syntax:?} {scriptlet}"
             );
         }
+    }
+
+    #[test]
+    fn wblock_values_are_ascii_folded_and_ubo_scoped() {
+        let cookie = wblock_scriptlet_value_constraint(
+            AdblockSyntax::UBlockOrigin,
+            "set-cookie.js",
+            "value",
+        )
+        .expect("wBlock cookie value");
+        assert!(cookie.accepts("NECESSARY"));
+        assert!(!cookie.accepts("oK"));
+        assert!(!cookie.accepts("emptyArr"));
+
+        let storage = wblock_scriptlet_value_constraint(
+            AdblockSyntax::UBlockOrigin,
+            "set-local-storage-item.js",
+            "value",
+        )
+        .expect("wBlock storage value");
+        assert!(storage.accepts("emptyArr"));
+        assert!(storage.accepts("$remove$"));
+        assert!(!storage.accepts("custom"));
+        assert_eq!(
+            wblock_scriptlet_value_constraint(AdblockSyntax::AdGuard, "set-cookie", "value"),
+            None
+        );
     }
 }

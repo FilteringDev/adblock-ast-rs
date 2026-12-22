@@ -397,7 +397,9 @@ fn validate_converted_output(
         return Ok(());
     }
     if let Rule::Raw(raw) = rule {
-        if options.platform.is_built_in() {
+        if options.platform.is_built_in()
+            && options.target.product() != crate::nodes::AdblockProduct::WBlock
+        {
             if raw_has_regex_capability(&raw.raw, raw.kind) {
                 return Err(error_at(
                     ConversionErrorKind::UnsupportedRegex,
@@ -410,7 +412,7 @@ fn validate_converted_output(
         return Err(error_at(
             ConversionErrorKind::UnsupportedSyntax,
             format!(
-                "custom target {} requires semantic inspection; the {:?} rule was intentionally raw",
+                "target {} requires semantic inspection; the {:?} rule was intentionally raw",
                 options.platform, raw.kind
             ),
             rule.span(),

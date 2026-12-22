@@ -118,7 +118,7 @@ fn ubo_consumer_spelling_and_stage_queries_do_not_inherit_dnr_drops() {
 }
 
 #[test]
-fn wblock_dnr_rows_reject_runtime_actions_without_widening() {
+fn wblock_lanes_keep_native_webkit_and_safari_dnr_actions_distinct() {
     use SpecificPlatform as S;
 
     let registry = PlatformRegistry::builtins();
@@ -127,12 +127,8 @@ fn wblock_dnr_rows_reject_runtime_actions_without_widening() {
         S::WblockCbIos,
         S::WblockCbIpados,
         S::WblockCbVisionos,
-        S::WblockExtSafariMacos,
-        S::WblockExtSafariIos,
-        S::WblockExtSafariIpados,
-        S::WblockExtSafariVisionos,
     ] {
-        for name in ["domain", "redirect", "to", "top"] {
+        for name in ["domain", "to", "top"] {
             assert_eq!(
                 registry
                     .concrete_support(platform, SyntaxFeature::network_modifier(name))
@@ -143,6 +139,7 @@ fn wblock_dnr_rows_reject_runtime_actions_without_widening() {
         }
 
         for name in [
+            "redirect",
             "redirect-rule",
             "requestheader",
             "responseheader",
@@ -161,6 +158,57 @@ fn wblock_dnr_rows_reject_runtime_actions_without_widening() {
             );
         }
     }
+
+    for platform in [
+        S::WblockExtSafariMacos,
+        S::WblockExtSafariIos,
+        S::WblockExtSafariIpados,
+        S::WblockExtSafariVisionos,
+    ] {
+        for name in ["domain", "redirect", "removeparam", "to", "top"] {
+            assert_eq!(
+                registry
+                    .concrete_support(platform, SyntaxFeature::network_modifier(name))
+                    .expect("wBlock extension lane modifier"),
+                FeatureSupport::Supported,
+                "{name} on {platform:?}"
+            );
+        }
+        for name in [
+            "requestheader",
+            "responseheader",
+            "redirect-rule",
+            "csp",
+            "replace",
+            "urlskip",
+            "uritransform",
+        ] {
+            assert_eq!(
+                registry
+                    .concrete_support(platform, SyntaxFeature::network_modifier(name))
+                    .expect("known exact wBlock lane drop"),
+                FeatureSupport::Unsupported,
+                "{name} on {platform:?}"
+            );
+        }
+    }
+
+    let redirect = registry
+        .modifier_support(S::WblockExtSafariMacos, "redirect")
+        .expect("Safari DNR redirect");
+    assert_eq!(
+        redirect[0]
+            .stages()
+            .iter()
+            .map(|stage| stage.stage())
+            .collect::<Vec<_>>(),
+        [ModifierStage::Source, ModifierStage::SafariDnr]
+    );
+    let native = registry
+        .modifier_support(S::WblockCbMacos, "redirect")
+        .expect("native redirect diagnostic");
+    assert!(!native[0].is_supported());
+    assert_eq!(native[0].stages()[1].stage(), ModifierStage::WebKit);
 }
 
 #[test]

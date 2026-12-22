@@ -182,6 +182,107 @@ remove_keyword = "$remove$"
 minimum_integer = -32767
 maximum_integer = 32767
 double_quoted_values = true
+ascii_case_folding = false
+
+[[scriptlet_value_contract]]
+source_key = "wblock-extended-css"
+source_manifest = "extended-css-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/cosmetic.rs"
+identity = "scriptlet-values/wblock-limited-values"
+syntax = "UBlockOrigin"
+parameter = "value"
+cookie_scriptlets = [
+  "set-cookie",
+  "set-cookie-reload",
+  "set-cookie-reload.js",
+  "set-cookie.js",
+]
+storage_scriptlets = [
+  "set-local-storage-item",
+  "set-local-storage-item.js",
+  "set-session-storage-item",
+  "set-session-storage-item.js",
+]
+shared_keywords = [
+  "accept",
+  "accepted",
+  "agree",
+  "all",
+  "allow",
+  "allowed",
+  "approved",
+  "checked",
+  "closed",
+  "decline",
+  "declined",
+  "denied",
+  "deny",
+  "disable",
+  "disabled",
+  "disagree",
+  "disallow",
+  "disapproved",
+  "dismiss",
+  "dismissed",
+  "done",
+  "enable",
+  "enabled",
+  "essential",
+  "f",
+  "false",
+  "forbidden",
+  "forever",
+  "functional",
+  "given",
+  "granted",
+  "hidden",
+  "hide",
+  "mandatory",
+  "n",
+  "necessary",
+  "next",
+  "no",
+  "none",
+  "nonessential",
+  "notaccepted",
+  "off",
+  "ok",
+  "on",
+  "reject",
+  "rejected",
+  "required",
+  "set",
+  "t",
+  "true",
+  "unchecked",
+  "unset",
+  "y",
+  "yes",
+]
+storage_keywords = ["", "\"\"", "[]", "null", "undefined", "{}"]
+empty_array_keyword = "emptyArr"
+empty_object_keyword = "emptyObj"
+remove_keyword = "$remove$"
+minimum_integer = -32767
+maximum_integer = 32767
+double_quoted_values = true
+ascii_case_folding = true
+
+[[resource_catalog]]
+source_key = "wblock-extended-css"
+source_manifest = "extended-css-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/cosmetic.rs"
+identity = "consumer/wblock/trusted-scriptlets"
+category = "scriptlet"
+names = [
+  "adg:js",
+  "adg:prevent-innerHTML",
+  "adg:set-attr",
+  "trusted-set-cookie",
+  "trusted-set-cookie-reload",
+  "trusted-set-local-storage-item",
+  "trusted-set-session-storage-item",
+]
 
 [[consumer_modifier_set]]
 source_key = "ubo"
@@ -654,7 +755,7 @@ source_manifest = "regex-oracle-sources.toml"
 source_path = "Packages/wblock-engine/crates/wbe/src/compile/network.rs"
 identity = "consumer-modifiers/wblock/dnr"
 consumer = "WBlock"
-stage = "Dnr"
+stage = "WebKit"
 names = [
   "_",
   "1p",
@@ -700,6 +801,24 @@ names = [
   "xhr",
   "xmlhttprequest",
 ]
+
+[[consumer_modifier_set]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RemoveParamDNRRuleGenerator.swift"
+identity = "consumer-modifiers/wblock/safari-dnr-removeparam"
+consumer = "WBlockSafariDnr"
+stage = "SafariDnr"
+names = ["removeparam"]
+
+[[consumer_modifier_set]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectDNRRules.swift"
+identity = "consumer-modifiers/wblock/safari-dnr-redirect"
+consumer = "WBlockSafariDnr"
+stage = "SafariDnr"
+names = ["redirect"]
 
 [[consumer_modifier_shape]]
 source_key = "ubo"
