@@ -59,9 +59,14 @@ def load_checked_data(
     verify_reference(root, source)
     selected = approved_paths(source)
     rows, manifest_rows, aggregate = compatibility_rows(root, selected)
-    independent_rows, independent_manifests, resource_catalogs, value_contracts = (
-        independent_compatibility(independent_path)
-    )
+    (
+        independent_rows,
+        independent_manifests,
+        resource_catalogs,
+        value_contracts,
+        consumer_modifier_sets,
+        consumer_modifier_shapes,
+    ) = independent_compatibility(independent_path)
     rows["scriptlets"].extend(independent_rows)
     rows["scriptlets"].sort(key=lambda row: row.identity)
     validate_aliases(rows)
@@ -72,6 +77,8 @@ def load_checked_data(
         aggregate,
         resource_catalogs,
         value_contracts,
+        consumer_modifier_sets,
+        consumer_modifier_shapes,
     )
 
 

@@ -372,6 +372,16 @@ resolved entry while unavailable identities always return `Unsupported`.
 custom overrides without process-global state. Regex behavior is resolved per
 concrete platform and `ValidationOptions` exposes the concrete query.
 
+Network modifier support for uBO/uBOL, Brave, Firefox, and wBlock is a
+separate independently authored catalog. It records exact spellings and
+provenance at source, MV2/native-runtime, and DNR stages rather than deriving
+one consumer from the union of UBO and ABP MIT rows. `modifier_support`
+returns ordered per-stage states; ambiguity and unknown support fail with
+typed query diagnostics. The aggregate support is usable only when every
+required stage retains the spelling, so a source-recognized modifier which a
+DNR compiler drops cannot widen into a plain block. The generated AGTree
+compatibility data remains unchanged and independently manifested.
+
 The validator maps analyzer output by origin instead of treating every regex
 diagnostic as invalid syntax: structural defects are `InvalidValue`, explicit
 profile rejection is `UnsupportedPlatform`, and unknown/opaque support is an

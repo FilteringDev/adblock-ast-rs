@@ -208,3 +208,105 @@ fn resolves_modifier_duplicates_and_conflicts_by_canonical_name() {
             .any(|error| error.message().contains("conflict"))
     );
 }
+
+#[test]
+fn validates_current_ubo_spellings_and_reports_exact_delivery_stage() {
+    use SpecificPlatform as S;
+
+    for (name, value) in [
+        ("requestheader", "x-requested-with"),
+        ("responseheader", "x-test"),
+        ("top", "example.org"),
+        ("urlskip", "utm_"),
+        ("uritransform", "/ads/ok/"),
+    ] {
+        let input = format!("ads${name}={value}");
+        assert!(
+            validate_rule(&parse(&input), &options(S::UboExtChrome)).is_valid(),
+            "{input}"
+        );
+    }
+    assert!(validate_rule(&parse("@@ads$uritransform"), &options(S::UboExtChrome)).is_valid());
+    assert!(!validate_rule(&parse("ads$uritransform"), &options(S::UboExtChrome)).is_valid());
+
+    let accepted_dnr = [
+        "ads$responseheader=x-test",
+        "ads$top=example.org",
+        "ads$uritransform=/ads/ok/",
+    ];
+    for input in accepted_dnr {
+        assert!(
+            validate_rule(&parse(input), &options(S::UboExtChromeMv3)).is_valid(),
+            "{input}"
+        );
+    }
+
+    for input in [
+        "ads$redirect-rule=noop.js",
+        "ads$requestheader=x-requested-with",
+        "ads$urlskip=utm_",
+        "ads$replace=/ads/ok/",
+    ] {
+        let result = validate_rule(&parse(input), &options(S::UboExtChromeMv3));
+        assert!(!result.is_valid(), "{input}");
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("DNR stage")),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+
+    let old_spelling = validate_rule(
+        &parse("ads$urltransform=/ads/ok/"),
+        &options(S::UboExtChrome),
+    );
+    assert!(!old_spelling.is_valid());
+    assert!(
+        old_spelling
+            .errors
+            .iter()
+            .any(|error| error.message().contains("source stage"))
+    );
+}
+
+#[test]
+fn consumer_modifier_validation_never_uses_another_product_union() {
+    use SpecificPlatform as S;
+
+    assert!(validate_rule(&parse("ads$tag=reviewed"), &options(S::BraveOsLinux)).is_valid());
+    assert!(validate_rule(&parse("ads$method=get"), &options(S::BraveOsLinux)).is_valid());
+    assert!(!validate_rule(&parse("ads$hls"), &options(S::BraveOsLinux),).is_valid());
+
+    assert!(validate_rule(&parse("ads$tag=reviewed"), &options(S::FirefoxOsLinux)).is_valid());
+    for unsupported in [
+        "ads$method=get",
+        "ads$rewrite=noop.js",
+        "ads$to=example.org",
+    ] {
+        assert!(
+            !validate_rule(&parse(unsupported), &options(S::FirefoxOsLinux)).is_valid(),
+            "{unsupported}"
+        );
+    }
+
+    for unsupported in [
+        "ads$redirect-rule=noop.js",
+        "ads$requestheader=x-requested-with",
+        "ads$responseheader=x-test",
+        "ads$uritransform=/ads/ok/",
+    ] {
+        let result = validate_rule(&parse(unsupported), &options(S::WblockExtSafariMacos));
+        assert!(!result.is_valid(), "{unsupported}");
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("DNR stage")),
+            "{unsupported}: {:?}",
+            result.errors
+        );
+    }
+}

@@ -19,6 +19,7 @@
 
 mod catalog;
 mod catalog_consumers;
+mod consumer_modifiers;
 mod extended_css;
 #[rustfmt::skip]
 mod generated;
@@ -33,6 +34,7 @@ use catalog::reserved_platform_availability;
 pub(crate) use models::ScriptletValueContract;
 
 pub use catalog::{PlatformAvailability, PlatformDescriptor, SpecificPlatform};
+pub use consumer_modifiers::{ModifierStageSupport, PlatformModifierSupport};
 pub use extended_css::{
     ExtendedCssArgumentShape, ExtendedCssCapability, ExtendedCssPlacement, ExtendedCssRuntimeNeed,
     extended_css_action, extended_css_action_by_kind, extended_css_action_support,
@@ -42,7 +44,8 @@ pub use extended_css::{
 pub use masks::{GenericPlatform, PlatformMask, parse_platform_mask};
 pub use models::{
     ArgumentRole, CompatibilityCategory, CompatibilityMetadata, CompatibilityRecord,
-    CompatibilityRow, JsonPathDialect, ModifierData, ModifierValueValidator, PlatformData,
+    CompatibilityRow, ConsumerModifierSet, ConsumerModifierShape, JsonPathDialect,
+    ModifierConsumer, ModifierData, ModifierStage, ModifierValueValidator, PlatformData,
     PlatformMatch, Provenance, ProvenanceKind, RedirectData, ResolvedPlatformMatch, ResourceType,
     ScriptletData, ScriptletParameter, SourceRowManifest,
 };
@@ -68,3 +71,9 @@ pub use regex::{
     RegexStageProfile, built_in_regex_behavior,
 };
 pub use scriptlet_values::{ScriptletValueConstraint, scriptlet_value_constraint};
+
+pub(crate) use consumer_modifiers::known_consumer_name_public as consumer_modifier_known;
+pub(crate) use consumer_modifiers::{
+    exact_data as consumer_modifier_data, exact_identity as consumer_modifier_identity,
+    is_exact_consumer as uses_exact_modifier_consumer,
+};

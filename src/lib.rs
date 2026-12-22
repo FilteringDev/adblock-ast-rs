@@ -36,12 +36,13 @@ pub mod walker;
 
 pub use compatibility_tables::{
     ExtendedCssArgumentShape, ExtendedCssCapability, ExtendedCssPlacement, ExtendedCssRuntimeNeed,
-    FeatureCategory, FeatureSupport, FeatureSupportResult, Platform, PlatformDefinition,
-    PlatformDefinitionError, PlatformExpressionError, PlatformExpressionEvaluator,
-    PlatformFeatureSupport, PlatformGroup, PlatformGroupDefinition, PlatformQuery,
-    PlatformQueryError, PlatformRegexBehavior, PlatformRegistry, PlatformRegistryBuilder,
-    RegexContextBehavior, RegexEngine, RegexStage, RegexStageAvailability, RegexStageProfile,
-    RuleFamily, SelectorDialect, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
+    FeatureCategory, FeatureSupport, FeatureSupportResult, ModifierConsumer, ModifierStage,
+    ModifierStageSupport, Platform, PlatformDefinition, PlatformDefinitionError,
+    PlatformExpressionError, PlatformExpressionEvaluator, PlatformFeatureSupport, PlatformGroup,
+    PlatformGroupDefinition, PlatformModifierSupport, PlatformQuery, PlatformQueryError,
+    PlatformRegexBehavior, PlatformRegistry, PlatformRegistryBuilder, RegexContextBehavior,
+    RegexEngine, RegexStage, RegexStageAvailability, RegexStageProfile, RuleFamily,
+    SelectorDialect, SyntaxFeature, SyntaxFeatureCategory, TrustGatedSyntax,
 };
 pub use converter::{
     ConversionOptions, ConversionResult, ExtendedCssConversionResult, ExtendedCssConverter,

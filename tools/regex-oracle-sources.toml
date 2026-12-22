@@ -195,6 +195,7 @@ authority = "Pinned adblock-rust 0.13.6 parser, Rust regex, request matching, re
 blobs = [
     { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
     { kind = "manifest", path = "Cargo.toml", sha = "015a23b7552c0a8d9ccc3a105fb8690e028d67c4" },
+    { kind = "code-entry", path = "src/filters/abstract_network.rs", sha = "840615db27cd0f22af7e0bac0db40325c9b6af19" },
     { kind = "code-entry", path = "src/regex_manager.rs", sha = "03d554f3420b2c77a72e393c72e2184430fa84c2" },
     { kind = "code-entry", path = "src/filters/network.rs", sha = "0f2ecb605cdeb4e04863f0e0a9d75df753450b14" },
     { kind = "code-entry", path = "src/engine.rs", sha = "e0852a20dec490131533d8860d1a105a0c0b3c02" },
@@ -241,6 +242,7 @@ authority = "Pinned Firefox in-tree adblock-rust fork, Content Classifier networ
 blobs = [
     { kind = "license", path = "toolkit/components/content-classifier/etp_engine/LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
     { kind = "manifest", path = "toolkit/components/content-classifier/etp_engine/Cargo.toml", sha = "6b298d76d3dc9e76807aecac3fadb8e9575997dc" },
+    { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/filters/abstract_network.rs", sha = "910c6406331526afa0a073aa23f90592f8802455" },
     { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/regex_manager.rs", sha = "f1f7d5ef89b2358b53086f0d665b4d03621da257" },
     { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/filters/network.rs", sha = "42ac2d323bec083ba749b937bbb6910810fb5cbb" },
     { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/engine.rs", sha = "379f0d2b9d0e1b1768efe2d613fb1b17435c6bb6" },
@@ -267,6 +269,7 @@ authority = "Pinned wBlock Rust recognition, compilation, matching, and WebKit t
 blobs = [
     { kind = "license", path = "LICENSE", sha = "f288702d2fa16d3cdf0035b15a9fcbc552cd88e7" },
     { kind = "manifest", path = "Packages/wblock-engine/crates/wbe/Cargo.toml", sha = "9c102f1373111c1ee7b25b644eabb8a0758ca2e2" },
+    { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs", sha = "7c7da6ba3242e43404e72ddda177490552906231" },
     { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/regex.rs", sha = "47448e7b97646a52ffb7595b921aa0bb5f216603" },
     { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/compile/network.rs", sha = "132ce68c11934bd3be0ac11447ace1289bbe65d3" },
     { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/webkit.rs", sha = "0d7d15d83c34da7be308033824aca9d22617c707" },

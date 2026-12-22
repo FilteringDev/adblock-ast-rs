@@ -149,10 +149,15 @@ class PlatformAndAliasTests(unittest.TestCase):
 
     def test_independent_behavior_catalog_preserves_source_boundaries(self) -> None:
         tools = Path(generator.__file__).resolve().parent
-        rows, manifests, resources, value_contracts = (
-            generator.independent_compatibility(
-                tools / "independent-compatibility-data.toml"
-            )
+        (
+            rows,
+            manifests,
+            resources,
+            value_contracts,
+            modifier_sets,
+            modifier_shapes,
+        ) = generator.independent_compatibility(
+            tools / "independent-compatibility-data.toml"
         )
         by_identity = {row.identity: row for row in rows}
         self.assertEqual(len(by_identity), 4)
@@ -189,7 +194,22 @@ class PlatformAndAliasTests(unittest.TestCase):
         self.assertIn("", values.storage_keywords)
         self.assertIn("set-cookie", values.cookie_scriptlets)
         self.assertIn("set-session-storage-item.js", values.storage_scriptlets)
-        self.assertEqual(len(manifests), 7)
+        self.assertEqual(len(modifier_sets), 9)
+        by_stage = {
+            (modifier_set.consumer, modifier_set.stage): modifier_set
+            for modifier_set in modifier_sets
+        }
+        self.assertNotIn(
+            "redirect-rule", by_stage[("UBlockOriginLite", "Dnr")].names
+        )
+        self.assertIn("redirect-rule", by_stage[("UBlockOrigin", "Mv2")].names)
+        self.assertIn("requestheader", by_stage[("UBlockOrigin", "Mv2")].names)
+        self.assertNotIn(
+            "requestheader", by_stage[("UBlockOriginLite", "Dnr")].names
+        )
+        self.assertNotIn("rewrite", by_stage[("Firefox", "Mv2")].names)
+        self.assertEqual(len(modifier_shapes), 16)
+        self.assertEqual(len(manifests), 32)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -217,6 +237,20 @@ class PlatformAndAliasTests(unittest.TestCase):
             ),
             generated,
         )
+        for modifier_set in modifier_sets:
+            self.assertIn(
+                generator.indent(
+                    generator.render_consumer_modifier_set(modifier_set), 4
+                ),
+                generated,
+            )
+        for shape in modifier_shapes:
+            self.assertIn(
+                generator.indent(
+                    generator.render_consumer_modifier_shape(shape), 4
+                ),
+                generated,
+            )
 
     def test_overlapping_platform_variants_are_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

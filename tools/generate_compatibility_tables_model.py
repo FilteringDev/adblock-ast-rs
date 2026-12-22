@@ -41,6 +41,8 @@ __all__ = [
     'validate_aliases',
     'compatibility_rows',
     'independent_compatibility',
+    'ConsumerModifierSet',
+    'ConsumerModifierShape',
 ]
 
 def as_bool(value: Any, context: str, default: bool | None = None) -> bool:
@@ -685,6 +687,174 @@ def _scriptlet_value_contract(
     return contract, manifest
 
 
+def _consumer_modifier_set(
+    raw: Any, catalog_path: Path
+) -> tuple[ConsumerModifierSet, ManifestRow]:
+    """Normalize one exact consumer-stage modifier spelling set."""
+
+    if not isinstance(raw, dict):
+        fail(f"{catalog_path.name}: consumer modifier set entries must be tables")
+    context = str(raw.get("identity", "consumer_modifier_set"))
+    check_fields(
+        raw,
+        {
+            "source_key",
+            "source_manifest",
+            "source_path",
+            "identity",
+            "consumer",
+            "stage",
+            "names",
+        },
+        context,
+    )
+    source, blob = _independent_source(
+        catalog_path,
+        as_string(raw.get("source_key"), f"{context}.source_key"),
+        as_string(raw.get("source_path"), f"{context}.source_path"),
+        as_string(raw.get("source_manifest"), f"{context}.source_manifest"),
+    )
+    identity = as_string(raw.get("identity"), f"{context}.identity")
+    if not identity.startswith("consumer-modifiers/"):
+        fail(f"{context}: identity must begin with consumer-modifiers/")
+    consumer = as_string(raw.get("consumer"), f"{context}.consumer")
+    if consumer not in {"UBlockOrigin", "UBlockOriginLite", "Brave", "Firefox", "WBlock"}:
+        fail(f"{context}: unknown consumer {consumer!r}")
+    stage = as_string(raw.get("stage"), f"{context}.stage")
+    if stage not in {"Source", "Mv2", "Dnr"}:
+        fail(f"{context}: unknown consumer modifier stage {stage!r}")
+    names = tuple(string_list(raw.get("names"), f"{context}.names"))
+    if not names or tuple(sorted(set(names))) != tuple(sorted(names)):
+        fail(f"{context}: names must be nonempty and unique")
+    modifier_set = ConsumerModifierSet(
+        identity,
+        consumer,
+        stage,
+        names,
+        source.repository,
+        source.commit,
+        blob.path,
+        blob.sha,
+        source.license,
+    )
+    manifest = ManifestRow(
+        identity,
+        blob.path,
+        blob.sha,
+        "Modifier",
+        len(names),
+        source.repository,
+        source.commit,
+        source.license,
+        "IndependentlyAuthoredFactualMetadata",
+    )
+    return modifier_set, manifest
+
+
+def _consumer_modifier_shape(
+    raw: Any, catalog_path: Path
+) -> tuple[ConsumerModifierShape, ManifestRow]:
+    """Normalize an independently authored current-consumer modifier shape."""
+
+    if not isinstance(raw, dict):
+        fail(f"{catalog_path.name}: consumer modifier shape entries must be tables")
+    context = str(raw.get("identity", "consumer_modifier_shape"))
+    check_fields(
+        raw,
+        {
+            "source_key",
+            "source_manifest",
+            "source_path",
+            "identity",
+            "consumer",
+            "name",
+            "aliases",
+            "assignable",
+            "negatable",
+            "block_only",
+            "exception_only",
+            "value_optional",
+            "value_optional_exception_only",
+        },
+        context,
+    )
+    source, blob = _independent_source(
+        catalog_path,
+        as_string(raw.get("source_key"), f"{context}.source_key"),
+        as_string(raw.get("source_path"), f"{context}.source_path"),
+        as_string(raw.get("source_manifest"), f"{context}.source_manifest"),
+    )
+    identity = as_string(raw.get("identity"), f"{context}.identity")
+    if not identity.startswith("consumer-modifier/"):
+        fail(f"{context}: identity must begin with consumer-modifier/")
+    name = as_string(raw.get("name"), f"{context}.name")
+    consumer = as_string(raw.get("consumer"), f"{context}.consumer")
+    if consumer not in {"UBlockOrigin", "Brave", "Firefox", "WBlock"}:
+        fail(f"{context}: unknown modifier shape consumer {consumer!r}")
+    aliases = string_list(raw.get("aliases"), f"{context}.aliases")
+    names = tuple(sorted({name, *aliases}))
+    data = {
+        "name": name,
+        "aliases": aliases,
+        "description": None,
+        "docs": None,
+        "version_added": None,
+        "version_removed": None,
+        "deprecated": False,
+        "deprecation_message": None,
+        "removed": False,
+        "removal_message": None,
+        "conflicts": [],
+        "inverse_conflicts": False,
+        "assignable": as_bool(raw.get("assignable"), f"{context}.assignable"),
+        "negatable": as_bool(raw.get("negatable"), f"{context}.negatable"),
+        "block_only": as_bool(
+            raw.get("block_only"), f"{context}.block_only", False
+        ),
+        "exception_only": as_bool(
+            raw.get("exception_only"), f"{context}.exception_only", False
+        ),
+        "value_optional": as_bool(
+            raw.get("value_optional"), f"{context}.value_optional", False
+        ),
+        "value_optional_exception_only": as_bool(
+            raw.get("value_optional_exception_only"),
+            f"{context}.value_optional_exception_only",
+            False,
+        ),
+        "value_format": None,
+        "value_format_flags": None,
+    }
+    if (
+        data["value_optional_exception_only"]
+        and not data["value_optional"]
+    ):
+        fail(f"{context}: value_optional_exception_only requires value_optional")
+    shape = ConsumerModifierShape(
+        identity,
+        consumer,
+        names,
+        data,
+        source.repository,
+        source.commit,
+        blob.path,
+        blob.sha,
+        source.license,
+    )
+    manifest = ManifestRow(
+        identity,
+        blob.path,
+        blob.sha,
+        "Modifier",
+        1,
+        source.repository,
+        source.commit,
+        source.license,
+        "IndependentlyAuthoredFactualMetadata",
+    )
+    return shape, manifest
+
+
 def independent_compatibility(
     catalog_path: Path,
 ) -> tuple[
@@ -692,6 +862,8 @@ def independent_compatibility(
     list[ManifestRow],
     list[ResourceCatalog],
     list[ScriptletValueContract],
+    list[ConsumerModifierSet],
+    list[ConsumerModifierShape],
 ]:
     """Load independent metadata derived from current admitted behavior sources."""
 
@@ -702,7 +874,7 @@ def independent_compatibility(
         raise GenerationError(
             f"could not read independent compatibility catalog: {catalog_path}"
         ) from error
-    if catalog.get("schema_version") != 2:
+    if catalog.get("schema_version") != 3:
         fail("independent compatibility catalog schema is unsupported")
     check_fields(
         catalog,
@@ -711,6 +883,8 @@ def independent_compatibility(
             "scriptlet",
             "resource_catalog",
             "scriptlet_value_contract",
+            "consumer_modifier_set",
+            "consumer_modifier_shape",
         },
         "catalog",
     )
@@ -730,11 +904,30 @@ def independent_compatibility(
         contract, manifest = _scriptlet_value_contract(raw, catalog_path)
         contracts.append(contract)
         manifests.append(manifest)
+    modifier_sets: list[ConsumerModifierSet] = []
+    for raw in catalog.get("consumer_modifier_set", []):
+        modifier_set, manifest = _consumer_modifier_set(raw, catalog_path)
+        modifier_sets.append(modifier_set)
+        manifests.append(manifest)
+    modifier_shapes: list[ConsumerModifierShape] = []
+    for raw in catalog.get("consumer_modifier_shape", []):
+        modifier_shape, manifest = _consumer_modifier_shape(raw, catalog_path)
+        modifier_shapes.append(modifier_shape)
+        manifests.append(manifest)
+    for field, values in (
+        ("consumer modifier set", modifier_sets),
+        ("consumer modifier shape", modifier_shapes),
+    ):
+        names = [value.identity for value in values]
+        if len(names) != len(set(names)):
+            fail(f"{field} identities must be unique")
     identities = (
         [row.identity for row in rows]
         + [resource.identity for resource in resources]
         + [contract.identity for contract in contracts]
+        + [modifier_set.identity for modifier_set in modifier_sets]
+        + [modifier_shape.identity for modifier_shape in modifier_shapes]
     )
     if len(identities) != len(set(identities)):
         fail("independent compatibility identities must be unique")
-    return rows, manifests, resources, contracts
+    return rows, manifests, resources, contracts, modifier_sets, modifier_shapes

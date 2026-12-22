@@ -1,6 +1,6 @@
 use std::fmt;
 
-use crate::compatibility_tables::{PlatformAvailability, RegexContextBehavior};
+use crate::compatibility_tables::{ModifierStage, PlatformAvailability, RegexContextBehavior};
 use crate::regex::RegexContext;
 
 use super::*;
@@ -438,6 +438,17 @@ pub enum PlatformQueryError {
         /// Feature with undefined support.
         feature: SyntaxFeature,
     },
+    /// One exact consumer modifier matched multiple rows at the same stage.
+    AmbiguousModifier {
+        /// Concrete platform whose query was ambiguous.
+        platform: Platform,
+        /// Exact normalized modifier spelling.
+        modifier: String,
+        /// Processing stage at which ambiguity occurred.
+        stage: ModifierStage,
+        /// Number of matching exact rows.
+        matches: usize,
+    },
     /// Regex behavior is undefined for this platform and context.
     UndefinedRegexBehavior {
         /// Concrete platform whose behavior is undefined.
@@ -466,6 +477,17 @@ impl fmt::Display for PlatformQueryError {
                 write!(
                     formatter,
                     "support for {feature} is undefined on platform {platform}; refusing the feature"
+                )
+            }
+            Self::AmbiguousModifier {
+                platform,
+                modifier,
+                stage,
+                matches,
+            } => {
+                write!(
+                    formatter,
+                    "modifier {modifier:?} is ambiguous on platform {platform} at {stage} stage ({matches} matching exact consumer rows)"
                 )
             }
             Self::UndefinedRegexBehavior { platform, context } => {

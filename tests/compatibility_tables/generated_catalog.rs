@@ -13,8 +13,8 @@ fn assert_rows_have_manifest_coverage<T: 'static>(rows: &[CompatibilityRow<T>]) 
 
 #[test]
 fn generated_manifest_has_complete_set_and_provenance_coverage() {
-    assert_eq!(GENERATED_SCHEMA_VERSION, 4);
-    assert_eq!(GENERATOR_VERSION, 4);
+    assert_eq!(GENERATED_SCHEMA_VERSION, 5);
+    assert_eq!(GENERATOR_VERSION, 5);
     assert_eq!(
         GENERATED_AT_SOURCE_COMMIT,
         "0df6bfec6a1321499de025486a16851a90a59fe3"
@@ -64,14 +64,14 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         (150, 107, 142)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 227);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 252);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
         .collect();
     let manifest_identities: HashSet<_> =
         SOURCE_ROW_MANIFEST.iter().map(|row| row.identity).collect();
-    assert_eq!(manifest_paths.len(), SOURCE_ROW_MANIFEST.len() - 4);
+    assert_eq!(manifest_paths.len(), 230);
     assert_eq!(manifest_identities.len(), SOURCE_ROW_MANIFEST.len());
     for source in SOURCE_ROW_MANIFEST {
         assert_eq!(source.provenance.blob_sha.len(), 40);
@@ -109,6 +109,15 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
                     "f7bbcc42553d8398e6a8780ef885848172f70dd5"
                 );
                 assert_eq!(source.provenance.license, "GPL-3.0");
+                assert_eq!(
+                    source.provenance.kind,
+                    ProvenanceKind::IndependentlyAuthoredFactualMetadata
+                );
+            }
+            "brave/adblock-rust"
+            | "mozilla-firefox/firefox"
+            | "0xCUB3/wBlock"
+            | "uBlockOrigin/uBOL-home" => {
                 assert_eq!(
                     source.provenance.kind,
                     ProvenanceKind::IndependentlyAuthoredFactualMetadata

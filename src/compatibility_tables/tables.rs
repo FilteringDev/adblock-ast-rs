@@ -207,7 +207,21 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
     #[must_use]
     pub fn all_for_platform(&self, platform: SpecificPlatform) -> Vec<&T> {
         if T::uses_consumer_catalog(platform) {
-            return T::consumer_all(platform).iter().collect();
+            let mut matches: Vec<&T> = self
+                .rows
+                .iter()
+                .filter_map(|row| self.single(row.names[0], platform))
+                .collect();
+            for data in T::consumer_all_owned(platform) {
+                if matches
+                    .iter()
+                    .all(|existing| !std::ptr::eq(*existing, data))
+                {
+                    matches.push(data);
+                }
+            }
+            matches.sort_by(|left, right| left.metadata().name.cmp(right.metadata().name));
+            return matches;
         }
         self.rows
             .iter()
