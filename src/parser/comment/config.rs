@@ -102,19 +102,22 @@ pub(super) fn parse_preprocessor(
     }
     let (params_start, params_end) = trimmed_range(input, name_end, end);
     let directive = &input[name_start..name_end];
-    let safari = directive == "safari_cb_affinity";
+    let safari_affinity = directive == "safari_cb_affinity";
+    let safari_advanced = directive == "safari_advanced";
+    let safari = safari_affinity || safari_advanced;
     validate_balanced(input, params_start, params_end, false, offsetter)?;
 
     if safari
-        && (name_end == end
-            || params_start != name_end
+        && params_start != params_end
+        && (params_start != name_end
             || input.as_bytes().get(name_end) != Some(&b'(')
-            || input.as_bytes().get(end - 1) != Some(&b')')
-            || matching_closing_parenthesis(input, name_end, end, offsetter)? != Some(end - 1))
+            || input.as_bytes().get(params_end - 1) != Some(&b')')
+            || matching_closing_parenthesis(input, name_end, params_end, offsetter)?
+                != Some(params_end - 1))
     {
         return Err(offsetter.error(
             ParseErrorKind::InvalidSyntax,
-            "safari_cb_affinity requires adjacent parenthesized parameters",
+            format!("{directive} requires adjacent parenthesized parameters"),
             name_end,
             end,
         ));
@@ -122,7 +125,7 @@ pub(super) fn parse_preprocessor(
 
     let params = if params_start == params_end {
         None
-    } else if safari {
+    } else if safari_affinity {
         Some(PreProcessorCommentParams::ParameterList(
             parse_parameter_list(
                 input,
@@ -134,6 +137,14 @@ pub(super) fn parse_preprocessor(
                 offsetter,
             )?,
         ))
+    } else if safari_advanced {
+        Some(parse_safari_advanced_parameter(
+            input,
+            params_start + 1,
+            params_end - 1,
+            options,
+            offsetter,
+        )?)
     } else {
         Some(PreProcessorCommentParams::Value(value(
             input,
@@ -164,6 +175,48 @@ pub(super) fn parse_preprocessor(
         name: value(input, name_start, name_end, options, offsetter)?,
         params,
     }))
+}
+
+fn parse_safari_advanced_parameter(
+    input: &str,
+    content_start: usize,
+    content_end: usize,
+    options: &ParserOptions,
+    offsetter: Offsetter,
+) -> Result<PreProcessorCommentParams, ParseError> {
+    let (start, end) = trimmed_range(input, content_start, content_end);
+    if start == end {
+        return Err(offsetter.error(
+            ParseErrorKind::ExpectedToken,
+            "safari_advanced requires 'true' or 'false' inside parentheses",
+            content_start,
+            content_end,
+        ));
+    }
+    let parameter = &input[start..end];
+    let semantic = match parameter {
+        "true" => true,
+        "false" => false,
+        _ if parameter.bytes().all(is_directive_name_byte) => {
+            return Err(offsetter.error(
+                ParseErrorKind::UnsupportedSyntax,
+                "safari_advanced parameter is not a supported boolean",
+                start,
+                end,
+            ));
+        }
+        _ => {
+            return Err(offsetter.error(
+                ParseErrorKind::InvalidSyntax,
+                "safari_advanced parameter must be 'true' or 'false'",
+                start,
+                end,
+            ));
+        }
+    };
+    Ok(PreProcessorCommentParams::Boolean(lexeme(
+        semantic, parameter, start, end, options, offsetter,
+    )?))
 }
 
 pub(super) fn parse_config(

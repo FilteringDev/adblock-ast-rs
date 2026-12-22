@@ -107,7 +107,9 @@ pub(crate) fn syntax_hint(input: &str) -> AdblockSyntax {
             .bytes()
             .position(|byte| !is_directive_name_byte(byte))
             .unwrap_or(rest.len());
-        if rest[..name_end].eq_ignore_ascii_case("safari_cb_affinity") {
+        if rest[..name_end].eq_ignore_ascii_case("safari_cb_affinity")
+            || &rest[..name_end] == "safari_advanced"
+        {
             return AdblockSyntax::AdGuard;
         }
     }

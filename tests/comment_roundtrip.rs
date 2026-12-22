@@ -66,6 +66,7 @@ fn clear_comment_children(rule: &mut CommentRule) {
                 match params {
                     PreProcessorCommentParams::Value(value) => clear_value(value),
                     PreProcessorCommentParams::ParameterList(list) => clear_list(list),
+                    PreProcessorCommentParams::Boolean(value) => clear_value(value),
                     #[allow(unreachable_patterns)]
                     _ => {}
                 }
@@ -248,6 +249,26 @@ fn round_trips_preprocessor_values_lists_and_no_parameter_directives() {
             AdblockSyntax::AdGuard,
         ),
         (
+            "!#safari_cb_affinity",
+            "!#safari_cb_affinity",
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            "!#safari_advanced",
+            "!#safari_advanced",
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            "!#safari_advanced( true )",
+            "!#safari_advanced(true)",
+            AdblockSyntax::AdGuard,
+        ),
+        (
+            "!#safari_advanced(false)",
+            "!#safari_advanced(false)",
+            AdblockSyntax::AdGuard,
+        ),
+        (
             "!#Safari_cb_affinity(one)",
             "!#Safari_cb_affinity (one)",
             AdblockSyntax::Common,
@@ -281,6 +302,21 @@ fn round_trips_preprocessor_values_lists_and_no_parameter_directives() {
         rule.as_preprocessor().expect("preprocessor").params,
         Some(PreProcessorCommentParams::Value(_))
     ));
+
+    let advanced = parsed_comment("!#safari_advanced( false )");
+    let params = advanced
+        .as_preprocessor()
+        .expect("advanced")
+        .params
+        .as_ref()
+        .expect("advanced params");
+    let PreProcessorCommentParams::Boolean(value) = params else {
+        panic!("advanced parameter is not typed");
+    };
+    assert!(!value.value);
+    assert_eq!(value.raw.as_deref(), Some("false"));
+    assert_eq!(value.span.expect("boolean span").start(), 19);
+    assert_eq!(value.span.expect("boolean span").end(), 24);
 }
 
 #[test]
@@ -292,7 +328,6 @@ fn preprocessor_rejects_required_missing_and_unbalanced_parameters() {
         "!#if 'open",
         "!#safari_cb_affinity (one)",
         "!#safari_cb_affinity one",
-        "!#safari_cb_affinity",
     ] {
         let error = parse_comment_rule(input, &ParserOptions::default()).expect_err(input);
         assert!(
@@ -305,6 +340,160 @@ fn preprocessor_rejects_required_missing_and_unbalanced_parameters() {
             "{input}: {error}"
         );
     }
+}
+
+#[test]
+fn safari_advanced_rejects_non_boolean_or_malformed_parameters_explicitly() {
+    for (input, expected_kind) in [
+        (
+            "!#safari_advanced(future)",
+            ParseErrorKind::UnsupportedSyntax,
+        ),
+        ("!#safari_advanced(TRUE)", ParseErrorKind::UnsupportedSyntax),
+        ("!#safari_advanced()", ParseErrorKind::ExpectedToken),
+        (
+            "!#safari_advanced(true,false)",
+            ParseErrorKind::InvalidSyntax,
+        ),
+        ("!#safari_advanced('true')", ParseErrorKind::InvalidSyntax),
+        ("!#safari_advanced (true)", ParseErrorKind::InvalidSyntax),
+        ("!#safari_advanced true", ParseErrorKind::InvalidSyntax),
+        (
+            "!#safari_advanced(true) trailing",
+            ParseErrorKind::InvalidSyntax,
+        ),
+        (
+            "!#safari_advanced(true",
+            ParseErrorKind::UnbalancedDelimiter,
+        ),
+    ] {
+        let error = parse_comment_rule(input, &ParserOptions::default()).expect_err(input);
+        assert_eq!(error.kind(), expected_kind, "{input}: {error}");
+        assert!(error.span().is_some(), "{input}");
+    }
+
+    let tolerant = ParserOptions {
+        mode: ParseMode::Tolerant,
+        ..ParserOptions::default()
+    };
+    let rule = parse_rule("!#safari_advanced(future)", &tolerant).expect("tolerant advanced");
+    let invalid = rule.as_invalid().expect("invalid advanced");
+    assert_eq!(invalid.error.kind(), ParseErrorKind::UnsupportedSyntax);
+    assert_eq!(invalid.error.span().expect("error span").start(), 18);
+    assert_eq!(invalid.error.span().expect("error span").end(), 24);
+    assert_eq!(
+        generate_rule(&rule).expect("preserved invalid"),
+        invalid.text
+    );
+}
+
+#[test]
+fn safari_generator_requires_the_directive_specific_parameter_shape() {
+    let mut advanced = parsed_comment("!#safari_advanced(true)");
+    let params = &mut advanced.as_preprocessor_mut_for_test().params;
+    *params = Some(PreProcessorCommentParams::Value(Value::new("true")));
+    let error = generate_comment_rule(&advanced).expect_err("generic advanced value");
+    assert_eq!(error.kind(), GenerationErrorKind::InvalidConfiguration);
+    assert!(error.span().is_some());
+
+    let mut advanced = parsed_comment("!#safari_advanced(true)");
+    advanced.as_preprocessor_mut_for_test().params = Some(
+        PreProcessorCommentParams::ParameterList(ParameterList::new(vec![Parameter::Value(
+            ScriptletArgument::new("true", adblock_ast::nodes::QuoteKind::Unquoted),
+        )])),
+    );
+    let error = generate_comment_rule(&advanced).expect_err("list advanced value");
+    assert_eq!(error.kind(), GenerationErrorKind::InvalidConfiguration);
+
+    let mut affinity = parsed_comment("!#safari_cb_affinity");
+    affinity.as_preprocessor_mut_for_test().params =
+        Some(PreProcessorCommentParams::Boolean(Value::new(true)));
+    let error = generate_comment_rule(&affinity).expect_err("boolean affinity value");
+    assert_eq!(error.kind(), GenerationErrorKind::InvalidConfiguration);
+}
+
+#[test]
+fn safari_directive_filter_lists_round_trip_envelopes_and_line_endings() {
+    let input = concat!(
+        "!#safari_cb_affinity(general,privacy)\r\n",
+        "||affinity.example^\n",
+        "!#safari_cb_affinity\r",
+        "!#safari_advanced(false)\r\n",
+        "||advanced.example^\n",
+        "!#safari_advanced\r"
+    );
+    let list = parse_filter_list(input, &ParserOptions::default()).expect("Safari list");
+    assert_eq!(
+        generate_filter_list(&list).expect("generate Safari list"),
+        input
+    );
+    assert_eq!(list.children.len(), 7);
+    assert!(list.children[..6].iter().all(|rule| {
+        rule.as_comment().is_some() || matches!(rule.category(), RuleCategory::Network)
+    }));
+    assert_eq!(list.children[6].category(), RuleCategory::Empty);
+    assert_eq!(list.children[0].newline(), Some(NewLine::CrLf));
+    assert_eq!(list.children[1].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[2].newline(), Some(NewLine::Cr));
+    assert_eq!(list.children[3].newline(), Some(NewLine::CrLf));
+    assert_eq!(list.children[4].newline(), Some(NewLine::Lf));
+    assert_eq!(list.children[5].newline(), Some(NewLine::Cr));
+
+    let mut offset = 0;
+    for (rule, expected) in list.children.iter().zip([
+        "!#safari_cb_affinity(general,privacy)",
+        "||affinity.example^",
+        "!#safari_cb_affinity",
+        "!#safari_advanced(false)",
+        "||advanced.example^",
+        "!#safari_advanced",
+    ]) {
+        let span = rule.span().expect("rule span");
+        assert_eq!(span.start(), offset);
+        assert_eq!(span.end(), offset + expected.len(), "{expected}");
+        offset += expected.len()
+            + match rule.newline() {
+                Some(NewLine::CrLf) => 2,
+                Some(NewLine::Lf | NewLine::Cr) => 1,
+                None => 0,
+            };
+    }
+}
+
+#[test]
+fn filter_list_strict_and_tolerant_modes_preserve_safari_error_classification() {
+    let input = concat!(
+        "!#safari_advanced(true)\n",
+        "||inside.example^\n",
+        "!#safari_advanced(future)\n"
+    );
+    let strict = parse_filter_list(input, &ParserOptions::default());
+    assert_eq!(
+        strict.expect_err("strict Safari list").kind(),
+        ParseErrorKind::UnsupportedSyntax
+    );
+
+    let tolerant = ParserOptions {
+        mode: ParseMode::Tolerant,
+        ..ParserOptions::default()
+    };
+    let list = parse_filter_list(input, &tolerant).expect("tolerant Safari list");
+    assert_eq!(list.children.len(), 4);
+    assert_eq!(list.children[0].category(), RuleCategory::Comment);
+    assert_eq!(list.children[1].category(), RuleCategory::Network);
+    assert_eq!(
+        list.children[2]
+            .as_invalid()
+            .expect("invalid close")
+            .error
+            .kind(),
+        ParseErrorKind::UnsupportedSyntax
+    );
+    assert_eq!(list.children[3].category(), RuleCategory::Empty);
+    assert_eq!(
+        generate_filter_list(&list).expect("tolerant round trip"),
+        input
+    );
 }
 
 #[test]
@@ -673,6 +862,20 @@ impl HintCommentMut for CommentRule {
             CommentRule::Hint(rule) => rule,
             #[allow(unreachable_patterns)]
             _ => panic!("not a hint"),
+        }
+    }
+}
+
+trait PreProcessorCommentMut {
+    fn as_preprocessor_mut_for_test(&mut self) -> &mut adblock_ast::nodes::PreProcessorCommentRule;
+}
+
+impl PreProcessorCommentMut for CommentRule {
+    fn as_preprocessor_mut_for_test(&mut self) -> &mut adblock_ast::nodes::PreProcessorCommentRule {
+        match self {
+            CommentRule::PreProcessor(rule) => rule,
+            #[allow(unreachable_patterns)]
+            _ => panic!("not a preprocessor"),
         }
     }
 }
