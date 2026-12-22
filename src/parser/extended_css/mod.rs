@@ -167,7 +167,8 @@ impl ExtendedCssParser {
                     rule.body.selector.span,
                     base_offset,
                 )?;
-                let mut context = ParseContext::new(options, capacity);
+                let mut context =
+                    ParseContext::new(options, capacity, allows_native_has(rule.separator.value));
                 let selector = scanner::parse_selector_list(
                     &rule.body.selector.value,
                     base_offset + selector_offset,
@@ -210,7 +211,11 @@ fn parse_css_rule(
         rule.body.selector.span,
         base_offset,
     )?;
-    let mut context = ParseContext::new(options, options.capacity.checked()?);
+    let mut context = ParseContext::new(
+        options,
+        options.capacity.checked()?,
+        allows_native_has(rule.separator.value),
+    );
     let mut selector = scanner::parse_selector_list(
         &rule.body.selector.value,
         base_offset + selector_offset,
@@ -300,6 +305,14 @@ fn append_action_to_every_branch(
     }
 }
 
+const fn allows_native_has(separator: crate::nodes::CosmeticRuleSeparator) -> bool {
+    matches!(
+        separator,
+        crate::nodes::CosmeticRuleSeparator::ElementHiding
+            | crate::nodes::CosmeticRuleSeparator::ElementHidingException
+    )
+}
+
 const fn dialect_from_syntax(syntax: AdblockSyntax) -> ExtendedCssDialect {
     match syntax {
         AdblockSyntax::Common => ExtendedCssDialect::Common,
@@ -328,16 +341,24 @@ pub(super) struct ParseContext<'a> {
     nodes: usize,
     branches: usize,
     depth: usize,
+    structural_depth: usize,
+    allow_native_has: bool,
 }
 
 impl<'a> ParseContext<'a> {
-    fn new(options: &'a ExtendedCssParseOptions, capacity: ExtendedCssParserCapacity) -> Self {
+    fn new(
+        options: &'a ExtendedCssParseOptions,
+        capacity: ExtendedCssParserCapacity,
+        allow_native_has: bool,
+    ) -> Self {
         Self {
             options,
             capacity,
             nodes: 0,
             branches: 0,
             depth: 0,
+            structural_depth: 0,
+            allow_native_has,
         }
     }
 
@@ -382,6 +403,22 @@ impl<'a> ParseContext<'a> {
 
     pub(super) fn leave_depth(&mut self) {
         self.depth -= 1;
+    }
+
+    pub(super) const fn allows_native_has(&self) -> bool {
+        self.allow_native_has
+    }
+
+    pub(super) const fn is_below_structural_operator(&self) -> bool {
+        self.structural_depth > 0
+    }
+
+    pub(super) fn enter_structural_operator(&mut self) {
+        self.structural_depth += 1;
+    }
+
+    pub(super) fn leave_structural_operator(&mut self) {
+        self.structural_depth -= 1;
     }
 }
 

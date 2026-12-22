@@ -33,6 +33,28 @@ fn round_trips_ordered_selectors_actions_aliases_and_raw_unknowns() {
 }
 
 #[test]
+fn round_trips_native_structural_css_without_an_extended_separator() {
+    for input in [
+        "example.org##.ad:has(.sponsor)",
+        "example.org#@#.ad:not(.promo)",
+        "example.org##.ad:has(> .sponsor):not(.promo)",
+        r#"example.org##.ad:has([data-note=":remove()"])"#,
+    ] {
+        let rule = parse(input);
+        assert_eq!(
+            rule.body.selector.children[0].components.len(),
+            1,
+            "{input}"
+        );
+        assert_eq!(
+            ExtendedCssGenerator.generate(&rule).expect(input),
+            input,
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn canonicalizes_selector_lists_and_complex_native_segments() {
     let rule = parse("example.org#?#.a:upward(1),.b >span:has-text(x)");
     assert_eq!(
@@ -125,6 +147,41 @@ fn rejects_nonfinal_multiple_and_empty_components() {
             .kind(),
         GenerationErrorKind::InvalidConfiguration
     );
+}
+
+#[test]
+fn rejects_actions_below_every_selector_operator() {
+    for input in [
+        "example.org#?#.a:has(.b)",
+        "example.org#?#.a:not(.b:has-text(x))",
+        "example.org#?#.a:if(.b)",
+        "example.org#?#.host:content(.b)",
+    ] {
+        let mut rule = parse(input);
+        let ExtendedCssSelectorComponent::Operator(operator) =
+            &mut rule.body.selector.children[0].components[1]
+        else {
+            panic!("operator");
+        };
+        let ExtendedCssArgumentValue::Selector(nested) =
+            &mut operator.argument.as_mut().unwrap().value
+        else {
+            panic!("selector argument");
+        };
+        let action = parse("example.org#?#.b:remove()").body.selector.children[0]
+            .components
+            .pop()
+            .unwrap();
+        nested.children[0].components.push(action);
+        let error = ExtendedCssGenerator
+            .generate(&rule)
+            .expect_err("nested action");
+        assert_eq!(error.kind(), GenerationErrorKind::InvalidConfiguration);
+        assert!(
+            error.to_string().contains("below a structural operator"),
+            "{input}: {error}"
+        );
+    }
 }
 
 #[test]

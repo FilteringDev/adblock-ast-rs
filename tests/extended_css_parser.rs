@@ -177,6 +177,75 @@ fn keeps_native_is_and_regex_character_classes_inside_css() {
 }
 
 #[test]
+fn keeps_plain_has_and_not_in_the_native_selector_ast() {
+    let input = "example.org##.ad:has(> .sponsor):not(.promo)";
+    let rule = parser().parse(input).expect("native selector functions");
+    let branch = &rule.body.selector.children[0];
+
+    assert_eq!(rule.separator.value.as_str(), "##");
+    assert_eq!(rule.dialect, ExtendedCssDialect::Common);
+    assert_eq!(branch.components.len(), 1);
+    let css = branch.components[0].as_css().expect("ordinary CSS segment");
+    let pseudos: Vec<_> = css.children[0].compounds[0]
+        .children
+        .iter()
+        .filter_map(|simple| match simple {
+            SimpleSelector::PseudoClass(pseudo) => Some(pseudo),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        pseudos
+            .iter()
+            .map(|pseudo| pseudo.name.value.as_str())
+            .collect::<Vec<_>>(),
+        ["has", "not"]
+    );
+    assert_eq!(
+        pseudos[0].span.unwrap().start(),
+        input.find(":has").unwrap()
+    );
+    assert_eq!(pseudos[0].span.unwrap().end(), input.find(":not").unwrap());
+    assert!(matches!(
+        &pseudos[0].argument,
+        Some(PseudoClassArgument::SelectorList(_))
+    ));
+    assert!(matches!(
+        &pseudos[1].argument,
+        Some(PseudoClassArgument::SelectorList(_))
+    ));
+
+    let explicit = parser()
+        .parse("example.org#?#.ad:has(.sponsor):not(.promo)")
+        .expect("explicit procedural has");
+    assert!(matches!(
+        explicit.body.selector.children[0].components[1],
+        ExtendedCssSelectorComponent::Operator(ref operator)
+            if operator.kind == Some(ExtendedCssOperatorKind::Has)
+    ));
+    assert!(matches!(
+        explicit.body.selector.children[0].components[2],
+        ExtendedCssSelectorComponent::Css(_)
+    ));
+
+    for (name, kind) in [
+        ("has", ExtendedCssOperatorKind::Has),
+        ("not", ExtendedCssOperatorKind::Not),
+    ] {
+        let procedural = parser()
+            .parse(&format!(
+                "example.org##.ad:{name}(.sponsor:has-text(Sponsored))"
+            ))
+            .expect("structural operator with procedural semantics");
+        assert!(matches!(
+            procedural.body.selector.children[0].components[1],
+            ExtendedCssSelectorComponent::Operator(ref operator)
+                if operator.kind == Some(kind)
+        ));
+    }
+}
+
+#[test]
 fn distinguishes_text_stars_and_empty_literals_from_regexes() {
     for (source, expected) in [
         ("'*'", "*"),
@@ -286,6 +355,51 @@ fn rejects_malformed_unbalanced_and_non_cosmetic_rules() {
         .parse("example.org#%#//scriptlet('noop')")
         .expect_err("scriptlet is separate");
     assert_eq!(scriptlet.kind(), ParseErrorKind::UnsupportedSyntax);
+}
+
+#[test]
+fn rejects_actions_below_structural_operators_in_strict_and_tolerant_modes() {
+    for (input, action) in [
+        ("example.org##.a:has(.b:remove())", ":remove()"),
+        (
+            "example.org##.a:not(.b:style(color: red))",
+            ":style(color: red)",
+        ),
+        (
+            "example.org#?#.a:if(.b:remove-attr(data-ad))",
+            ":remove-attr(data-ad)",
+        ),
+        (
+            "example.org#?#.host:content(.b:remove-class(ad))",
+            ":remove-class(ad)",
+        ),
+        ("example.org##.a:has(.b:is(.c:remove()))", ":remove()"),
+    ] {
+        for mode in [ParseMode::Strict, ParseMode::Tolerant] {
+            let error = parser()
+                .parse_with_options(
+                    input,
+                    &ExtendedCssParseOptions {
+                        parser: ParserOptions {
+                            mode,
+                            ..ParserOptions::default()
+                        },
+                        ..ExtendedCssParseOptions::default()
+                    },
+                )
+                .expect_err("nested action");
+            assert_eq!(error.kind(), ParseErrorKind::InvalidSyntax, "{input}");
+            assert!(
+                error.to_string().contains("below a structural operator"),
+                "{input}: {error}"
+            );
+            assert_eq!(
+                error.span().unwrap().start(),
+                input.find(action).unwrap(),
+                "{input}: {error}"
+            );
+        }
+    }
 }
 
 #[test]
