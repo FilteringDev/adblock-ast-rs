@@ -102,6 +102,10 @@ fn convert_modifier(
     options: &ConversionOptions,
 ) -> Result<Vec<Modifier>, ConversionError> {
     let source_name = modifier.name.value.as_str();
+    if source_name == "addheader" && options.target_output_product() == AdblockProduct::AdblockPlus
+    {
+        return Ok(vec![modifier.clone()]);
+    }
 
     if let Some(first_party) = party_polarity(source_name, modifier.exception) {
         let identity = if first_party {

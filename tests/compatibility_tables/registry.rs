@@ -769,6 +769,7 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             "{feature}"
         );
     }
+
     assert_eq!(
         registry
             .concrete_support(
@@ -824,6 +825,29 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
         scriptlets()
             .single("prevent-popads-net", extension)
             .is_none()
+    );
+}
+
+#[test]
+fn abp_addheader_is_an_exact_product_modifier_fact() {
+    let registry = PlatformRegistry::builtins();
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AbpExtChrome,
+                SyntaxFeature::network_modifier("addheader"),
+            )
+            .expect("ABP addheader support"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::UboExtChrome,
+                SyntaxFeature::network_modifier("addheader"),
+            )
+            .expect("uBO addheader boundary"),
+        FeatureSupport::Unsupported
     );
 }
 

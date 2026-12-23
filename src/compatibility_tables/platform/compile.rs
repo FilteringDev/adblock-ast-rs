@@ -411,7 +411,13 @@ pub(super) fn built_in_support(
     match feature {
         SyntaxFeature::RuleFamily(family) => rule_family_support(platform, *family),
         SyntaxFeature::NetworkModifier(name) => {
-            if platform.is_wblock_content_blocker()
+            if name.as_ref() == "addheader" {
+                if platform.product() == AdblockProduct::AdblockPlus {
+                    FeatureSupport::Supported
+                } else {
+                    FeatureSupport::Unsupported
+                }
+            } else if platform.is_wblock_content_blocker()
                 && matches!(name.as_ref(), "redirect" | "redirect-rule" | "rewrite")
             {
                 FeatureSupport::Unsupported
