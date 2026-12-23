@@ -406,7 +406,8 @@ fn opaque_core() -> RegexContextBehavior {
 #[derive(Copy, Clone)]
 enum PlatformRegexFamily {
     AdgCore,
-    AdgContentBlocker,
+    AdgAndroidContentBlocker,
+    AdgAppleContentBlocker,
     AdgLegacyExtension { firefox: bool },
     AdgMv3Extension,
     UboLegacyExtension { firefox: bool },
@@ -425,7 +426,8 @@ impl PlatformRegexFamily {
         use SpecificPlatform as P;
         Some(match platform {
             P::AdgOsWindows | P::AdgOsMac | P::AdgOsAndroid => Self::AdgCore,
-            P::AdgCbAndroid | P::AdgCbIos | P::AdgCbSafari => Self::AdgContentBlocker,
+            P::AdgCbAndroid => Self::AdgAndroidContentBlocker,
+            P::AdgCbIos | P::AdgCbSafari => Self::AdgAppleContentBlocker,
             P::AdgExtChrome | P::AdgExtOpera | P::AdgExtEdge => {
                 Self::AdgLegacyExtension { firefox: false }
             }
@@ -479,7 +481,8 @@ impl PlatformRegexFamily {
                 | C::ProceduralSelector => opaque_core(),
                 C::MatchesPath => RegexContextBehavior::Unsupported,
             },
-            Self::AdgContentBlocker => match context {
+            Self::AdgAndroidContentBlocker => RegexContextBehavior::Unsupported,
+            Self::AdgAppleContentBlocker => match context {
                 C::NetworkPattern => webkit_network(),
                 C::DomainItem
                 | C::CosmeticDomainItem
