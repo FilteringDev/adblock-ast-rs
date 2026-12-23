@@ -119,6 +119,24 @@ fn keeps_flagged_slash_network_text_outside_consumer_regex_validation() {
 }
 
 #[test]
+fn wblock_webkit_rejects_repetition_expanded_alternative_products() {
+    assert!(
+        validate_rule(
+            &parse("/(a|b){4}/"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+    assert!(
+        !validate_rule(
+            &parse("/(a|b){5}/"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
 fn validates_every_regex_bearing_ast_context_with_narrow_spans() {
     for (input, platform, context) in [
         ("/(abc/", SpecificPlatform::AdgExtChrome, "network pattern"),
