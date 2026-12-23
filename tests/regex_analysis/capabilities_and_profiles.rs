@@ -450,9 +450,10 @@ fn webkit_body_claims_remain_unknown() {
     );
     assert_eq!(
         profile.capability_support(RegexCapability::CharacterClassRange),
-        CapabilitySupport::Unknown
+        CapabilitySupport::Supported
     );
-    for source in ["/a|b/", "/[a-z]/", r"/\p{Letter}/u", r"/\q/u"] {
+    assert!(analyze("/[a-z]/", profile.clone()).is_supported());
+    for source in ["/a|b/", r"/\p{Letter}/u", r"/\q/u", "/[a-é]/"] {
         assert!(!analyze(source, profile.clone()).is_supported(), "{source}");
     }
     let inactive_property = analyze(r"/\p{Letter}/", profile);
