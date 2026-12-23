@@ -186,9 +186,9 @@ individual argument contract.
 Firefox has the distinct `AdblockProduct::Firefox` identity for the in-tree
 ETP fork. It accepts Common, uBlock Origin, and Adblock Plus network syntax and
 emits uBlock Origin output, but it does not inherit Brave resources or claim
-cosmetic, redirect, scriptlet, or hosts-list support. The admitted Firefox
-Content Classifier wrapper creates its engine with the standard filter-list
-format; callers that need hosts parsing remain a separate integration choice.
+cosmetic, redirect, scriptlet, or hosts-list support. The adapter exercises the
+pinned ETP engine directly; callers that need the Content Classifier wrapper
+or hosts parsing remain a separate integration choice.
 
 ```rust
 use std::sync::Arc;
@@ -384,7 +384,8 @@ Simulator acceptance is not an actual macOS WebKit compilation claim.
 The Brave corpus requires Brave Core, the exact adblock-rust 0.13.6 tag
 vendored by that consumer, and `adblock-resources` as one composite source.
 The adapter observes native parser/match behavior and resource-backed redirects
-and scriptlets, then records iOS content-blocking conversion separately. It
+and scriptlets, then records the paired `adblock-rust` Apple serializer
+separately; Brave Core's iOS bridge remains source-reviewed only. It
 does not promote the newer upstream adblock-rust 0.13.7 checkout or a Firefox
 fork into Brave behavior when Brave Core still records 0.13.6.
 
