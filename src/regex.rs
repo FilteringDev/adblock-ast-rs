@@ -799,19 +799,24 @@ impl RegexProfile {
 
     /// Creates a conservative WebKit/Safari static profile.
     ///
-    /// No portable body-feature facts are claimed for this profile. Common
-    /// ECMAScript literal flags and the mutually exclusive `u`/`v` pair are
-    /// recognized, while body constructs remain unknown until a platform
+    /// ASCII character ranges are admitted from the pinned Safari converter
+    /// syntax contract. Other body constructs remain unknown until a platform
     /// contract can prove them. This is not a statement about the full
-    /// JavaScript engine or a current platform catalog.
+    /// JavaScript engine or browser compilation.
     #[must_use]
     pub fn webkit() -> Self {
-        Self::new(RegexDialect::WebKit)
+        let mut profile = Self::new(RegexDialect::WebKit)
             .with_allowed_flags("dgimsuvy")
             .with_brace_quantifier_policy(RegexBraceQuantifierPolicy::Unknown)
             .with_duplicate_group_policy(RegexDuplicateGroupPolicy::Unknown)
             .with_escape_policy(RegexEscapePolicy::Unknown)
             .with_unicode_flags_conflict(true)
+            .with_ascii_only(true);
+        profile.set_capability_support(
+            RegexCapability::CharacterClassRange,
+            CapabilitySupport::Supported,
+        );
+        profile
     }
 
     /// Creates an opaque profile that never verifies regex syntax.

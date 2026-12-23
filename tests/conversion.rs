@@ -380,6 +380,23 @@ fn unchanged_built_in_targets_still_validate_concrete_support() {
 }
 
 #[test]
+fn content_blocker_conversion_accepts_only_admitted_safari_regex_syntax() {
+    let supported = convert_rule(
+        &parse("/[a-z]/"),
+        &ConversionOptions::new(SpecificPlatform::AdgCbIos),
+    )
+    .expect("pinned Safari converter accepts ASCII character ranges");
+    assert_eq!(generate_rule(&supported.rules[0]).unwrap(), "/[a-z]/");
+
+    let android = convert_rule(
+        &parse("/[a-z]/"),
+        &ConversionOptions::new(SpecificPlatform::AdgCbAndroid),
+    )
+    .expect_err("Android has no admitted WebKit/Safari consumer stage");
+    assert_eq!(android.kind(), ConversionErrorKind::UnsupportedRegex);
+}
+
+#[test]
 fn regex_target_validation_applies_to_unchanged_and_changed_outputs() {
     let lookbehind = parse(r"/(?<=a)b/");
     let legacy = convert_rule(

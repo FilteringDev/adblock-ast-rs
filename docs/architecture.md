@@ -54,7 +54,10 @@ and `Style`; runtime-required issues are not treated as parser failure.
 SafariConverterLib remains a conversion oracle: `advancedRulesText` proves
 classification into the advanced path, while native Safari rule counts prove
 only the simple conversion boundary. Neither result asserts WebKit compilation
-or browser application.
+or browser application. Its admitted syntax validator proves balanced ASCII
+character ranges for the Apple content-blocker profile. AdGuard Android's
+content-blocker identity has no corresponding Safari/WebKit consumer pin and
+therefore remains unsupported for that pipeline.
 
 The final conformance workflow keeps per-product JSONL reports in runner
 temporary storage and aggregates only adapter/stage counts with

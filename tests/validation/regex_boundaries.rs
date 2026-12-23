@@ -29,6 +29,7 @@ fn validates_regex_domain_modifier_values_on_supported_platforms() {
                 "{input} on {platform:?}"
             );
         }
+
         for platform in [
             SpecificPlatform::AdgCbAndroid,
             SpecificPlatform::AdgCbIos,
@@ -85,6 +86,14 @@ fn validates_regex_domain_modifier_values_on_supported_platforms() {
         )
         .is_valid()
     );
+}
+
+#[test]
+fn admits_safari_ascii_ranges_without_claiming_adguard_android_webkit() {
+    let rule = parse("/[a-z]/");
+    assert!(validate_rule(&rule, &options(SpecificPlatform::AdgCbIos)).is_valid());
+    assert!(validate_rule(&rule, &options(SpecificPlatform::AdgCbSafari)).is_valid());
+    assert!(!validate_rule(&rule, &options(SpecificPlatform::AdgCbAndroid)).is_valid());
 }
 
 #[test]
