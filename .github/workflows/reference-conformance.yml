@@ -93,6 +93,10 @@ jobs:
           python3 tools/reference_check.py verify
           python3 tools/reference_check.py verify --manifest tools/agtree-public-surface-sources.toml
 
+      - name: Verify generated compatibility tables
+        working-directory: project
+        run: python3 tools/generate_compatibility_tables.py --agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check
+
       - name: Test reference tooling
         working-directory: project
         run: python3 -m unittest discover -s tools/tests -p "test_*.py"
