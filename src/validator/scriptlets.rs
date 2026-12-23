@@ -72,6 +72,14 @@ pub(super) fn validate_scriptlet(
     options: &ValidationOptions,
     result: &mut ValidationResult,
 ) {
+    if options.platform.product() == AdblockProduct::Brave && rule.domains.children.is_empty() {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            "Brave scriptlet injections require a hostname constraint",
+            rule.domains.span.or(rule.body.span).or(rule.metadata.span),
+        );
+    }
     if rule.metadata.syntax == AdblockSyntax::AdblockPlus
         && options.platform.product() == AdblockProduct::AdblockPlus
         && !rule.exception

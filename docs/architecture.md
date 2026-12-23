@@ -637,6 +637,12 @@ argument contracts. Native request and resource observations are separate from
 iOS Apple content-blocking translation. A newer adblock-rust release or a
 Firefox fork cannot substitute for this Brave consumer pin.
 
+Brave rejects generic scriptlet injections and generic procedural/action
+filters, and a procedural selector list must contain one branch. wBlock also
+rejects generic blocking procedural/action filters without a positive
+hostname, while generic exceptions remain admitted. These are consumer
+validation constraints; the owned AST and parser retain the source forms.
+
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
 fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed
 network request path at Rust 1.95.0. The `compile` stage forces its lazy regex

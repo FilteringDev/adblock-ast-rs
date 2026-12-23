@@ -504,6 +504,61 @@ fn requires_abp_remove_and_style_actions_to_use_braced_bodies() {
 }
 
 #[test]
+fn consumer_targets_reject_unscoped_or_multi_branch_procedural_filters() {
+    for input in ["##.ad:has-text(sponsored)", "##.a:has-text(sponsored),.b"] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| { error.message().contains("require a hostname constraint") }),
+            "{input}: {result:?}"
+        );
+    }
+    assert!(
+        ExtendedCssValidator::validate(
+            &parse("example.org##.a:has-text(sponsored),.b"),
+            &options(SpecificPlatform::BraveOsLinux),
+        )
+        .errors
+        .iter()
+        .any(|error| error.message().contains("selector lists"))
+    );
+    assert!(
+        ExtendedCssValidator::validate(
+            &parse("~example.org##.ad:has-text(sponsored)"),
+            &options(SpecificPlatform::BraveOsLinux),
+        )
+        .is_valid()
+    );
+
+    for input in ["##.ad:has-text(sponsored)", "##.ad:remove()"] {
+        assert!(
+            !ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+    for input in [
+        "example.org##.ad:has-text(sponsored)",
+        "#@#.ad:has-text(sponsored)",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
 fn requires_abp_positive_domains_without_restricting_parser_admission() {
     for input in ["#?#.ad:has-text(foo)", "~example.org#?#.ad:has-text(foo)"] {
         let rule = parse(input);
