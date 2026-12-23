@@ -1,5 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::alternations::translated_estimate;
 use super::model::{
     RegexAnalysis, RegexCapabilityUse, RegexExtraction, RegexIssue, RegexIssueKind,
     RegexIssueSeverity, RegexLiteral, RegexNamedGroup, RegexQuantifier,
@@ -533,6 +534,22 @@ impl<'a> Scanner<'a> {
                 message: "non-ASCII pattern text is unsupported by the regex translation profile"
                     .to_owned(),
                 capability: None,
+                support: Some(CapabilitySupport::Unsupported),
+            });
+        }
+        if let (Some(maximum), Some(alternatives)) = (
+            self.profile.maximum_alternations(),
+            translated_estimate(&self.input[pattern.range()]),
+        ) && alternatives > maximum
+        {
+            self.push_issue(RegexIssue {
+                kind: RegexIssueKind::TranslationLimit,
+                severity: RegexIssueSeverity::Error,
+                span: pattern,
+                message: format!(
+                    "translated regex alternatives {alternatives} exceed the admitted {maximum}"
+                ),
+                capability: Some(RegexCapability::Alternation),
                 support: Some(CapabilitySupport::Unsupported),
             });
         }

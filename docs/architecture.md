@@ -643,7 +643,9 @@ both admitted for this source; neither substitutes for an actual macOS
 The current admitted WebKit translation profile additionally models wBlock's
 32-level group-depth cap, 4096-byte translated-filter limit, and cumulative
 DFA-wide-step limit for dot, negated, and overlapping positive character-class
-atoms. Anchored non-overlapping classes remain admissible.
+atoms. It also multiplies grouped alternatives through counted repetition
+before applying the 16-alternative translation cap. Anchored non-overlapping
+classes remain admissible.
 
 Brave is admitted as a consumer pair rather than an isolated library claim.
 The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
