@@ -161,7 +161,7 @@ fn parses_and_compactly_generates_adguard_and_abp_css_bodies() {
     );
     round_trip(
         "example.org#@#.ad { remove: true }",
-        "example.org#@#.ad { remove: true; }",
+        "example.org#@#.ad { remove:true; }",
     );
 
     let rule = cosmetic("example.org#$#.banner { color: red }");
