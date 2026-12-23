@@ -255,6 +255,9 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[object]:
         'destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"',
         "python3 tools/reference_check.py verify-oracle-sources --manifest tools/extended-css-oracle-sources.toml",
         "python3 tools/reference_check.py check-oracle-sources --manifest tools/extended-css-oracle-sources.toml",
+        "python3 tools/reference_check.py check-oracle-adapters "
+        "--manifest tools/extended-css-oracle-sources.toml "
+        "--adapters-dir tools/extended-css-oracle-adapters",
         "python3 tools/extended_css_reference.py check-workflow --manifest tools/extended-css-oracle-sources.toml --workflow .github/workflows/extended-css-oracle-conformance.yml",
         'python3 -m unittest discover -s tools/tests -p "test_*.py"',
         (

@@ -11,8 +11,15 @@ from typing import Sequence
 
 
 DEFAULT_MANIFEST = Path("tools/reference-sources.toml")
+DEFAULT_AGTREE_PUBLIC_SURFACE_MANIFEST = Path(
+    "tools/agtree-public-surface-sources.toml"
+)
 DEFAULT_WORKFLOW = Path(".github/workflows/reference-conformance.yml")
 DEFAULT_ORACLE_MANIFEST = Path("tools/regex-oracle-sources.toml")
+DEFAULT_EXTENDED_CSS_ORACLE_MANIFEST = Path(
+    "tools/extended-css-oracle-sources.toml"
+)
+DEFAULT_DIFF_UPDATE_MANIFEST = Path("tools/diff-update-sources.toml")
 DEFAULT_ORACLE_WORKFLOW = Path(".github/workflows/regex-oracle-conformance.yml")
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
@@ -97,6 +104,10 @@ class ReferenceVerificationError(ReferenceCheckError):
 
 class OracleVerificationError(ReferenceCheckError):
     """A configured regex oracle checkout could not be verified."""
+
+
+class OracleAdapterCheckError(ReferenceCheckError):
+    """A hard-coded oracle adapter fact is not admitted by its manifest."""
 
 
 class RepositoryHygieneError(ReferenceCheckError):

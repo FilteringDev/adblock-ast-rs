@@ -12,6 +12,10 @@ import {
 
 installFailureBoundary('ubol');
 
+const EXPECTED_NODE = 'v26.14.0';
+if ( process.version !== EXPECTED_NODE ) {
+    throw new Error('Node.js runtime version does not match its pin');
+}
 const root = requireRoot('ADBLOCK_AST_UBOL_ROOT');
 requireHead(root, '9b20b6a99057b446036fdeecdf060464dfbaef95');
 requireHead(

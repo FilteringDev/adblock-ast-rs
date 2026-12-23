@@ -9,12 +9,13 @@ Rust object shapes, ownership, allocation, or error implementation. Full AGTree
 parity is not claimed; constructs without focused Rust evidence and an
 admitted reference contract remain unsupported or unclaimed.
 
-For the v5 public-surface redesign, the admitted design reference is
+For the v5 public-surface redesign, the reviewed design-only snapshot is
 `release/agtree-v5` commit
 `7828893091d4a8e2198ed6f126d3e979bcaf6607` (`5.0.0-alpha.0`). Generated
 compatibility-data provenance remains governed independently by the exact
 commits/blobs in `tools/reference-sources.toml`; a public API reference does
-not silently change copied metadata. The ordinary AST, parser, generator,
+not silently change copied metadata or become the behavior/compatibility
+authority. The ordinary AST, parser, generator,
 converter, and validator baseline is separately pinned at
 `0df6bfec6a1321499de025486a16851a90a59fe3`. A later AGTree 5.x checkout is not
 called equivalent without a reviewed behavior fixture and a deliberate pin

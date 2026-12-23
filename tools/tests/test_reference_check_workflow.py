@@ -60,6 +60,9 @@ class WorkflowCheckTests(GitFixture):
                     "      {",
                     f'        echo "{environment_name}=$destination/fixture"',
                     '      } >> "$GITHUB_ENV"',
+                    "  - name: Verify generated compatibility tables",
+                    '    run: python3 tools/generate_compatibility_tables.py '
+                    '--agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check',
                     "",
                 ]
             ),
@@ -85,6 +88,24 @@ class WorkflowCheckTests(GitFixture):
 
         with self.assertRaisesRegex(
             reference_check.WorkflowCheckError, "ref does not match"
+        ):
+            reference_check.check_workflow(manifest, workflow)
+
+    def test_workflow_requires_generated_compatibility_verification(self) -> None:
+        manifest, commit, _ = self.prepare_reference()
+        workflow = self.write_workflow(commit)
+        workflow.write_text(
+            workflow.read_text(encoding="utf-8").replace(
+                'run: python3 tools/generate_compatibility_tables.py '
+                '--agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check',
+                "run: true",
+            ),
+            encoding="utf-8",
+        )
+
+        with self.assertRaisesRegex(
+            reference_check.WorkflowCheckError,
+            "generated compatibility verification",
         ):
             reference_check.check_workflow(manifest, workflow)
     def test_workflow_checkout_rejects_missing_source(self) -> None:

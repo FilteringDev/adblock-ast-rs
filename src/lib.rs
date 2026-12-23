@@ -103,6 +103,5 @@ pub use validator::{
     ExtendedCssValidator, FilterListValidator, ModifierValidationScope, ModifierValidator,
     RuleValidator, ValidationOptions, ValidationResult, ValidationWarning, ValidationWarningKind,
 };
-pub use version::AGTREE_VERSION;
-pub use version::VERSION;
+pub use version::{AGTREE_PUBLIC_SURFACE_COMMIT, AGTREE_VERSION, VERSION};
 pub use walker::{WalkAction, WalkOptions, find, find_all, find_last, walk};
