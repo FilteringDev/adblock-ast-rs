@@ -10,7 +10,7 @@ snapshot = "2026-12-16"
 license = "MIT"
 admitted_use = "behavior-and-compatibility-data"
 authority = "Rust AST, parser, generator, converter, validator, and compatibility behavior baseline"
-history = false
+history = true
 blobs = [
     { path = "packages/agtree/src/compatibility-tables/scriptlets.ts", sha = "e191fdde1e501164bf17d9c4a7c54149ee65e9fb", admitted_use = "behavior-only" },
     { path = "packages/agtree/src/parser/cosmetic/scriptlet-body/ubo-scriptlet-injection-body-parser.ts", sha = "64fbc3d2036919c1dcb03f09c32355e85f21e7e0", admitted_use = "behavior-only" },
