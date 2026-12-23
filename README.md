@@ -159,8 +159,10 @@ rule-family, exact modifier-stage, and ordered regex-stage queries. Exact
 consumer modifier support is the conjunction of `Source` and one delivery
 stage: `Mv2` for uBlock Origin MV2, Brave, and Firefox; `Dnr` for uBOL; and
 `WebKit` for wBlock. WBlock Safari extensions use `SafariDnr` only for the
-admitted `redirect` and `removeparam` action paths. These stage families are
-static evidence, not browser execution.
+admitted `redirect`, `removeparam`, and `uritransform` action paths. Redirects
+use wBlock's exact 112-name resource catalog, and `uritransform` additionally
+requires a trusted list. These stage families are static evidence, not browser
+execution.
 
 Brave has the distinct `AdblockProduct::Brave` identity, accepts Common,
 uBlock Origin, and Adblock Plus syntax, and produces uBlock Origin output.

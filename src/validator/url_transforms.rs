@@ -2,12 +2,102 @@
 
 use crate::compatibility_tables::RegexStage;
 use crate::errors::ValidationErrorKind;
-use crate::nodes::SourceSpan;
+use crate::nodes::{AdblockProduct, BasicNetworkRule, ModifierList, SourceSpan};
 use crate::regex::RegexContext;
 
 use super::diagnostics::{ValidationResult, push_error};
 use super::options::ValidationOptions;
 use super::regex_inputs::{push_regex_error, validate_regex_input};
+
+/// Validates the wBlock Safari DNR contract for `$uritransform`.
+///
+/// wBlock reads the directive only from trusted lists. It compiles a blocking
+/// rule only from a regex pattern and a `//replacement/flags` value, because the
+/// rule pattern itself becomes the DNR regex. Native content blockers never
+/// reach this stage and are rejected by modifier support alone.
+pub(super) fn validate_wblock_uri_transform(
+    rule: &BasicNetworkRule,
+    modifiers: &ModifierList,
+    options: &ValidationOptions,
+    result: &mut ValidationResult,
+) {
+    if options.platform.product() != AdblockProduct::WBlock
+        || options.platform.is_wblock_content_blocker()
+    {
+        return;
+    }
+    for modifier in modifiers
+        .children
+        .iter()
+        .filter(|modifier| modifier.name.value == "uritransform")
+    {
+        let name_span = modifier.name.span.or(modifier.span).or(rule.metadata.span);
+        if !options.filter_list_trusted || !options.trusted_resource_eligible {
+            push_error(
+                result,
+                ValidationErrorKind::TrustRequired,
+                "wBlock URL transforms require trusted-list and trusted-resource permissions",
+                name_span,
+            );
+        }
+        if !rule.exception && !is_wblock_regex_pattern(&rule.pattern.value) {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                "wBlock URL transforms require a regular expression network pattern",
+                rule.pattern.span.or(rule.metadata.span),
+            );
+        }
+        if let Some(value) = &modifier.value
+            && !value.value.is_empty()
+            && !is_wblock_uri_transform_value(&value.value)
+        {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                "wBlock URL transforms require a \"//replacement/flags\" value",
+                value.span.or(name_span),
+            );
+        }
+    }
+}
+
+fn is_wblock_regex_pattern(pattern: &str) -> bool {
+    let pattern = pattern.trim();
+    pattern.len() > 2 && pattern.starts_with('/') && pattern.ends_with('/')
+}
+
+fn is_wblock_uri_transform_value(value: &str) -> bool {
+    let value = value.trim();
+    let quoted = value
+        .chars()
+        .next()
+        .filter(|quote| matches!(quote, '"' | '\'' | '`'))
+        .and_then(|quote| {
+            let inner = &value[1..];
+            let close = unescaped_position(inner, quote)?;
+            (close + 1 == inner.len()).then(|| &inner[..close])
+        });
+    let Some(replacement) = quoted.unwrap_or(value).strip_prefix("//") else {
+        return false;
+    };
+    unescaped_position(replacement, '/').is_some_and(|end| {
+        replacement[end + 1..]
+            .bytes()
+            .all(|flag| b"dgimsuvy".contains(&flag))
+    })
+}
+
+fn unescaped_position(input: &str, target: char) -> Option<usize> {
+    let mut escaped = false;
+    for (index, character) in input.char_indices() {
+        if character == target && !escaped {
+            return Some(index);
+        }
+        escaped = character == '\\' && !escaped;
+    }
+    None
+}
 
 pub(super) fn validate_urltransform_modifier(
     value: &str,

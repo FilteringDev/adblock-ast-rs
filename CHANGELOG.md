@@ -8,6 +8,11 @@ protected tag is pushed.
 
 ### Added
 
+- Admit wBlock Safari-extension `$uritransform` for trusted lists with the
+  exact regex-pattern and `//replacement/flags` contract, and resolve wBlock
+  redirects through its pinned 112-name resource catalog instead of the
+  AGTree/uBO/AdGuard/ABP union. Resource payloads remain outside the crate.
+
 - Refresh the exact Brave `adblock-resources` pin to the independently proven
   63-name manifest after focused redirect and scriptlet lookup observations
   against the reviewed Brave Core/adblock-rust pair. Resource payloads and

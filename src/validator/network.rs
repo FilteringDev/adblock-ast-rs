@@ -2,6 +2,7 @@
 
 use std::net::IpAddr;
 
+use crate::compatibility_tables::SpecificPlatform;
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{NetworkRule, RawRule, RuleCategory, SourceSpan};
 use crate::regex::RegexContext;
@@ -11,6 +12,7 @@ use super::domains::valid_host_name;
 use super::modifiers::{ModifierScope, validate_modifiers};
 use super::options::ValidationOptions;
 use super::regex_inputs::validate_regex_input;
+use super::url_transforms::validate_wblock_uri_transform;
 
 /// Validates a parsed network rule while preserving source order.
 pub(super) fn validate(
@@ -20,6 +22,14 @@ pub(super) fn validate(
 ) {
     match rule {
         NetworkRule::Basic(network) => {
+            if is_abp_mv3(options.platform) && !network.pattern.value.is_ascii() {
+                push_error(
+                    result,
+                    ValidationErrorKind::UnsupportedPlatform,
+                    "Adblock Plus MV3 network filters require ASCII text",
+                    network.pattern.span.or(network.metadata.span),
+                );
+            }
             let (input, source_span) = network.metadata.raw.as_ref().map_or(
                 (network.pattern.value.as_str(), network.pattern.span),
                 |raw| (raw.text.as_str(), network.metadata.span),
@@ -35,6 +45,7 @@ pub(super) fn validate(
                     result,
                 );
             }
+
             if network.pattern.value.trim().is_empty()
                 && network
                     .modifiers
@@ -65,6 +76,7 @@ pub(super) fn validate(
                         network.metadata.span,
                         result,
                     );
+                    validate_wblock_uri_transform(network, list, options, result);
                 }
             }
         }
@@ -113,6 +125,15 @@ pub(super) fn validate(
             }
         }
     }
+}
+
+pub(super) fn is_abp_mv3(platform: SpecificPlatform) -> bool {
+    matches!(
+        platform,
+        SpecificPlatform::AbpExtChromeMv3
+            | SpecificPlatform::AbpExtOperaMv3
+            | SpecificPlatform::AbpExtEdgeMv3
+    )
 }
 
 pub(super) fn validate_raw_host(

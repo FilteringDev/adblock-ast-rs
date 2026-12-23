@@ -507,8 +507,17 @@ fn syntax_feature_categories_are_independent_and_trust_gated() {
                 SpecificPlatform::AdgExtChrome,
                 SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet("set-constant")),
             )
-            .expect("known non-trusted scriptlet"),
-        FeatureSupport::Unsupported
+            .expect("AdGuard scriptlet trust context"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AdgExtChrome,
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::raw_javascript()),
+            )
+            .expect("AdGuard raw JavaScript trust"),
+        FeatureSupport::Supported
     );
     assert_eq!(
         registry
@@ -760,6 +769,7 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             "{feature}"
         );
     }
+
     assert_eq!(
         registry
             .concrete_support(
@@ -787,7 +797,12 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             .expect("runtime CSS lane"),
         FeatureSupport::Supported
     );
-    for name in ["set-cookie.js", "trusted-set-cookie.js"] {
+    for name in [
+        "set-cookie.js",
+        "trusted-set-cookie.js",
+        "nano-sib",
+        "nofab.js",
+    ] {
         assert_eq!(
             registry
                 .concrete_support(extension, SyntaxFeature::scriptlet_injection(name))
@@ -796,7 +811,7 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             "{name}"
         );
     }
-    for name in ["ubo-set-cookie", "set-cookie.js.js"] {
+    for name in ["ubo-set-cookie", "set-cookie.js.js", "prevent-popads-net"] {
         assert_eq!(
             registry
                 .concrete_support(extension, SyntaxFeature::scriptlet_injection(name))
@@ -805,6 +820,35 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             "{name}"
         );
     }
+    assert!(scriptlets().single("nano-sib", extension).is_some());
+    assert!(
+        scriptlets()
+            .single("prevent-popads-net", extension)
+            .is_none()
+    );
+}
+
+#[test]
+fn abp_addheader_is_an_exact_product_modifier_fact() {
+    let registry = PlatformRegistry::builtins();
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AbpExtChrome,
+                SyntaxFeature::network_modifier("addheader"),
+            )
+            .expect("ABP addheader support"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::UboExtChrome,
+                SyntaxFeature::network_modifier("addheader"),
+            )
+            .expect("uBO addheader boundary"),
+        FeatureSupport::Unsupported
+    );
 }
 
 #[test]

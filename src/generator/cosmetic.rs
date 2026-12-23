@@ -127,7 +127,11 @@ fn generate_braced_css_body(
                     .or(rule.metadata.span),
             ));
         }
-        "remove: true;".to_owned()
+        match rule.metadata.syntax {
+            AdblockSyntax::AdblockPlus => "remove:true;",
+            _ => "remove: true;",
+        }
+        .to_owned()
     } else {
         ensure_nonempty(
             &rule.body.declarations.value,

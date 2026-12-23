@@ -128,8 +128,12 @@ impl ExtendedCssCapability {
     /// Returns whether `name` is admitted as source spelling in `dialect`.
     #[must_use]
     pub fn admits_source_name(self, dialect: ExtendedCssDialect, name: &str) -> bool {
+        let dialect_name = self.canonical_name != "has-text"
+            || dialect != ExtendedCssDialect::AdblockPlus
+            || name != "contains";
         self.matches_name(name)
             && self.support(dialect) == FeatureSupport::Supported
+            && dialect_name
             && (self.canonical_name != "matches-property"
                 || self.source_name(dialect) == Some(name))
     }

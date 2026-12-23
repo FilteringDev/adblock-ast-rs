@@ -278,4 +278,5 @@ blobs = [
     { kind = "code-entry", path = "Packages/wblock-engine/crates/wbe/src/webkit.rs", sha = "0d7d15d83c34da7be308033824aca9d22617c707" },
     { kind = "code-entry", path = "wBlockCoreService/RemoveParamDNRRuleGenerator.swift", sha = "2e33673f934717f3d8e6012f913b27b9f20cac3e" },
     { kind = "code-entry", path = "wBlockCoreService/RedirectDNRRules.swift", sha = "e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0" },
+    { kind = "code-entry", path = "wBlockCoreService/RedirectResourceCatalog.swift", sha = "e1782228982ebdadf9e18247a96f78ee0992422d" },
 ]

@@ -197,7 +197,9 @@ fn pipeline(platform: SpecificPlatform, modifier: Option<&str>) -> Option<&'stat
         | S::WblockExtSafariIos
         | S::WblockExtSafariIpados
         | S::WblockExtSafariVisionos => Some(
-            if modifier.is_some_and(|name| matches!(name, "redirect" | "removeparam")) {
+            if modifier
+                .is_some_and(|name| matches!(name, "redirect" | "removeparam" | "uritransform"))
+            {
                 &WBLOCK_SAFARI_DNR
             } else {
                 &WBLOCK_WEBKIT

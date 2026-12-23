@@ -9,10 +9,16 @@ fn parse(input: &str) -> adblock_ast::nodes::Rule {
 }
 
 fn generate(input: &str, target: SpecificPlatform) -> String {
-    let converted =
-        convert_rule(&parse(input), &ConversionOptions::new(target)).expect("conversion");
+    let options = trusted_conversion_options(target);
+    let converted = convert_rule(&parse(input), &options).expect("conversion");
     assert_eq!(converted.rules.len(), 1);
     generate_rule(&converted.rules[0]).expect("generated output")
+}
+
+fn trusted_conversion_options(target: SpecificPlatform) -> ConversionOptions {
+    ConversionOptions::new(target)
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true)
 }
 
 #[test]
@@ -49,7 +55,7 @@ fn abp_multicall_regression_preserves_quoted_and_escaped_arguments() {
         &parse(
             r"example.org#$#override-property-read 'first value' true; override-property-read second\ value false",
         ),
-        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+        &trusted_conversion_options(SpecificPlatform::AdgExtChrome),
     )
     .expect("ABP conversion");
     let output: Vec<_> = converted

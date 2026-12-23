@@ -580,6 +580,8 @@ fn wblock_webkit_models_supported_translation_and_rejections() {
         (0..17).map(|n| n.to_string()).collect::<Vec<_>>().join("|")
     );
     assert!(!analyze(&seventeen_alternatives, profile).is_supported());
+    assert!(analyze("/(a|b){4}/", RegexProfile::wblock_webkit()).is_supported());
+    assert!(!analyze("/(a|b){5}/", RegexProfile::wblock_webkit()).is_supported());
     let accepted_length = format!("/{}/", "a".repeat(4096));
     assert!(analyze(&accepted_length, RegexProfile::wblock_webkit()).is_supported());
     let rejected_length = format!("/{}/", "a".repeat(4097));
@@ -595,6 +597,7 @@ fn wblock_webkit_models_supported_translation_and_rejections() {
 fn abp2dnr_profile_is_distinct_from_generic_re2() {
     let abp = RegexProfile::abp2dnr();
     assert!(analyze("/a{,}/", abp.clone()).is_supported());
+    assert!(!analyze("/café/", abp.clone()).is_supported());
     assert!(!analyze("/a{,}/", RegexProfile::re2()).is_supported());
     assert!(!analyze(r"/(?<name>a)/", abp.clone()).is_supported());
     assert!(analyze(r"/(?P<name>a)/", abp).is_supported());
