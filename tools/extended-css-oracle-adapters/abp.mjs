@@ -1,12 +1,21 @@
 #!/usr/bin/env node
 
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import readline from 'node:readline';
 
 const root = process.env.ADBLOCK_AST_EXTCSS_ABP_ROOT;
 if (!root) {
     throw new Error('ADBLOCK_AST_EXTCSS_ABP_ROOT is required');
+}
+const EXPECTED_COMMIT = 'afe25905e6d38622e86eb649f464b54593ccc9de';
+const EXPECTED_NODE = 'v24.24.0';
+const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
+    encoding: 'utf8',
+}).trim();
+if ( head !== EXPECTED_COMMIT || process.version !== EXPECTED_NODE ) {
+    throw new Error('ABP root or runtime does not match its exact pins');
 }
 
 const sourceRequire = createRequire(
