@@ -137,6 +137,19 @@ fn wblock_webkit_rejects_repetition_expanded_alternative_products() {
 }
 
 #[test]
+fn brave_matches_path_does_not_inherit_network_rust_regex_evidence() {
+    let rule = parse("example.org##:matches-path(/shop/) .ad");
+    let result = validate_rule(&rule, &options(SpecificPlatform::BraveOsLinux));
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+        "{result:?}"
+    );
+}
+
+#[test]
 fn validates_every_regex_bearing_ast_context_with_narrow_spans() {
     for (input, platform, context) in [
         ("/(abc/", SpecificPlatform::AdgExtChrome, "network pattern"),

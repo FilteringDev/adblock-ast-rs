@@ -668,6 +668,10 @@ rejects generic blocking procedural/action filters without a positive
 hostname, while generic exceptions remain admitted. These are consumer
 validation constraints; the owned AST and parser retain the source forms.
 
+Brave's `:matches-path(...)` AST retention is not a Rust-regex execution claim:
+the admitted source only preserves the operator argument. Its regex context
+remains unsupported until a consumer runtime stage is pinned.
+
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
 fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed
 network request path at Rust 1.95.0. The `compile` stage forces its lazy regex
