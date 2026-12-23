@@ -28,6 +28,14 @@ jobs:
           path: reference-stage/agtree
           persist-credentials: false
 
+      - name: Check out AGTree public-surface reference
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: AdguardTeam/tsurlfilter
+          ref: 7828893091d4a8e2198ed6f126d3e979bcaf6607
+          path: reference-stage/agtree-public-surface
+          persist-credentials: false
+
       - name: Check out Knowledge Base reference
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,12 +74,13 @@ jobs:
         run: |
           destination="$RUNNER_TEMP/adblock-ast-references"
           mkdir -p "$destination"
-          for source in agtree knowledge-base scriptlets ublock ublock-wiki; do
+          for source in agtree agtree-public-surface knowledge-base scriptlets ublock ublock-wiki; do
             mv "reference-stage/$source" "$destination/$source"
           done
           rmdir reference-stage
           {
             echo "ADBLOCK_AST_AGTREE_ROOT=$destination/agtree"
+            echo "ADBLOCK_AST_AGTREE_PUBLIC_ROOT=$destination/agtree-public-surface"
             echo "ADBLOCK_AST_KNOWLEDGE_BASE_ROOT=$destination/knowledge-base"
             echo "ADBLOCK_AST_SCRIPTLETS_ROOT=$destination/scriptlets"
             echo "ADBLOCK_AST_UBO_ROOT=$destination/ublock"
@@ -80,7 +89,9 @@ jobs:
 
       - name: Verify reference pins
         working-directory: project
-        run: python3 tools/reference_check.py verify
+        run: |
+          python3 tools/reference_check.py verify
+          python3 tools/reference_check.py verify --manifest tools/agtree-public-surface-sources.toml
 
       - name: Test reference tooling
         working-directory: project

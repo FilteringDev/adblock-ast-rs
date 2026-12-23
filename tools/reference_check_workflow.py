@@ -202,6 +202,15 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
     """Verify checkout repository/ref pairs exactly match the manifest."""
 
     sources = load_manifest(manifest_path)
+    public_surface_manifest = manifest_path.with_name(
+        "agtree-public-surface-sources.toml"
+    )
+    public_surface_sources = (
+        load_manifest(public_surface_manifest)
+        if public_surface_manifest.is_file()
+        else []
+    )
+    all_sources = [*sources, *public_surface_sources]
     try:
         workflow = workflow_path.read_text(encoding="utf-8")
     except FileNotFoundError as error:
@@ -213,7 +222,9 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
     if not checkout_steps:
         raise WorkflowCheckError("workflow contains no actions/checkout steps")
 
-    expected = {source.repository: source for source in sources}
+    expected_paths = {
+        f"reference-stage/{source.key}": source for source in all_sources
+    }
     project_steps: list[dict[str, str]] = []
     reference_steps: dict[str, dict[str, str]] = {}
     for step_number, fields in enumerate(checkout_steps, start=1):
@@ -232,15 +243,23 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
             continue
 
         repository = fields["repository"]
-        if repository not in expected:
+        path = fields.get("path")
+        source = expected_paths.get(path or "")
+        if source is None:
+            if any(source.repository == repository for source in all_sources):
+                raise WorkflowCheckError(
+                    f"workflow checkout for {repository!r}: path does not match the manifest"
+                )
             raise WorkflowCheckError(
-                f"workflow checkout repository {repository!r} is not in the manifest"
+                f"workflow checkout path {path!r} is not in the manifest"
             )
-        if repository in reference_steps:
+        if repository != source.repository:
             raise WorkflowCheckError(
-                f"workflow checkout for {repository!r} is duplicated"
+                f"workflow checkout for {source.key!r}: repository does not match the manifest"
             )
-        reference_steps[repository] = fields
+        if path in reference_steps:
+            raise WorkflowCheckError(f"workflow checkout path {path!r} is duplicated")
+        reference_steps[path] = fields
 
     if len(project_steps) != 1:
         raise WorkflowCheckError(
@@ -251,20 +270,20 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
             "project checkout path must be 'project'"
         )
 
-    for source in sources:
-        fields = reference_steps.get(source.repository)
+    for source in all_sources:
+        fields = reference_steps.get(f"reference-stage/{source.key}")
         if fields is None:
             raise WorkflowCheckError(
-                f"workflow checkout for {source.repository!r} is missing"
+                f"workflow checkout for {source.key!r} is missing"
             )
         if fields.get("ref") != source.commit:
             raise WorkflowCheckError(
-                f"workflow checkout for {source.repository!r}: "
+                f"workflow checkout for {source.key!r}: "
                 "ref does not match the manifest"
             )
         if fields.get("path") != f"reference-stage/{source.key}":
             raise WorkflowCheckError(
-                f"workflow checkout for {source.repository!r}: "
+                f"workflow checkout for {source.key!r}: "
                 "path does not match the manifest key"
             )
         if source.history and fields.get("fetch-depth") != "0":
@@ -273,7 +292,7 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
                 "history source requires fetch-depth: 0"
             )
 
-    _check_workflow_staging(workflow, sources)
+    _check_workflow_staging(workflow, all_sources)
     return sources
 
 

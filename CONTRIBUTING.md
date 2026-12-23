@@ -194,6 +194,8 @@ Then run:
 
 ```sh
 python3 tools/reference_check.py verify
+python3 tools/reference_check.py verify \
+  --manifest tools/agtree-public-surface-sources.toml
 tools/run-with-references.sh <build-or-debug-command>
 ```
 
