@@ -611,7 +611,10 @@ headless Chromium-RE2 mirror, not an installed browser rule. Its
 `memoryLimitExceeded` path is recorded as a native capacity outcome distinct
 from syntax rejection. Chrome and Edge share it, and Opera is recorded as the
 same Chromium distribution rather than a third engine. The nonexistent Firefox
-MV3 product remains unavailable.
+MV3 product remains unavailable. The DNR stage additionally rejects every
+non-ASCII byte in `urlFilter`, `regexFilter`, and domain conditions; the owned
+ABP2DNR regex profile applies that boundary without narrowing ABP MV2
+JavaScript behavior.
 
 The ABP validator admits `:has-text(...)` and `:-abp-contains(...)` as procedural
 text operators. Bare `:contains(...)` remains ordinary ABP selector text at the

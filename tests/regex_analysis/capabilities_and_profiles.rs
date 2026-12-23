@@ -595,6 +595,7 @@ fn wblock_webkit_models_supported_translation_and_rejections() {
 fn abp2dnr_profile_is_distinct_from_generic_re2() {
     let abp = RegexProfile::abp2dnr();
     assert!(analyze("/a{,}/", abp.clone()).is_supported());
+    assert!(!analyze("/café/", abp.clone()).is_supported());
     assert!(!analyze("/a{,}/", RegexProfile::re2()).is_supported());
     assert!(!analyze(r"/(?<name>a)/", abp.clone()).is_supported());
     assert!(analyze(r"/(?P<name>a)/", abp).is_supported());

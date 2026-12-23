@@ -43,6 +43,15 @@ pub(super) fn validate_domain_modifier_value(
             );
             continue;
         }
+        if super::network::is_abp_mv3(options.platform) && !item.is_ascii() {
+            push_error(
+                result,
+                ValidationErrorKind::UnsupportedPlatform,
+                "Adblock Plus MV3 domain conditions require ASCII text",
+                item_span,
+            );
+            continue;
+        }
         if crate::validator::regex::is_committed_network_regex(item) {
             validate_regex_input(
                 item,
