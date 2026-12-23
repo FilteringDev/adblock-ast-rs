@@ -807,6 +807,9 @@ def check_oracle_workflow(
     required_smoke_lines = {
         "python3 tools/reference_check.py check-repository",
         "python3 tools/reference_check.py check-oracle-sources",
+        "python3 tools/reference_check.py check-oracle-adapters "
+        "--manifest tools/regex-oracle-sources.toml "
+        "--adapters-dir tools/regex-oracle-adapters",
         "python3 tools/reference_check.py check-oracle-workflow",
         "python3 tools/reference_check.py check-package",
         'python3 -m unittest discover -s tools/tests -p "test_*.py"',
