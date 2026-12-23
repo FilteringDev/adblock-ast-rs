@@ -635,6 +635,11 @@ wrapper, are admitted without a domain only when every call is monitoring-only.
 They remain owned ABP snippets with unknown arbitrary arguments and are not
 converted into AdGuard or uBO scriptlet metadata.
 
+ABP's native `$addheader` spelling is an exact product-only network modifier.
+Validation preserves its request/response phase, permits x-* or `set-cookie`
+names with printable ASCII values, excludes the reviewed forbidden header set,
+and rejects exception/allowing rules.
+
 WBlock closes the pipeline with its original WBE CLI. A rule first has parser
 acceptance, then a compiler outcome (`native_rules`, runtime rules, and typed
 `dnr:*` drops), then one of two executable boundaries: serialized WBE runtime

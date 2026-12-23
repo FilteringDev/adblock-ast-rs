@@ -83,3 +83,8 @@ fn monitoring_snippets_remain_owned() {
         assert_abp_target_keeps(input);
     }
 }
+
+#[test]
+fn addheader_remains_native() {
+    assert_abp_target_keeps("ads$addheader=request:x-test:value");
+}

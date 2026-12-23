@@ -94,6 +94,22 @@ pub(super) fn validate_modifiers(
             );
             continue;
         }
+        if matches!(scope, ModifierScope::Network)
+            && source_name == "addheader"
+            && options.platform.product() == AdblockProduct::AdblockPlus
+        {
+            if !validate_registry_feature(
+                options,
+                SyntaxFeature::network_modifier(source_name),
+                ValidationErrorKind::UnsupportedPlatform,
+                modifier.name.span.or(modifier.span).or(rule_span),
+                result,
+            ) {
+                continue;
+            }
+            validate_abp_addheader(modifier, rule_exception, rule_span, result);
+            continue;
+        }
         if matches!(scope, ModifierScope::Cosmetic)
             && source_name == "matches-path"
             && options.platform.accepts_syntax(AdblockSyntax::UBlockOrigin)
@@ -107,6 +123,7 @@ pub(super) fn validate_modifiers(
             ) {
                 continue;
             }
+
             if modifier
                 .value
                 .as_ref()
@@ -295,6 +312,115 @@ pub(super) fn validate_modifiers(
                 );
             }
         }
+    }
+}
+
+fn validate_abp_addheader(
+    modifier: &Modifier,
+    rule_exception: bool,
+    rule_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let span = modifier
+        .value
+        .as_ref()
+        .and_then(|value| value.span)
+        .or(modifier.span)
+        .or(modifier.name.span)
+        .or(rule_span);
+    if modifier.exception || rule_exception {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "$addheader is available only on blocking rules",
+            span,
+        );
+        return;
+    }
+    let Some(value) = modifier.value.as_ref().map(|value| value.value.as_str()) else {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "$addheader requires a header name and value",
+            span,
+        );
+        return;
+    };
+    let parts = value.split(':').collect::<Vec<_>>();
+    let (name, header_value) = if parts.first().is_some_and(|phase| {
+        matches!(
+            phase.trim().to_ascii_lowercase().as_str(),
+            "request" | "response"
+        )
+    }) {
+        if parts.len() < 3 {
+            (None, None)
+        } else {
+            (
+                Some(parts[1].trim()),
+                Some(parts[2..].join(":").trim().to_owned()),
+            )
+        }
+    } else if parts.len() >= 2 {
+        (
+            Some(parts[0].trim()),
+            Some(parts[1..].join(":").trim().to_owned()),
+        )
+    } else {
+        (None, None)
+    };
+    let Some((name, header_value)) = name.zip(header_value) else {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "$addheader requires a phase/name:value shape",
+            span,
+        );
+        return;
+    };
+    let normalized = name.to_ascii_lowercase();
+    let valid_name = !normalized.is_empty()
+        && normalized.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric()
+                || matches!(
+                    byte,
+                    b'!' | b'#'
+                        | b'$'
+                        | b'%'
+                        | b'&'
+                        | b'\''
+                        | b'*'
+                        | b'+'
+                        | b'-'
+                        | b'.'
+                        | b'^'
+                        | b'_'
+                        | b'`'
+                        | b'|'
+                        | b'~'
+                )
+        })
+        && !matches!(
+            normalized.as_str(),
+            "x-content-type-options"
+                | "x-download-options"
+                | "x-frame-options"
+                | "x-permitted-cross-domain-policies"
+                | "x-powered-by"
+                | "x-xss-protection"
+        )
+        && (normalized.starts_with("x-") || normalized == "set-cookie");
+    let valid_value = !header_value.is_empty()
+        && header_value
+            .bytes()
+            .all(|byte| (0x20..=0x7e).contains(&byte));
+    if !valid_name || !valid_value {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "invalid $addheader name or value",
+            span,
+        );
     }
 }
 
