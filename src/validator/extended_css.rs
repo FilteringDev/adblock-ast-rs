@@ -134,7 +134,7 @@ fn validate_separator(rule: &ExtendedCssRule, result: &mut ValidationResult) {
 
 fn validate_body(
     rule: &ExtendedCssRule,
-    _options: &ValidationOptions,
+    options: &ValidationOptions,
     result: &mut ValidationResult,
 ) {
     if let Some(media) = &rule.body.media_query
@@ -175,6 +175,22 @@ fn validate_body(
                 .as_ref()
                 .and_then(|value| value.span)
                 .or(rule.body.span),
+        );
+    }
+    if options.platform.product() == crate::nodes::AdblockProduct::AdblockPlus
+        && let Some(declarations) = &rule.body.declarations
+        && !declarations.value.is_empty()
+        && declarations
+            .value
+            .split(';')
+            .filter_map(|declaration| declaration.split_once(':').map(|pair| pair.0))
+            .any(|name| name.trim() == "remove")
+    {
+        push_error(
+            result,
+            ValidationErrorKind::InvalidValue,
+            "Adblock Plus removal requires the exact 'remove:true;' literal",
+            declarations.span.or(rule.body.span),
         );
     }
 }

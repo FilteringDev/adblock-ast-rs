@@ -258,6 +258,23 @@ pub(super) fn validate(
                     result,
                 );
             }
+            if !css.body.remove
+                && options.platform.product() == crate::nodes::AdblockProduct::AdblockPlus
+                && css
+                    .body
+                    .declarations
+                    .value
+                    .split(';')
+                    .filter_map(|declaration| declaration.split_once(':').map(|pair| pair.0))
+                    .any(|name| name.trim() == "remove")
+            {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    "Adblock Plus removal requires the exact 'remove:true;' literal",
+                    css.body.declarations.span.or(css.body.span),
+                );
+            }
             if css.body.remove && !css.body.declarations.value.is_empty() {
                 push_error(
                     result,

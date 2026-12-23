@@ -1,5 +1,5 @@
 use crate::errors::{ParseError, ParseErrorKind};
-use crate::nodes::{CssInjectionRuleBody, Value};
+use crate::nodes::{AdblockSyntax, CssInjectionRuleBody, Value};
 
 use super::super::ParserOptions;
 use super::super::scriptlet::{Offsetter, trimmed_range};
@@ -12,6 +12,7 @@ pub(super) fn parse_braced_css_body(
     body_end: usize,
     options: &ParserOptions,
     offsetter: Offsetter,
+    syntax: AdblockSyntax,
 ) -> Result<CssInjectionRuleBody, ParseError> {
     let context = CosmeticParseContext {
         input,
@@ -64,13 +65,16 @@ pub(super) fn parse_braced_css_body(
             inner_open,
             inner_close,
             media,
+            syntax,
         );
     }
 
     let open = find_first_top_level_open_brace(input, content_start, body_end, offsetter)?;
     let close = matching_pair(input, open, body_end, offsetter)?;
     require_only_whitespace(input, close + 1, body_end, offsetter)?;
-    finish_css_body(context, body_start, body_end, body_start, open, close, None)
+    finish_css_body(
+        context, body_start, body_end, body_start, open, close, None, syntax,
+    )
 }
 
 pub(super) fn finish_css_body(
@@ -81,6 +85,7 @@ pub(super) fn finish_css_body(
     open: usize,
     close: usize,
     media_query: Option<Value<String>>,
+    syntax: AdblockSyntax,
 ) -> Result<CssInjectionRuleBody, ParseError> {
     let CosmeticParseContext {
         input,
@@ -114,7 +119,7 @@ pub(super) fn finish_css_body(
         options,
         offsetter,
     )?;
-    let remove = is_remove_declaration(&input[declarations_start..declarations_end]);
+    let remove = is_remove_declaration(&input[declarations_start..declarations_end], syntax);
     let declarations = if remove {
         let mut value = Value::new("");
         if options.include_raw {
@@ -152,7 +157,10 @@ pub(super) fn finish_css_body(
     Ok(body)
 }
 
-pub(super) fn is_remove_declaration(input: &str) -> bool {
+pub(super) fn is_remove_declaration(input: &str, syntax: AdblockSyntax) -> bool {
+    if syntax == AdblockSyntax::AdblockPlus {
+        return input.contains("remove:true;");
+    }
     let text = input
         .trim_matches(|character: char| character.is_ascii_whitespace())
         .strip_suffix(';')
