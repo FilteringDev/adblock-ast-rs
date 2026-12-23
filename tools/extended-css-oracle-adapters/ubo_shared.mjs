@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import readline from 'node:readline';
@@ -98,10 +99,29 @@ export async function runUboOracle({
     runtimePath,
     parserPath,
     nativeCssHas,
+    expectedCommit,
+    expectedNode,
+    expectedParserCommit = expectedCommit,
 }) {
     const root = process.env[rootEnvironment];
     if (!root) {
         throw new Error(`${rootEnvironment} is required`);
+    }
+    const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
+        encoding: 'utf8',
+    }).trim();
+    if (head !== expectedCommit || process.version !== expectedNode) {
+        throw new Error(`${rootEnvironment} does not match its exact pins`);
+    }
+    if (rootEnvironment === 'ADBLOCK_AST_EXTCSS_UBOL_ROOT') {
+        const parserHead = execFileSync(
+            'git',
+            ['-C', path.join(root, 'uBlock'), 'rev-parse', 'HEAD'],
+            { encoding: 'utf8' },
+        ).trim();
+        if ( parserHead !== expectedParserCommit ) {
+            throw new Error('uBOL parser Gitlink does not match its exact pin');
+        }
     }
     const parserUrl = pathToFileURL(path.join(root, parserPath)).href;
     const parserModule = await import(parserUrl);
