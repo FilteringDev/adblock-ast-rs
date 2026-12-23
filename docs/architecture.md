@@ -613,6 +613,11 @@ from syntax rejection. Chrome and Edge share it, and Opera is recorded as the
 same Chromium distribution rather than a third engine. The nonexistent Firefox
 MV3 product remains unavailable.
 
+The ABP validator admits `:has-text(...)` and `:-abp-contains(...)` as procedural
+text operators. Bare `:contains(...)` remains ordinary ABP selector text at the
+engine boundary and is not admitted as a procedural operator by the target
+compatibility contract.
+
 WBlock closes the pipeline with its original WBE CLI. A rule first has parser
 acceptance, then a compiler outcome (`native_rules`, runtime rules, and typed
 `dnr:*` drops), then one of two executable boundaries: serialized WBE runtime

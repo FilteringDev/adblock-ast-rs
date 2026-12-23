@@ -573,6 +573,7 @@ fn requires_abp_positive_domains_without_restricting_parser_admission() {
             "{input}: {result:?}"
         );
     }
+
     for input in [
         "example.org#?#.ad:has-text(foo)",
         "localhost#?#.ad:has-text(foo)",
@@ -587,6 +588,32 @@ fn requires_abp_positive_domains_without_restricting_parser_admission() {
             "{input}"
         );
     }
+}
+
+#[test]
+fn admits_only_abp_text_operator_spellings() {
+    for input in [
+        "example.org#?#.ad:has-text(foo)",
+        "example.org#?#.ad:-abp-contains(foo)",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::AbpExtChrome),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+    let rule = parse("example.org#?#.ad:contains(foo)");
+    let result = ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::AbpExtChrome));
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|error| error.message().contains("not admitted by dialect")),
+        "ABP must not classify bare contains as a procedural text operator: {result:?}"
+    );
 }
 
 #[test]
