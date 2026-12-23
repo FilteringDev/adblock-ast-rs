@@ -1,12 +1,21 @@
 #!/usr/bin/env node
 
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import readline from 'node:readline';
 
 const root = process.env.ADBLOCK_AST_EXTCSS_ADGUARD_ROOT;
 if (!root) {
     throw new Error('ADBLOCK_AST_EXTCSS_ADGUARD_ROOT is required');
+}
+const EXPECTED_COMMIT = '02e7e5db5888560ba46265777f517a025bba2f2d';
+const EXPECTED_NODE = 'v26.14.0';
+const head = execFileSync('git', ['-C', root, 'rev-parse', 'HEAD'], {
+    encoding: 'utf8',
+}).trim();
+if ( head !== EXPECTED_COMMIT || process.version !== EXPECTED_NODE ) {
+    throw new Error('AdGuard ExtendedCss root or runtime does not match its exact pins');
 }
 
 process.env.TS_NODE_PROJECT = path.join(root, 'tsconfig.json');

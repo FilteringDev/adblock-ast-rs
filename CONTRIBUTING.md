@@ -194,6 +194,11 @@ Then run:
 
 ```sh
 python3 tools/reference_check.py verify
+python3 tools/reference_check.py verify \
+  --manifest tools/agtree-public-surface-sources.toml
+python3 tools/generate_compatibility_tables.py \
+  --agtree-root "$ADBLOCK_AST_AGTREE_ROOT" \
+  --check
 tools/run-with-references.sh <build-or-debug-command>
 ```
 
@@ -342,6 +347,9 @@ Use the strict local commands:
 
 ```sh
 python3 tools/reference_check.py check-oracle-sources
+python3 tools/reference_check.py check-oracle-adapters \
+  --manifest tools/regex-oracle-sources.toml \
+  --adapters-dir tools/regex-oracle-adapters
 python3 tools/reference_check.py verify-oracle-sources
 python3 tools/reference_check.py check-oracle-workflow
 bash tools/run-with-regex-oracles.sh <optional-debug-command>
@@ -360,6 +368,9 @@ named roots from that manifest and run:
 ```sh
 python3 tools/reference_check.py check-oracle-sources \
   --manifest tools/extended-css-oracle-sources.toml
+python3 tools/reference_check.py check-oracle-adapters \
+  --manifest tools/extended-css-oracle-sources.toml \
+  --adapters-dir tools/extended-css-oracle-adapters
 python3 tools/reference_check.py verify-oracle-sources \
   --manifest tools/extended-css-oracle-sources.toml
 python3 tools/extended_css_reference.py check-workflow \

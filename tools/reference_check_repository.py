@@ -8,6 +8,9 @@ from typing import Sequence
 
 if __package__:
     from .reference_check_common import (
+        DEFAULT_AGTREE_PUBLIC_SURFACE_MANIFEST,
+        DEFAULT_DIFF_UPDATE_MANIFEST,
+        DEFAULT_EXTENDED_CSS_ORACLE_MANIFEST,
         DEFAULT_MANIFEST,
         DEFAULT_ORACLE_MANIFEST,
         KNOWN_REFERENCE_NAMES,
@@ -21,6 +24,9 @@ if __package__:
     from .reference_check_manifest import load_manifest, load_oracle_manifest
 else:
     from reference_check_common import (
+        DEFAULT_AGTREE_PUBLIC_SURFACE_MANIFEST,
+        DEFAULT_DIFF_UPDATE_MANIFEST,
+        DEFAULT_EXTENDED_CSS_ORACLE_MANIFEST,
         DEFAULT_MANIFEST,
         DEFAULT_ORACLE_MANIFEST,
         KNOWN_REFERENCE_NAMES,
@@ -53,9 +59,16 @@ def forbidden_repository_path(path: str) -> bool:
 def _hygiene_sources(
     project_root: Path,
 ) -> list[SourceSpec | OracleSourceSpec]:
+    public_surface = project_root / DEFAULT_AGTREE_PUBLIC_SURFACE_MANIFEST
+    public_sources = load_manifest(public_surface) if public_surface.is_file() else []
     return [
         *load_manifest(project_root / DEFAULT_MANIFEST),
+        *load_manifest(project_root / DEFAULT_DIFF_UPDATE_MANIFEST),
+        *public_sources,
         *load_oracle_manifest(project_root / DEFAULT_ORACLE_MANIFEST),
+        *load_oracle_manifest(
+            project_root / DEFAULT_EXTENDED_CSS_ORACLE_MANIFEST
+        ),
     ]
 def _reject_symlink_escape(path: Path, project_root: Path, relative: str) -> None:
     if not path.is_symlink():

@@ -38,9 +38,43 @@ class RepositoryHygieneTests(GitFixture):
             ),
             encoding="utf-8",
         )
+        (manifest_directory / "diff-update-sources.toml").write_text(
+            "\n".join(
+                [
+                    "schema_version = 1",
+                    "[[source]]",
+                    'key = "diff-fixture"',
+                    'environment = "ADBLOCK_AST_DIFF_FIXTURE_ROOT"',
+                    'repository = "example/diff-fixture"',
+                    'url = "https://example.invalid/diff-fixture.git"',
+                    'commit = "' + ("9" * 40) + '"',
+                    'snapshot = "2026-12-09"',
+                    'license = "MIT"',
+                    'admitted_use = "behavior-only"',
+                    'authority = "diff fixture"',
+                    "history = false",
+                    "blobs = [",
+                    '  { path = "diff.txt", sha = "' + ("a" * 40) + '" },',
+                    "]",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
         oracle_manifest = self.write_oracle_manifest()
         (manifest_directory / "regex-oracle-sources.toml").write_text(
             oracle_manifest.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        extended_manifest = self.write_oracle_manifest(
+            key="extended-css-fixture",
+            repository="example/extended-css-fixture",
+            environment="ADBLOCK_AST_EXTENDED_CSS_FIXTURE_ROOT",
+        ).read_text(encoding="utf-8")
+        for old, new in (("3" * 40, "6" * 40), ("4" * 40, "7" * 40), ("5" * 40, "8" * 40)):
+            extended_manifest = extended_manifest.replace(old, new)
+        (manifest_directory / "extended-css-oracle-sources.toml").write_text(
+            extended_manifest,
             encoding="utf-8",
         )
         self.initialize_repository(self.project)
@@ -172,6 +206,81 @@ class RepositoryHygieneTests(GitFixture):
             r"matches reference blob: oracle-copy\.txt",
         ):
             reference_check.check_repository(self.project)
+    def test_repository_hygiene_rejects_exact_extended_css_blob_copy(self) -> None:
+        self.prepare_project()
+        contents = b"exact extended CSS blob contents\n"
+        copied = self.project / "extended-css-copy.txt"
+        copied.write_bytes(contents)
+        manifest_path = (
+            self.project / "tools" / "extended-css-oracle-sources.toml"
+        )
+        manifest = manifest_path.read_text(encoding="utf-8").replace(
+            "8" * 40,
+            reference_check.git_blob_sha(contents),
+        )
+        manifest_path.write_text(manifest, encoding="utf-8")
+        self.git(
+            self.project,
+            "add",
+            "extended-css-copy.txt",
+            "tools/extended-css-oracle-sources.toml",
+        )
+        self.git(self.project, "commit", "-q", "-m", "copied extended CSS blob")
+
+        with self.assertRaisesRegex(
+            reference_check.RepositoryHygieneError,
+            r"matches reference blob: extended-css-copy\.txt",
+        ):
+            reference_check.check_repository(self.project)
+    def test_repository_hygiene_rejects_exact_diff_update_blob_copy(self) -> None:
+        self.prepare_project()
+        contents = b"exact diff update blob contents\n"
+        copied = self.project / "diff-update-copy.txt"
+        copied.write_bytes(contents)
+        manifest_path = self.project / "tools" / "diff-update-sources.toml"
+        manifest = manifest_path.read_text(encoding="utf-8").replace(
+            "a" * 40,
+            reference_check.git_blob_sha(contents),
+        )
+        manifest_path.write_text(manifest, encoding="utf-8")
+        self.git(
+            self.project,
+            "add",
+            "diff-update-copy.txt",
+            "tools/diff-update-sources.toml",
+        )
+        self.git(self.project, "commit", "-q", "-m", "copied diff update blob")
+
+        with self.assertRaisesRegex(
+            reference_check.RepositoryHygieneError,
+            r"matches reference blob: diff-update-copy\.txt",
+        ):
+            reference_check.check_repository(self.project)
+    def test_package_provenance_rejects_exact_extended_css_blob_copy(self) -> None:
+        self.prepare_project()
+        contents = b"exact packaged extended CSS blob contents\n"
+        (self.project / "extended-css-package-copy.txt").write_bytes(contents)
+        manifest_path = (
+            self.project / "tools" / "extended-css-oracle-sources.toml"
+        )
+        manifest = manifest_path.read_text(encoding="utf-8").replace(
+            "8" * 40,
+            reference_check.git_blob_sha(contents),
+        )
+        manifest_path.write_text(manifest, encoding="utf-8")
+        completed = subprocess.CompletedProcess(
+            ["cargo"],
+            0,
+            stdout="extended-css-package-copy.txt\n",
+            stderr="",
+        )
+
+        with mock.patch.object(reference_check, "_run", return_value=completed):
+            with self.assertRaisesRegex(
+                reference_check.PackageContentError,
+                r"matches reference blob: extended-css-package-copy\.txt",
+            ):
+                reference_check.check_package(self.project)
     def test_repository_hygiene_rejects_untracked_reference_directory(self) -> None:
         self.prepare_project()
         reference_directory = self.project / "vendor" / "Scriptlets"

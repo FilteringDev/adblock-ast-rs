@@ -12,6 +12,10 @@ import {
 
 installFailureBoundary('abp-extensions');
 
+const EXPECTED_NODE = 'v24.24.0';
+if ( process.version !== EXPECTED_NODE ) {
+    throw new Error('Node.js runtime version does not match its pin');
+}
 const extensionsRoot = requireRoot('ADBLOCK_AST_ABP_EXTENSIONS_ROOT');
 const nativeRoot = requireRoot('ADBLOCK_AST_ABP2DNR_ROOT');
 requireHead(extensionsRoot, 'afe25905e6d38622e86eb649f464b54593ccc9de');
