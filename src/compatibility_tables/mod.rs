@@ -109,3 +109,20 @@ pub(crate) fn wblock_scriptlet_data(name: &str) -> Option<&'static ScriptletData
         .iter()
         .find(|data| data.metadata.name == name)
 }
+
+/// Returns the richer uBO parameter contract behind one wBlock spelling.
+///
+/// The wBlock catalog records names only. `name` may be any spelling of the
+/// logical row, so callers must check wBlock admission separately.
+pub(crate) fn wblock_ubo_scriptlet_data(name: &str) -> Option<&'static ScriptletData> {
+    scriptlets()
+        .row(name)?
+        .entries
+        .iter()
+        .find(|entry| {
+            entry
+                .platforms
+                .contains(SpecificPlatform::UboExtChrome.mask())
+        })
+        .map(|entry| &entry.data)
+}

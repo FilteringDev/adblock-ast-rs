@@ -3,6 +3,7 @@
 use crate::compatibility_tables::{
     ArgumentRole, ScriptletData, SyntaxFeature, TrustGatedSyntax, scriptlet_value_constraint,
     scriptlets, wblock_scriptlet_data, wblock_scriptlet_name, wblock_scriptlet_value_constraint,
+    wblock_ubo_scriptlet_data,
 };
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{
@@ -282,16 +283,7 @@ pub(super) fn validate_scriptlet(
         }
         let is_wblock = options.platform.product() == AdblockProduct::WBlock;
         let parameter_data = if is_wblock && rule.metadata.syntax == AdblockSyntax::UBlockOrigin {
-            table
-                .row(lookup_name)
-                .and_then(|row| {
-                    row.entries.iter().find(|entry| {
-                        entry.platforms.contains(
-                            crate::compatibility_tables::SpecificPlatform::UboExtChrome.mask(),
-                        )
-                    })
-                })
-                .map_or(data, |entry| &entry.data)
+            wblock_ubo_scriptlet_data(lookup_name).unwrap_or(data)
         } else {
             data
         };

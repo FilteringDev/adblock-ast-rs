@@ -1,5 +1,6 @@
 use crate::compatibility_tables::{
-    ArgumentRole, GenericPlatform, JsonPathDialect, ScriptletData, scriptlets,
+    ArgumentRole, GenericPlatform, JsonPathDialect, ScriptletData, SpecificPlatform, scriptlets,
+    wblock_scriptlet_data, wblock_scriptlet_name, wblock_ubo_scriptlet_data,
 };
 use crate::errors::{ConversionError, ConversionErrorKind};
 use crate::nodes::{
@@ -164,15 +165,15 @@ fn convert_scriptlet_call(
     };
     let source_name = name.value.as_str();
     let row = scriptlets().row(source_name);
-    let target_data = scriptlets().row_for_platform(source_name, options.target);
-    if row.is_none() && target_data.is_none() {
+    let target = target_scriptlet(source_name, source_syntax, options.target);
+    if row.is_none() && target.is_none() {
         return Err(error_at(
             ConversionErrorKind::UnsupportedScriptlet,
             format!("unknown scriptlet name {source_name:?}"),
             name.span.or(source.span),
         ));
     }
-    let Some(target_data) = target_data else {
+    let Some((target_name, target_data)) = target else {
         return Err(error_at(
             ConversionErrorKind::UnsupportedScriptlet,
             format!(
@@ -197,7 +198,7 @@ fn convert_scriptlet_call(
 
     let mut output = source.clone();
     output.children[0] = Parameter::Value(ScriptletArgument::new(
-        canonical_scriptlet_name(target_data, options.target_output_product()),
+        target_name,
         quote_for_target_name(options.target_output_product()),
     ));
     if row.is_some_and(|row| {
@@ -269,8 +270,29 @@ fn data_for_product(
         .map(|entry| &entry.data)
 }
 
-fn canonical_scriptlet_name(data: &ScriptletData, _product: AdblockProduct) -> String {
-    data.metadata.name.to_owned()
+/// Resolves the spelling and parameter contract to emit for `target`.
+fn target_scriptlet(
+    source_name: &str,
+    source_syntax: AdblockSyntax,
+    target: SpecificPlatform,
+) -> Option<(&'static str, &'static ScriptletData)> {
+    if target.product() != AdblockProduct::WBlock {
+        let data = scriptlets().row_for_platform(source_name, target)?;
+        return Some((data.metadata.name, data));
+    }
+    // wBlock admits uBO spellings by name only. Emit the uBO spelling of the
+    // same logical scriptlet, but only when the wBlock catalog accepts it.
+    if let Some(data) = wblock_ubo_scriptlet_data(source_name) {
+        return std::iter::once(data.metadata.name)
+            .chain(data.metadata.aliases.iter().copied())
+            .find(|name| wblock_scriptlet_name(name).is_some())
+            .map(|name| (name, data));
+    }
+    if source_syntax != AdblockSyntax::UBlockOrigin {
+        return None;
+    }
+    let data = wblock_scriptlet_data(source_name)?;
+    Some((data.metadata.name, data))
 }
 
 const fn quote_for_target_name(product: AdblockProduct) -> QuoteKind {
