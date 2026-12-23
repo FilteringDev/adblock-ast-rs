@@ -385,9 +385,9 @@ provenance at a consumer's source and delivery stage rather than deriving one
 consumer from the union of uBO and ABP MIT rows. The stage families are
 `Source`→`Mv2` for uBlock Origin MV2, Brave, and Firefox; `Source`→`Dnr` for
 uBOL; and `Source`→`WebKit` for wBlock. WBlock Safari extensions select
-`Source`→`SafariDnr` only for `redirect` and `removeparam`; their other
-modifier paths remain on the WebKit family. `modifier_support` returns those
-ordered static states; ambiguity and unknown support fail with typed query
+`Source`→`SafariDnr` only for `redirect`, `removeparam`, and `uritransform`;
+their other modifier paths remain on the WebKit family. `modifier_support`
+returns those ordered static states; ambiguity and unknown support fail with typed query
 diagnostics. Aggregate support is usable only when every required stage
 retains the spelling, so a source-recognized modifier dropped by a later
 compiler cannot widen into a plain block. These are not MV2, DNR, WebKit, or
@@ -396,12 +396,20 @@ unchanged and independently manifested.
 
 WBlock modifier actions are resolved per delivery lane. Ordinary network
 admission stays on the exact native WebKit path. On Scripts targets,
-`$redirect` and `$removeparam` use the separately admitted Safari DNR evidence;
-`$redirect-rule` is not admitted by that path. Native WebKit targets do not
-claim redirect semantics merely because the WBE parser recognizes the action;
-unsupported actions remain explicit stage failures. Procedural cosmetics, style/remove
-actions, and regex cosmetic domains belong to the Scripts runtime, while
-native WebKit selectors remain ordinary static hides. HTML filtering and
+`$redirect`, `$removeparam`, and `$uritransform` use the separately admitted
+Safari DNR evidence. Redirect names come from wBlock's own 112-name resource
+catalog, compared without ASCII case, rather than the AGTree union. Conversion
+emits another spelling of the same resource when only that spelling is
+admitted. `$uritransform` requires trusted-list and trusted-resource
+permissions, a regex pattern on blocking rules, and an empty transform pattern
+(`//replacement/flags`), because the rule pattern itself becomes the DNR regex.
+The pinned generator uses `$redirect-rule` only when the same list blocks the
+request's whole host without an exception there. A single rule cannot prove
+that list context, so `$redirect-rule` stays fail-closed here. Native WebKit
+targets do not claim redirect semantics merely because the WBE parser
+recognizes the action; unsupported actions remain explicit stage failures.
+Procedural cosmetics, style/remove actions, and regex cosmetic domains belong
+to the Scripts runtime, while native WebKit selectors remain ordinary static hides. HTML filtering and
 intentionally raw rules are rejected for wBlock targets rather than returned
 without semantic inspection.
 

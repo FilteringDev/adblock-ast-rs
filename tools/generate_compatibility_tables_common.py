@@ -339,6 +339,7 @@ class ResourceCatalog:
     path: str
     blob_sha: str
     license: str
+    resource_types: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
