@@ -494,7 +494,7 @@ fn requires_abp_remove_and_style_actions_to_use_braced_bodies() {
     assert!(!spaced.is_valid(), "{spaced:?}");
 
     for input in [
-        "example.org#?#.ad { color: red }",
+        "example.org#?#.ad { display: none }",
         "example.org#?#.ad { remove:true; }",
     ] {
         let result =
@@ -554,6 +554,41 @@ fn consumer_targets_reject_unscoped_or_multi_branch_procedural_filters() {
             )
             .is_valid(),
             "{input}"
+        );
+    }
+}
+
+#[test]
+fn enforces_abp_inline_css_property_and_value_whitelist() {
+    for input in [
+        "example.org#?#.ad { display: none }",
+        "example.org#?#.ad { margin: 1px 2.5em -3% 1rem .5vmin }",
+        "example.org#?#.ad { color: #abc }",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::AbpExtChrome),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+    for input in [
+        "example.org#?#.ad { color: red }",
+        "example.org#?#.ad { background: url(x) }",
+        "example.org#?#.ad { remove: true; }",
+        "example.org#?#.ad { 1color: none }",
+        "example.org#?#.ad { display: }",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::AbpExtChrome));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("unsupported property")),
+            "{input}: {result:?}"
         );
     }
 }

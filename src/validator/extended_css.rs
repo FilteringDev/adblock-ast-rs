@@ -1,4 +1,5 @@
 use super::ValidationOptions;
+use super::abp_style::validate_abp_style_declarations;
 use super::cosmetic;
 use super::diagnostics::{ValidationResult, push_error};
 use super::dispatch::{invalid_options, validate_registry_feature};
@@ -225,18 +226,13 @@ fn validate_body(
     }
     if options.platform.product() == crate::nodes::AdblockProduct::AdblockPlus
         && let Some(declarations) = &rule.body.declarations
-        && !declarations.value.is_empty()
-        && declarations
-            .value
-            .split(';')
-            .filter_map(|declaration| declaration.split_once(':').map(|pair| pair.0))
-            .any(|name| name.trim() == "remove")
+        && !declarations.value.trim().is_empty()
     {
-        push_error(
+        validate_abp_style_declarations(
+            &declarations.value,
+            declarations.span,
+            rule.body.span.or(rule.metadata.span),
             result,
-            ValidationErrorKind::InvalidValue,
-            "Adblock Plus removal requires the exact 'remove:true;' literal",
-            declarations.span.or(rule.body.span),
         );
     }
 }

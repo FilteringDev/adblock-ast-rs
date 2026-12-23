@@ -96,10 +96,10 @@ fn converts_final_remove_and_style_actions_to_braced_body_semantics() {
     assert_eq!(remove, "example.org#?#.ad { remove:true; }");
 
     let (_, style) = convert(
-        "example.org##.ad:style(color: red)",
+        "example.org##.ad:style(display: none)",
         SpecificPlatform::AbpExtChrome,
     );
-    assert_eq!(style, "example.org#?#.ad { color: red }");
+    assert_eq!(style, "example.org#?#.ad { display: none }");
 }
 
 #[test]
