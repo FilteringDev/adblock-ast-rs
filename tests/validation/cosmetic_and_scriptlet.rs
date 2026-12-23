@@ -244,11 +244,48 @@ fn wblock_cookie_storage_values_and_trust_are_exactly_scoped() {
         validate_rule(&adguard_set_attr, &trusted).errors
     );
     assert!(
-        validate_rule(
+        !validate_rule(
             &parse("example.org##+js(set-attr.js, .ad, data-state, custom)"),
             &options(SpecificPlatform::WblockExtSafariMacos),
         )
         .is_valid()
+    );
+    for input in [
+        "example.org##+js(set-attr.js, .ad, data-state, true)",
+        "example.org##+js(set-attr.js, .ad, data-state, 0)",
+        "example.org##+js(set-attr.js, .ad, data-state, [custom])",
+        "example.org##+js(nano-sib, 1000)",
+        "example.org##+js(nofab.js)",
+    ] {
+        assert!(
+            validate_rule(
+                &parse(input),
+                &options(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .is_valid(),
+            "{input}: {:?}",
+            validate_rule(
+                &parse(input),
+                &options(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .errors
+        );
+    }
+    assert!(
+        !validate_rule(
+            &parse("example.org##+js(prevent-popads-net)"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid(),
+        "wBlock must not inherit the unrelated uBO corpus spelling"
+    );
+    assert!(
+        !validate_rule(
+            &parse("example.org#$#override-property-read ads false"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid(),
+        "wBlock does not admit ABP snippet injection"
     );
 
     let trusted_cookie = parse("example.org##+js(trusted-set-cookie.js, session, custom)");

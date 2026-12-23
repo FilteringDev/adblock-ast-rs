@@ -796,7 +796,12 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             .expect("runtime CSS lane"),
         FeatureSupport::Supported
     );
-    for name in ["set-cookie.js", "trusted-set-cookie.js"] {
+    for name in [
+        "set-cookie.js",
+        "trusted-set-cookie.js",
+        "nano-sib",
+        "nofab.js",
+    ] {
         assert_eq!(
             registry
                 .concrete_support(extension, SyntaxFeature::scriptlet_injection(name))
@@ -805,7 +810,7 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             "{name}"
         );
     }
-    for name in ["ubo-set-cookie", "set-cookie.js.js"] {
+    for name in ["ubo-set-cookie", "set-cookie.js.js", "prevent-popads-net"] {
         assert_eq!(
             registry
                 .concrete_support(extension, SyntaxFeature::scriptlet_injection(name))

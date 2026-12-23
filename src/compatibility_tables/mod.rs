@@ -38,6 +38,7 @@ mod tables;
 
 use catalog::reserved_platform_availability;
 pub(crate) use generated::WBLOCK_TRUSTED_SCRIPTLET_NAMES as WBLOCK_TRUSTED_SCRIPTLETS;
+pub(crate) use generated::{WBLOCK_SCRIPTLET_DATA, WBLOCK_SCRIPTLET_NAMES};
 pub(crate) use models::ScriptletValueContract;
 
 pub use catalog::{PlatformAvailability, PlatformDescriptor, SpecificPlatform};
@@ -87,3 +88,24 @@ pub(crate) use consumer_modifiers::{
     exact_data as consumer_modifier_data, exact_identity as consumer_modifier_identity,
     is_exact_consumer as uses_exact_modifier_consumer,
 };
+
+pub(crate) fn wblock_scriptlet_name(name: &str) -> Option<&'static str> {
+    WBLOCK_SCRIPTLET_NAMES
+        .iter()
+        .find(|candidate| **candidate == name)
+        .copied()
+        .or_else(|| {
+            let stripped = name.strip_suffix(".js")?;
+            WBLOCK_SCRIPTLET_NAMES
+                .iter()
+                .find(|candidate| **candidate == stripped)
+                .copied()
+        })
+}
+
+pub(crate) fn wblock_scriptlet_data(name: &str) -> Option<&'static ScriptletData> {
+    let name = wblock_scriptlet_name(name)?;
+    WBLOCK_SCRIPTLET_DATA
+        .iter()
+        .find(|data| data.metadata.name == name)
+}

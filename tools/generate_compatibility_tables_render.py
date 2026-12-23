@@ -496,6 +496,25 @@ def generate_source(
                     + ";",
                 ]
             )
+        elif (
+            resource_catalog.identity == "consumer/wblock/ubo-scriptlets"
+            and resource_catalog.category == "Scriptlet"
+        ):
+            lines.extend(
+                [
+                    "",
+                    "pub static WBLOCK_SCRIPTLET_NAMES: &[&str] = "
+                    + rust_string_slice(resource_catalog.names)
+                    + ";",
+                    "",
+                    "pub static WBLOCK_SCRIPTLET_DATA: &[ScriptletData] = &[\n"
+                    + ",\n".join(
+                        indent(render_brave_scriptlet(name), 4)
+                        for name in resource_catalog.names
+                    )
+                    + "\n];",
+                ]
+            )
     if scriptlet_value_contracts:
         lines.extend(
             [

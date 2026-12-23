@@ -588,6 +588,12 @@ requirement. Hosts-format rules are admitted only for the reviewed Brave and
 wBlock consumers; the owned parser and AST may retain multiple hostnames, while
 those consumers enforce their one-host boundary.
 
+wBlock's uBlock-style scriptlet vocabulary is an exact 150-spelling consumer
+catalog rather than a union of AGTree, uBO, AdGuard, and ABP data. The validator
+uses that catalog before parameter validation, rejects unsupported
+`set-attr` values, and does not admit ABP snippet injection. Source spellings
+absent from the pinned parser remain unsupported.
+
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from
 the DNR converter; the converter uses `@adguard/re2-wasm` rather than a

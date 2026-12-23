@@ -427,10 +427,16 @@ pub(super) fn built_in_support(
             if platform.is_wblock_content_blocker() {
                 FeatureSupport::Unsupported
             } else if platform.product() == AdblockProduct::WBlock {
-                wblock_scriptlet_compat_name(name.as_ref())
-                    .map_or(FeatureSupport::Unsupported, |name| {
-                        table_support(scriptlets(), name, platform)
-                    })
+                wblock_scriptlet_compat_name(name.as_ref()).map_or(
+                    FeatureSupport::Unsupported,
+                    |name| {
+                        if scriptlets().exists_any(name) {
+                            table_support(scriptlets(), name, platform)
+                        } else {
+                            FeatureSupport::Supported
+                        }
+                    },
+                )
             } else {
                 table_support(scriptlets(), name, platform)
             }
@@ -449,21 +455,7 @@ pub(super) fn built_in_support(
 }
 
 fn wblock_scriptlet_compat_name(name: &str) -> Option<&str> {
-    let name = name.strip_suffix(".js").unwrap_or(name);
-    if name.ends_with(".js")
-        || (name.starts_with("ubo-")
-            && matches!(
-                name.strip_prefix("ubo-").unwrap_or(name),
-                "set-cookie"
-                    | "set-cookie-reload"
-                    | "set-local-storage-item"
-                    | "set-session-storage-item"
-            ))
-    {
-        None
-    } else {
-        Some(name)
-    }
+    crate::compatibility_tables::wblock_scriptlet_name(name)
 }
 
 pub(super) fn rule_family_support(

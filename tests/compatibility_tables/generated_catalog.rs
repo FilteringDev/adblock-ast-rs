@@ -64,7 +64,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         (150, 107, 142)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 256);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 257);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)

@@ -176,7 +176,7 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
         self.assertTrue(outbound.entries[0].data["parameters_variadic"])
-        self.assertEqual(len(resources), 3)
+        self.assertEqual(len(resources), 4)
         brave_resources = [
             resource
             for resource in resources
@@ -199,6 +199,14 @@ class PlatformAndAliasTests(unittest.TestCase):
             if resource.identity == "consumer/wblock/trusted-scriptlets"
         )
         self.assertIn("adg:js", wblock_trust.names)
+        wblock_scriptlets = next(
+            resource
+            for resource in resources
+            if resource.identity == "consumer/wblock/ubo-scriptlets"
+        )
+        self.assertEqual(len(wblock_scriptlets.names), 150)
+        self.assertIn("popads.net", wblock_scriptlets.names)
+        self.assertNotIn("prevent-popads-net", wblock_scriptlets.names)
         self.assertEqual(len(value_contracts), 2)
         values = next(
             value
@@ -255,7 +263,7 @@ class PlatformAndAliasTests(unittest.TestCase):
             ).names,
         )
         self.assertEqual(len(modifier_shapes), 16)
-        self.assertEqual(len(manifests), 36)
+        self.assertEqual(len(manifests), 37)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -279,6 +287,14 @@ class PlatformAndAliasTests(unittest.TestCase):
             )
         self.assertIn(
             "pub static WBLOCK_TRUSTED_SCRIPTLET_NAMES: &[&str] = &[",
+            generated,
+        )
+        self.assertIn(
+            "pub static WBLOCK_SCRIPTLET_NAMES: &[&str] = &[",
+            generated,
+        )
+        self.assertIn(
+            "pub static WBLOCK_SCRIPTLET_DATA: &[ScriptletData] = &[",
             generated,
         )
         self.assertIn(
