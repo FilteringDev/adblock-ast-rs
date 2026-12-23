@@ -38,6 +38,29 @@ class RepositoryHygieneTests(GitFixture):
             ),
             encoding="utf-8",
         )
+        (manifest_directory / "diff-update-sources.toml").write_text(
+            "\n".join(
+                [
+                    "schema_version = 1",
+                    "[[source]]",
+                    'key = "diff-fixture"',
+                    'environment = "ADBLOCK_AST_DIFF_FIXTURE_ROOT"',
+                    'repository = "example/diff-fixture"',
+                    'url = "https://example.invalid/diff-fixture.git"',
+                    'commit = "' + ("9" * 40) + '"',
+                    'snapshot = "2026-12-09"',
+                    'license = "MIT"',
+                    'admitted_use = "behavior-only"',
+                    'authority = "diff fixture"',
+                    "history = false",
+                    "blobs = [",
+                    '  { path = "diff.txt", sha = "' + ("a" * 40) + '" },',
+                    "]",
+                    "",
+                ]
+            ),
+            encoding="utf-8",
+        )
         oracle_manifest = self.write_oracle_manifest()
         (manifest_directory / "regex-oracle-sources.toml").write_text(
             oracle_manifest.read_text(encoding="utf-8"),
@@ -207,6 +230,30 @@ class RepositoryHygieneTests(GitFixture):
         with self.assertRaisesRegex(
             reference_check.RepositoryHygieneError,
             r"matches reference blob: extended-css-copy\.txt",
+        ):
+            reference_check.check_repository(self.project)
+    def test_repository_hygiene_rejects_exact_diff_update_blob_copy(self) -> None:
+        self.prepare_project()
+        contents = b"exact diff update blob contents\n"
+        copied = self.project / "diff-update-copy.txt"
+        copied.write_bytes(contents)
+        manifest_path = self.project / "tools" / "diff-update-sources.toml"
+        manifest = manifest_path.read_text(encoding="utf-8").replace(
+            "a" * 40,
+            reference_check.git_blob_sha(contents),
+        )
+        manifest_path.write_text(manifest, encoding="utf-8")
+        self.git(
+            self.project,
+            "add",
+            "diff-update-copy.txt",
+            "tools/diff-update-sources.toml",
+        )
+        self.git(self.project, "commit", "-q", "-m", "copied diff update blob")
+
+        with self.assertRaisesRegex(
+            reference_check.RepositoryHygieneError,
+            r"matches reference blob: diff-update-copy\.txt",
         ):
             reference_check.check_repository(self.project)
     def test_package_provenance_rejects_exact_extended_css_blob_copy(self) -> None:

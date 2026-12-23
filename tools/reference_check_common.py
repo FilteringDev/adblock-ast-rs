@@ -16,6 +16,7 @@ DEFAULT_ORACLE_MANIFEST = Path("tools/regex-oracle-sources.toml")
 DEFAULT_EXTENDED_CSS_ORACLE_MANIFEST = Path(
     "tools/extended-css-oracle-sources.toml"
 )
+DEFAULT_DIFF_UPDATE_MANIFEST = Path("tools/diff-update-sources.toml")
 DEFAULT_ORACLE_WORKFLOW = Path(".github/workflows/regex-oracle-conformance.yml")
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 ISO_DATE_PATTERN = re.compile(r"\d{4}-\d{2}-\d{2}\Z")
