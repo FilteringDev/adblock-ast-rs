@@ -44,7 +44,7 @@ pub(super) fn validate_typed_procedural_regex(
     validate_regex_input_with_extraction(
         input,
         RegexContext::ProceduralSelector,
-        RegexContext::NetworkPattern,
+        RegexContext::ScriptletArgument,
         options,
         source_span,
         true,

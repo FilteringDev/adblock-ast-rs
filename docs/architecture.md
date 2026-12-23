@@ -556,6 +556,12 @@ with both manifest pins. Browser RE2 validation/application remains unavailable
 here: the adapter intentionally rejects a `match` request rather than
 translating headless custom conversion into browser evidence.
 
+uBO and ABP network/domain regex envelopes are committed only when the first
+and last bytes are `/`. A trailing flag spelling such as `/abc/i` remains a
+plain filter string and does not enter MV3 regex validation; slash-literal
+flags remain available in admitted scriptlet, header, replacement, procedural,
+and JSONPath contexts.
+
 The generated scriptlet catalog supplements the older MIT baseline only with
 independently authored uBO trusted-resource facts from the pinned
 `scriptlets.js` admission that current uAssets rules exercise. These records

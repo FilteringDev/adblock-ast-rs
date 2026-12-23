@@ -303,19 +303,7 @@ pub(super) fn extract_literal(
     match context {
         RegexContext::NetworkPattern
         | RegexContext::DomainItem
-        | RegexContext::CosmeticDomainItem => {
-            if let Some(committed) = committed_slash_literal(input) {
-                return Some(committed);
-            }
-            let literal = slash_literal_at(input, 0, FlagBoundary::End, dialect)?;
-            if literal.flags_span().slice(input).is_some_and(|flags| {
-                !flags.is_empty() && !flags.bytes().all(|byte| byte.is_ascii_alphabetic())
-            }) {
-                None
-            } else {
-                Some(literal)
-            }
-        }
+        | RegexContext::CosmeticDomainItem => committed_slash_literal(input),
         RegexContext::HeaderValue => {
             let colon = input.find(':')?;
             slash_literal_at(input, colon + 1, FlagBoundary::End, dialect)
@@ -350,12 +338,7 @@ fn scriptlet_slash_literal(input: &str, opening: usize) -> Option<RegexLiteral> 
     let closing = (opening + 1..input.len()).rev().find(|index| {
         input.as_bytes()[*index] == b'/'
             && !is_escaped_byte(input, *index)
-            && (index + 1..input.len()).all(|flag| {
-                matches!(
-                    input.as_bytes()[flag],
-                    b'd' | b'g' | b'i' | b'm' | b's' | b'u' | b'v' | b'y'
-                )
-            })
+            && (index + 1..input.len()).all(|flag| input.as_bytes()[flag].is_ascii_alphabetic())
     })?;
     Some(RegexLiteral {
         kind: RegexLiteralKind::Pattern,

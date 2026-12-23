@@ -6,7 +6,7 @@ use adblock_ast::validator::regex::{
     RegexExtraction, RegexIssueKind, RegexIssueSeverity, RegexSpan, analyze_regex,
 };
 fn analyze(input: &str, profile: RegexProfile) -> adblock_ast::validator::regex::RegexAnalysis {
-    analyze_regex(input, RegexContext::NetworkPattern, profile)
+    analyze_regex(input, RegexContext::ScriptletArgument, profile)
 }
 
 fn issue_kinds(analysis: &adblock_ast::validator::regex::RegexAnalysis) -> Vec<RegexIssueKind> {

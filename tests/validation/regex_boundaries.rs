@@ -101,6 +101,24 @@ fn warnings_do_not_affect_validity_and_regex_formats_are_not_overclaimed() {
 }
 
 #[test]
+fn keeps_flagged_slash_network_text_outside_consumer_regex_validation() {
+    for platform in [
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::AbpExtChromeMv3,
+    ] {
+        let result = validate_rule(&parse(r"/\q/i"), &options(platform));
+        assert!(
+            result.is_valid(),
+            "{platform:?} treated flagged slash text as a regex: {result:?}"
+        );
+    }
+    assert!(
+        !validate_rule(&parse(r"/\q/"), &options(SpecificPlatform::UboExtChromeMv3),).is_valid(),
+        "a committed slash envelope remains an MV3 regex"
+    );
+}
+
+#[test]
 fn validates_every_regex_bearing_ast_context_with_narrow_spans() {
     for (input, platform, context) in [
         ("/(abc/", SpecificPlatform::AdgExtChrome, "network pattern"),
