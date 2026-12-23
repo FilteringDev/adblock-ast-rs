@@ -293,6 +293,14 @@ def check_workflow(manifest_path: Path, workflow_path: Path) -> list[SourceSpec]
             )
 
     _check_workflow_staging(workflow, all_sources)
+    generated_check = (
+        'python3 tools/generate_compatibility_tables.py '
+        '--agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check'
+    )
+    if generated_check not in workflow:
+        raise WorkflowCheckError(
+            "reference workflow is missing generated compatibility verification"
+        )
     return sources
 
 
