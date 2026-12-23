@@ -35,6 +35,7 @@ jobs:
         run: |
           python3 tools/reference_check.py check-repository
           python3 tools/reference_check.py check-oracle-sources
+          python3 tools/reference_check.py check-oracle-adapters --manifest tools/regex-oracle-sources.toml --adapters-dir tools/regex-oracle-adapters
           python3 tools/reference_check.py check-oracle-workflow
           python3 tools/reference_check.py check-package
           python3 -m unittest discover -s tools/tests -p "test_*.py"
@@ -203,6 +204,10 @@ jobs:
       - name: Check oracle source contract
         working-directory: project
         run: python3 tools/reference_check.py check-oracle-sources
+
+      - name: Check oracle adapter pins
+        working-directory: project
+        run: python3 tools/reference_check.py check-oracle-adapters --manifest tools/regex-oracle-sources.toml --adapters-dir tools/regex-oracle-adapters
 
       - name: Verify oracle pins and submodules
         working-directory: project

@@ -12,6 +12,10 @@ import {
 
 installFailureBoundary('abp2dnr');
 
+const EXPECTED_NODE = 'v24.24.0';
+if ( process.version !== EXPECTED_NODE ) {
+    throw new Error('Node.js runtime version does not match its pin');
+}
 const root = requireRoot('ADBLOCK_AST_ABP2DNR_ROOT');
 requireHead(root, 'fc7f9306c505f9147e355d3d997642e74967c8c1');
 

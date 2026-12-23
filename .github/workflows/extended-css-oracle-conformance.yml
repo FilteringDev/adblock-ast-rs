@@ -35,6 +35,7 @@ jobs:
         run: |
           python3 tools/reference_check.py check-repository
           python3 tools/reference_check.py check-oracle-sources --manifest tools/extended-css-oracle-sources.toml
+          python3 tools/reference_check.py check-oracle-adapters --manifest tools/extended-css-oracle-sources.toml --adapters-dir tools/extended-css-oracle-adapters
           python3 tools/extended_css_reference.py check-workflow --manifest tools/extended-css-oracle-sources.toml --workflow .github/workflows/extended-css-oracle-conformance.yml
           python3 tools/reference_check.py check-package
           python3 -m unittest discover -s tools/tests -p "test_*.py"
@@ -158,6 +159,10 @@ jobs:
       - name: Check extended CSS oracle source contract
         working-directory: project
         run: python3 tools/reference_check.py check-oracle-sources --manifest tools/extended-css-oracle-sources.toml
+
+      - name: Check extended CSS oracle adapter pins
+        working-directory: project
+        run: python3 tools/reference_check.py check-oracle-adapters --manifest tools/extended-css-oracle-sources.toml --adapters-dir tools/extended-css-oracle-adapters
 
       - name: Verify extended CSS oracle pins
         working-directory: project
