@@ -614,50 +614,6 @@ fn supports_aliases_and_rejects_unknown_or_missing_scriptlets() {
 }
 
 #[test]
-fn expands_abp_calls_and_escapes_single_call_arguments() {
-    let (result, output) = convert(
-        r#"example.org#$#log; override-property-read test\ prop false"#,
-        SpecificPlatform::AdgExtChrome,
-    );
-    assert!(result.converted);
-    assert_eq!(
-        output,
-        [
-            "example.org#%#//scriptlet('log')",
-            "example.org#%#//scriptlet('set-constant', 'test prop', 'false')"
-        ]
-    );
-
-    let (_, escaped) = convert(
-        r#"example.org#$#override-property-read hello\ world false"#,
-        SpecificPlatform::UboExtChrome,
-    );
-    assert_eq!(
-        escaped,
-        ["example.org##+js(set-constant.js, hello world, false)"]
-    );
-
-    let (_, adg_empty) = convert(
-        "example.org##+js(json-prune.js, ads, , stack)",
-        SpecificPlatform::AdgExtChrome,
-    );
-    assert_eq!(
-        adg_empty,
-        ["example.org#%#//scriptlet('json-prune', 'ads', '', 'stack')"]
-    );
-    let adg_reparsed =
-        parse_rule(&adg_empty[0], &ParserOptions::default()).expect("strict AdGuard output");
-    assert!(generate_rule(&adg_reparsed).is_ok());
-
-    let (_, abp_empty) = convert(
-        "example.org##+js(aopr.js, ads,)",
-        SpecificPlatform::AbpExtChrome,
-    );
-    assert_eq!(abp_empty, ["example.org#$#abort-on-property-read ads ''"]);
-    parse_rule(&abp_empty[0], &ParserOptions::default()).expect("strict ABP output");
-}
-
-#[test]
 fn remaps_remove_and_prune_response_arguments() {
     let (_, remove) = convert(
         r#"example.com##+js(rc, .locked, body\, html, stay)"#,

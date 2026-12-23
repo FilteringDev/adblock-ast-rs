@@ -115,6 +115,25 @@ fn adguard_javascript_injections_require_trusted_filter_lists() {
 }
 
 #[test]
+fn abp_monitoring_and_race_snippets_are_admitted_without_domains() {
+    for input in [
+        "#$#log-if-selector-exists .ad",
+        "#$#log-if-script-loads foo.js label",
+        "#$#race start; log-if-script-loads foo.js label; race stop",
+    ] {
+        let result = validate_rule(&parse(input), &options(SpecificPlatform::AbpExtChrome));
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+    assert!(
+        !validate_rule(
+            &parse("#$#logger value"),
+            &options(SpecificPlatform::AbpExtChrome),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
 fn adguard_cookie_and_storage_scriptlet_values_are_product_specific() {
     for input in [
         "#%#//scriptlet('set-cookie', 'consent', 'NECESSARY')",
