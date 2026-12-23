@@ -239,6 +239,30 @@ fn raw_conversion_cannot_bypass_consumer_hostname_admission() {
             .is_err()
         );
     }
+
+    #[test]
+    fn raw_hosts_keep_baseline_hostname_validation() {
+        let input = format!("127.0.0.1 {}.example", "a".repeat(64));
+        let raw = parse_rule(
+            &input,
+            &ParserOptions {
+                ignore_network: true,
+                ..ParserOptions::default()
+            },
+        )
+        .unwrap();
+        let result = validate_rule(
+            &raw,
+            &ValidationOptions::new(SpecificPlatform::BraveOsLinux),
+        );
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "{result:?}"
+        );
+    }
 }
 
 #[test]

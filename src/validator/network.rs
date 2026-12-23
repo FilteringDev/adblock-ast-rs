@@ -152,7 +152,16 @@ fn validate_raw_host_cardinality(
                 .ok()
             })
             .or(source_span);
-        validate_consumer_host_name(hostname, options, span, result);
+        if !valid_host_name(hostname) {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!("invalid hostname {hostname:?}"),
+                span,
+            );
+        } else {
+            validate_consumer_host_name(hostname, options, span, result);
+        }
     }
     let Some((start, end)) = crate::utils::host_rule_extra_hostname_range(input) else {
         return false;
