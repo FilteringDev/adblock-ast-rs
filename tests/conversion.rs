@@ -12,7 +12,6 @@ use adblock_ast::generator::{generate_filter_list, generate_rule};
 use adblock_ast::nodes::{AdblockProduct, NewLine};
 use adblock_ast::parser::{ParseMode, ParserOptions, parse_filter_list, parse_rule};
 use adblock_ast::validator::{ValidationOptions, validate_rule};
-
 fn parse(input: &str) -> adblock_ast::nodes::Rule {
     parse_rule(input, &ParserOptions::default()).expect("valid test rule")
 }
@@ -20,7 +19,7 @@ fn parse(input: &str) -> adblock_ast::nodes::Rule {
 fn convert(input: &str, target: SpecificPlatform) -> (RuleConversionResult, Vec<String>) {
     let rule = parse(input);
     let before = rule.clone();
-    let result = convert_rule(&rule, &ConversionOptions::new(target))
+    let result = convert_rule(&rule, &conversion_options(target))
         .unwrap_or_else(|error| panic!("{input} -> {target:?}: {error:?}"));
     assert_eq!(rule, before, "conversion mutated its input");
     let generated = result
@@ -32,7 +31,23 @@ fn convert(input: &str, target: SpecificPlatform) -> (RuleConversionResult, Vec<
 }
 
 fn target_validation(platform: SpecificPlatform) -> ValidationOptions {
-    ValidationOptions::new(platform)
+    let mut options = ValidationOptions::new(platform);
+    if platform.product() == AdblockProduct::AdGuard {
+        options = options
+            .with_filter_list_trusted(true)
+            .with_trusted_resource_eligible(true);
+    }
+    options
+}
+
+fn conversion_options(platform: SpecificPlatform) -> ConversionOptions {
+    let options = ConversionOptions::new(platform);
+    if platform.product() == AdblockProduct::AdGuard {
+        return options
+            .with_filter_list_trusted(true)
+            .with_trusted_resource_eligible(true);
+    }
+    options
 }
 
 fn assert_send_sync<T: Send + Sync>() {}
@@ -245,7 +260,8 @@ fn same_syntax_comments_empty_and_invalid_are_exact_owned_clones() {
     ] {
         let input = input.trim_end_matches(&['\r', '\n'][..]);
         let rule = parse_rule(input, &tolerant).expect("input");
-        let result = convert_rule(&rule, &ConversionOptions::default()).expect("no-op");
+        let result = convert_rule(&rule, &conversion_options(SpecificPlatform::AdgExtChrome))
+            .expect("no-op");
         assert!(!result.converted);
         assert_eq!(result.rules, [rule]);
     }
@@ -365,11 +381,8 @@ fn unchanged_built_in_targets_still_validate_concrete_support() {
     let rule = parse(r#"[$domain=/anilife[0-9]+\.(com|tv)/]##*[class^="partner-banner-"]"#);
     assert!(validate_rule(&rule, &target_validation(SpecificPlatform::AdgExtChrome),).is_valid());
 
-    let supported = convert_rule(
-        &rule,
-        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
-    )
-    .unwrap();
+    let supported =
+        convert_rule(&rule, &conversion_options(SpecificPlatform::AdgExtChrome)).unwrap();
     assert!(!supported.converted);
     assert_eq!(supported.rules.as_slice(), std::slice::from_ref(&rule));
 
@@ -384,7 +397,7 @@ fn regex_target_validation_applies_to_unchanged_and_changed_outputs() {
     let lookbehind = parse(r"/(?<=a)b/");
     let legacy = convert_rule(
         &lookbehind,
-        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+        &conversion_options(SpecificPlatform::AdgExtChrome),
     )
     .unwrap();
     assert!(!legacy.converted);
@@ -528,7 +541,7 @@ fn supported_scriptlet_round_trips_are_semantically_stable() {
     .unwrap();
     let round_trip = convert_rule(
         &ubo.rules[0],
-        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+        &conversion_options(SpecificPlatform::AdgExtChrome),
     )
     .unwrap();
     assert_eq!(
@@ -539,7 +552,7 @@ fn supported_scriptlet_round_trips_are_semantically_stable() {
     let original = parse("example.org##+js(set-constant.js, ads, {})");
     let adguard = convert_rule(
         &original,
-        &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
+        &conversion_options(SpecificPlatform::AdgExtChrome),
     )
     .unwrap();
     let round_trip = convert_rule(
@@ -890,7 +903,8 @@ fn filter_list_conversion_is_ordered_transactional_and_preserves_newlines() {
     let input = "! header\r\n#$#log; log\r\nx##+js(ubo-aopr.js, ad)\rfinal";
     let list = parse_filter_list(input, &ParserOptions::default()).unwrap();
     let before = list.clone();
-    let converted = convert_filter_list(&list, &ConversionOptions::default()).unwrap();
+    let converted =
+        convert_filter_list(&list, &conversion_options(SpecificPlatform::AdgExtChrome)).unwrap();
     assert_eq!(list, before);
     assert!(converted.converted);
     let generated = generate_filter_list(&converted.filter_list).unwrap();
@@ -913,15 +927,20 @@ fn filter_list_conversion_is_ordered_transactional_and_preserves_newlines() {
     for newline in ["\r\n", "\n", "\r"] {
         let input = format!("#$#log; log{newline}trailing");
         let list = parse_filter_list(&input, &ParserOptions::default()).unwrap();
-        let converted = convert_filter_list(&list, &ConversionOptions::default()).unwrap();
+        let converted =
+            convert_filter_list(&list, &conversion_options(SpecificPlatform::AdgExtChrome))
+                .unwrap();
         assert_eq!(
             generate_filter_list(&converted.filter_list).unwrap(),
             format!("#%#//scriptlet('log'){newline}#%#//scriptlet('log'){newline}trailing")
         );
     }
     let no_final = parse_filter_list("#$#log; log", &ParserOptions::default()).unwrap();
-    let converted =
-        convert_filter_list(&no_final, &ConversionOptions::default()).expect("no final newline");
+    let converted = convert_filter_list(
+        &no_final,
+        &conversion_options(SpecificPlatform::AdgExtChrome),
+    )
+    .expect("no final newline");
     assert_eq!(
         generate_filter_list(&converted.filter_list).unwrap(),
         "#%#//scriptlet('log')\n#%#//scriptlet('log')"

@@ -267,6 +267,11 @@ pub(super) fn validate_scriptlet(
         let is_wblock = options.platform.product() == AdblockProduct::WBlock;
         let requires_trust = if is_wblock {
             !rule.exception && wblock_scriptlet_requires_trust(rule.metadata.syntax, name)
+        } else if options.platform.product() == AdblockProduct::AdGuard
+            && rule.metadata.syntax == AdblockSyntax::AdGuard
+            && !rule.exception
+        {
+            true
         } else {
             data.requires_trust
         };

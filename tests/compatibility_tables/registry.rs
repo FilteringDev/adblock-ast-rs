@@ -507,8 +507,17 @@ fn syntax_feature_categories_are_independent_and_trust_gated() {
                 SpecificPlatform::AdgExtChrome,
                 SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::scriptlet("set-constant")),
             )
-            .expect("known non-trusted scriptlet"),
-        FeatureSupport::Unsupported
+            .expect("AdGuard scriptlet trust context"),
+        FeatureSupport::Supported
+    );
+    assert_eq!(
+        registry
+            .concrete_support(
+                SpecificPlatform::AdgExtChrome,
+                SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::raw_javascript()),
+            )
+            .expect("AdGuard raw JavaScript trust"),
+        FeatureSupport::Supported
     );
     assert_eq!(
         registry

@@ -86,7 +86,11 @@ async fn multi_thread_matches_conversion_expansion_and_no_final_newline() {
     let input = "! header\r\n#$#log; log\r\nx##+js(ubo-aopr.js, ad)\rfinal";
     let options = PipelineOptions {
         parallel: parallel(3, 12, 128),
-        conversion: Some(ConversionOptions::default()),
+        conversion: Some(
+            ConversionOptions::default()
+                .with_filter_list_trusted(true)
+                .with_trusted_resource_eligible(true),
+        ),
         ..PipelineOptions::default()
     };
     let (output, report) = run(input.as_bytes(), &options).await;
@@ -107,7 +111,11 @@ async fn conversion_preflight_scales_from_the_rule_not_the_whole_chunk() {
     let input = format!("{long_comment}\n#$#{calls}");
     let options = PipelineOptions {
         parallel: parallel(1, 32 * 1024, 70 * 1024),
-        conversion: Some(ConversionOptions::default()),
+        conversion: Some(
+            ConversionOptions::default()
+                .with_filter_list_trusted(true)
+                .with_trusted_resource_eligible(true),
+        ),
         ..PipelineOptions::default()
     };
     let (output, report) = run(input.as_bytes(), &options).await;
@@ -571,7 +579,11 @@ async fn max_tasks_and_reorder_storage_stay_bounded() {
 async fn generated_output_cannot_exceed_its_reserved_working_space() {
     let options = PipelineOptions {
         parallel: parallel(1, 16, 128),
-        conversion: Some(ConversionOptions::default()),
+        conversion: Some(
+            ConversionOptions::default()
+                .with_filter_list_trusted(true)
+                .with_trusted_resource_eligible(true),
+        ),
         ..PipelineOptions::default()
     };
     let source = format!("#$#{}", "log; ".repeat(20));

@@ -28,6 +28,12 @@ fn options(platform: SpecificPlatform) -> ValidationOptions {
     ValidationOptions::new(platform)
 }
 
+fn trusted_adguard() -> ValidationOptions {
+    options(SpecificPlatform::AdgExtChrome)
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true)
+}
+
 fn assert_send_sync<T: Send + Sync>() {}
 #[path = "validation/api_and_rules.rs"]
 mod api_and_rules;

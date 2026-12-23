@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
     let adg = parse("#%#//scriptlet('set-constant.js', 'ads', 'false')");
-    assert!(validate_rule(&adg, &ValidationOptions::default()).is_valid());
+    assert!(validate_rule(&adg, &trusted_adguard()).is_valid());
     let ubo = parse("##+js(set-constant.js, ads, false)");
     assert!(validate_rule(&ubo, &options(SpecificPlatform::UboExtChrome)).is_valid());
     let mut relabeled = ubo.clone();
@@ -28,7 +28,7 @@ fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
 
     let too_many = validate_rule(
         &parse("#%#//scriptlet('set-constant', 'a', 'b', '', '', '', 'extra')"),
-        &ValidationOptions::default(),
+        &trusted_adguard(),
     );
     assert!(
         too_many
@@ -38,7 +38,7 @@ fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
     );
     let too_many_after_mode = validate_rule(
         &parse("#%#//scriptlet('json-prune', '$.a', '', '', 'jsonpath', 'extra')"),
-        &ValidationOptions::default(),
+        &trusted_adguard(),
     );
     assert_eq!(
         too_many_after_mode
@@ -49,7 +49,7 @@ fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
         1
     );
     let omitted_contract = parse("#%#//scriptlet('amazon-apstag', 'one', 'two', 'three')");
-    assert!(validate_rule(&omitted_contract, &ValidationOptions::default()).is_valid());
+    assert!(validate_rule(&omitted_contract, &trusted_adguard()).is_valid());
     let missing_required = validate_rule(
         &parse("##+js(set-constant.js,,false)"),
         &options(SpecificPlatform::UboExtChrome),
@@ -62,13 +62,56 @@ fn scriptlet_aliases_platform_arity_and_empty_arguments_are_validated() {
     assert!(!quoted_empty_required.is_valid());
     let optional_empty = validate_rule(
         &parse("#%#//scriptlet('json-prune', '', '')"),
-        &ValidationOptions::default(),
+        &trusted_adguard(),
     );
     assert!(optional_empty.is_valid());
 
     let missing = parse("##+js(set-constant.js)");
     let result = validate_rule(&missing, &options(SpecificPlatform::UboExtChrome));
     assert!(result.errors.iter().all(|error| error.span().is_some()));
+}
+
+#[test]
+fn adguard_javascript_injections_require_trusted_filter_lists() {
+    for input in [
+        "example.org#%#globalThis.ads = false",
+        "#%#//scriptlet('set-constant', 'ads', 'false')",
+    ] {
+        let rule = parse(input);
+        for candidate in [
+            ValidationOptions::default(),
+            ValidationOptions::default().with_filter_list_trusted(true),
+            ValidationOptions::default().with_trusted_resource_eligible(true),
+        ] {
+            let result = validate_rule(&rule, &candidate);
+            assert!(
+                result
+                    .errors
+                    .iter()
+                    .any(|error| error.kind() == ValidationErrorKind::TrustRequired),
+                "{input}: {:?}",
+                result.errors
+            );
+        }
+        let trusted = ValidationOptions::default()
+            .with_filter_list_trusted(true)
+            .with_trusted_resource_eligible(true);
+        assert!(
+            validate_rule(&rule, &trusted).is_valid(),
+            "{input}: {:?}",
+            validate_rule(&rule, &trusted).errors
+        );
+    }
+
+    for exception in [
+        "example.org#@%#globalThis.ads = false",
+        "#@%#//scriptlet('set-constant', 'ads', 'false')",
+    ] {
+        assert!(
+            validate_rule(&parse(exception), &ValidationOptions::default()).is_valid(),
+            "{exception}"
+        );
+    }
 }
 
 #[test]
@@ -83,7 +126,7 @@ fn adguard_cookie_and_storage_scriptlet_values_are_product_specific() {
         r#"#%#//scriptlet('set-local-storage-item', 'consent', '""')"#,
         "#%#//scriptlet('set-session-storage-item', 'consent', '')",
     ] {
-        let result = validate_rule(&parse(input), &options(SpecificPlatform::AdgExtChrome));
+        let result = validate_rule(&parse(input), &trusted_adguard());
         assert!(result.is_valid(), "{input}: {:?}", result.errors);
     }
     for input in [
@@ -96,7 +139,7 @@ fn adguard_cookie_and_storage_scriptlet_values_are_product_specific() {
         "#%#//scriptlet('set-session-storage-item', 'consent', 'custom')",
         r#"#%#//scriptlet('set-session-storage-item', 'consent', '"$remove$"')"#,
     ] {
-        let result = validate_rule(&parse(input), &options(SpecificPlatform::AdgExtChrome));
+        let result = validate_rule(&parse(input), &trusted_adguard());
         assert!(
             result
                 .errors
@@ -118,7 +161,7 @@ fn adguard_cookie_and_storage_scriptlet_values_are_product_specific() {
     assert!(brave.is_valid());
     let missing_storage = validate_rule(
         &parse("#%#//scriptlet('set-local-storage-item', 'consent')"),
-        &options(SpecificPlatform::AdgExtChrome),
+        &trusted_adguard(),
     );
     assert!(
         missing_storage
@@ -504,9 +547,9 @@ fn validates_pinned_ubo_trusted_resource_catalog_rows() {
 #[test]
 fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
     let adg_supported = parse("#%#//scriptlet('json-prune', '$.ads[0].name', '$.required')");
-    assert!(validate_rule(&adg_supported, &ValidationOptions::default()).is_valid());
+    assert!(validate_rule(&adg_supported, &trusted_adguard()).is_valid());
     let adg_guard = parse("#%#//scriptlet('json-prune', '[?(@.required)]$.ads', '')");
-    assert!(validate_rule(&adg_guard, &ValidationOptions::default()).is_valid());
+    assert!(validate_rule(&adg_guard, &trusted_adguard()).is_valid());
     let regex = analyze_jsonpath_with_mode(
         "$.items./a=b/",
         None,
@@ -534,9 +577,9 @@ fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
     );
     assert_eq!(depth_limited.state(), JsonPathAnalysisState::Malformed);
     let explicit_jsonpath = parse("#%#//scriptlet('json-prune', '$.ads', '', '', 'jsonpath')");
-    assert!(validate_rule(&explicit_jsonpath, &ValidationOptions::default()).is_valid());
+    assert!(validate_rule(&explicit_jsonpath, &trusted_adguard()).is_valid());
     let explicit_legacy = parse("#%#//scriptlet('json-prune', '$.ads', '', '', 'legacy')");
-    let result = validate_rule(&explicit_legacy, &ValidationOptions::default());
+    let result = validate_rule(&explicit_legacy, &trusted_adguard());
     assert!(result.is_valid());
     assert!(
         result
@@ -547,7 +590,7 @@ fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
     let invalid_mode = parse("#%#//scriptlet('json-prune', '$.ads', '', '', 'automatic')");
     assert!(!validate_rule(&invalid_mode, &ValidationOptions::default()).is_valid());
     let adg_unsupported = parse("#%#//scriptlet('json-prune', '$.ads[0:2]')");
-    let result = validate_rule(&adg_unsupported, &ValidationOptions::default());
+    let result = validate_rule(&adg_unsupported, &trusted_adguard());
     assert!(result.is_valid());
     assert_eq!(
         result.warnings[0].kind(),

@@ -389,7 +389,11 @@ pub(super) fn validate(
                 js.metadata.span,
                 result,
             );
-            if options.platform.product() == crate::nodes::AdblockProduct::WBlock && !js.exception {
+            if matches!(
+                options.platform.product(),
+                crate::nodes::AdblockProduct::AdGuard | crate::nodes::AdblockProduct::WBlock
+            ) && !js.exception
+            {
                 validate_registry_feature(
                     options,
                     SyntaxFeature::trust_gated_syntax(TrustGatedSyntax::RawJavaScript),
@@ -401,7 +405,10 @@ pub(super) fn validate(
                     push_error(
                         result,
                         ValidationErrorKind::TrustRequired,
-                        "wBlock raw JavaScript requires a trusted filter-list context",
+                        format!(
+                            "{} raw JavaScript requires a trusted filter-list context",
+                            options.platform.product().as_str()
+                        ),
                         js.body.span.or(js.metadata.span),
                     );
                 }
@@ -409,7 +416,10 @@ pub(super) fn validate(
                     push_error(
                         result,
                         ValidationErrorKind::TrustRequired,
-                        "wBlock raw JavaScript requires trusted-resource eligibility",
+                        format!(
+                            "{} raw JavaScript requires trusted-resource eligibility",
+                            options.platform.product().as_str()
+                        ),
                         js.body.span.or(js.metadata.span),
                     );
                 }
