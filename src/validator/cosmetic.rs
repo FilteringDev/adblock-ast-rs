@@ -124,6 +124,9 @@ pub(super) fn validate(
             validate_element_separator(element, result);
             validate_procedural_selector(
                 &element.body.selector,
+                false,
+                &element.domains,
+                element.exception,
                 options,
                 element.body.span.or(element.metadata.span),
                 result,
@@ -213,6 +216,9 @@ pub(super) fn validate(
             validate_css_separator(css, result);
             validate_procedural_selector(
                 &css.body.selector,
+                css.body.remove,
+                &css.domains,
+                css.exception,
                 options,
                 css.body.span.or(css.metadata.span),
                 result,
@@ -335,6 +341,9 @@ pub(super) fn validate(
                 match crate::generator::generate_selector_list(selector) {
                     Ok(generated) => validate_procedural_selector(
                         &crate::nodes::Value::new(generated),
+                        false,
+                        &html.domains,
+                        html.exception,
                         options,
                         html.body.span.or(html.metadata.span),
                         result,
@@ -366,6 +375,9 @@ pub(super) fn validate(
             if html.body.parsed_selector.is_none() {
                 validate_procedural_selector(
                     &html.body.selector,
+                    false,
+                    &html.domains,
+                    html.exception,
                     options,
                     html.body.span.or(html.metadata.span),
                     result,

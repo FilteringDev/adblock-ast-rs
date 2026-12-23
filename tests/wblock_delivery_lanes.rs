@@ -79,6 +79,18 @@ fn conversion_follows_webkit_runtime_and_safari_dnr_lanes() {
         .expect_err("raw JavaScript has no safe uBlock output bridge");
     assert_eq!(trusted_error.kind(), ConversionErrorKind::UnsupportedSyntax);
 
+    for input in ["##.ad:has-text(sponsored)", "##.ad:remove()"] {
+        assert_eq!(
+            convert_rule(
+                &parse(input),
+                &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .expect_err("generic wBlock procedural input")
+            .kind(),
+            ConversionErrorKind::UnsupportedSyntax
+        );
+    }
+
     let ignored = parse_rule(
         "example.org#%#globalThis.ads = false",
         &ParserOptions {

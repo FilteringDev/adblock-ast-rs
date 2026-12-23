@@ -1,10 +1,12 @@
 //! Validation for regex-bearing rule and modifier inputs.
 
 use crate::errors::{ValidationError, ValidationErrorKind};
-use crate::nodes::{SourceSpan, Value};
+use crate::nodes::{AdblockProduct, DomainList, SourceSpan, Value};
 use crate::regex::{CapabilitySupport, RegexContext, RegexProfile};
 
-use crate::compatibility_tables::{RegexStageAvailability, extended_css_action};
+use crate::compatibility_tables::{
+    RegexStageAvailability, extended_css_action, extended_css_operator,
+};
 use crate::nodes::ExtendedCssDialect;
 
 use super::diagnostics::{ValidationResult, ValidationWarningKind, push_error, push_warning};
@@ -298,10 +300,22 @@ pub(super) fn push_regex_error(
 
 pub(super) fn validate_procedural_selector(
     selector: &Value<String>,
+    force_procedural: bool,
+    domains: &DomainList,
+    exception: bool,
     options: &ValidationOptions,
     fallback_span: Option<SourceSpan>,
     result: &mut ValidationResult,
 ) {
+    validate_consumer_procedural_scope(
+        selector,
+        force_procedural,
+        domains,
+        exception,
+        options,
+        fallback_span,
+        result,
+    );
     if options.platform.product() == crate::nodes::AdblockProduct::Brave {
         validate_brave_procedural_actions(selector, fallback_span, result);
     }
@@ -333,6 +347,91 @@ pub(super) fn validate_procedural_selector(
             result,
         );
     }
+}
+
+fn validate_consumer_procedural_scope(
+    selector: &Value<String>,
+    force_procedural: bool,
+    domains: &DomainList,
+    exception: bool,
+    options: &ValidationOptions,
+    fallback_span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    let (procedural, branches) = procedural_selector_shape(&selector.value);
+    if !procedural && !force_procedural {
+        return;
+    }
+    let product = options.platform.product();
+    let has_domains = !domains.children.is_empty();
+    let has_positive_domain = domains.children.iter().any(|domain| !domain.exception);
+    let error = if product == AdblockProduct::Brave && !has_domains {
+        Some("Brave procedural and action filters require a hostname constraint")
+    } else if product == AdblockProduct::Brave && branches > 1 {
+        Some("Brave does not support selector lists containing procedural operators")
+    } else if product == AdblockProduct::WBlock && !exception && !has_positive_domain {
+        Some("wBlock procedural and action filters require an active hostname")
+    } else {
+        None
+    };
+    if let Some(message) = error {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            message,
+            domains.span.or(selector.span).or(fallback_span),
+        );
+    }
+}
+
+fn procedural_selector_shape(input: &str) -> (bool, usize) {
+    let bytes = input.as_bytes();
+    let mut procedural = false;
+    let mut branches = 1;
+    let mut index = 0;
+    let mut parentheses = 0usize;
+    let mut brackets = 0usize;
+    let mut quote = None;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if byte == b'\\' {
+            index += 2;
+            continue;
+        }
+        if let Some(delimiter) = quote {
+            if byte == delimiter {
+                quote = None;
+            }
+            index += 1;
+            continue;
+        }
+        match byte {
+            b'\'' | b'"' => quote = Some(byte),
+            b'[' => brackets += 1,
+            b']' => brackets = brackets.saturating_sub(1),
+            b'(' => parentheses += 1,
+            b')' => parentheses = parentheses.saturating_sub(1),
+            b',' if parentheses == 0 && brackets == 0 => branches += 1,
+            b':' if brackets == 0 => {
+                let start = index + 1;
+                let mut end = start;
+                while end < bytes.len()
+                    && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'-' | b'_'))
+                {
+                    end += 1;
+                }
+                if end > start {
+                    let name = &input[start..end];
+                    procedural |= !matches!(name, "has" | "is" | "not")
+                        && (extended_css_operator(name).is_some()
+                            || extended_css_action(name).is_some());
+                }
+            }
+            _ => {}
+        }
+        index += 1;
+    }
+    (procedural, branches)
 }
 
 fn brave_action_prefix_accepts_literal_regex(
