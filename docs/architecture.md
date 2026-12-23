@@ -90,7 +90,7 @@ follows:
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
 | 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or names absent from the reviewed catalog |
-| 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
+| 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host; Brave rejects localhost/single-label names and wBlock applies its lowercase redirect/name grammar | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
 | 10. Brave resource pairing | Exact 63-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
 
 The 2026-12-22 closeout reviewed all ten layers above. Its cached-reference
