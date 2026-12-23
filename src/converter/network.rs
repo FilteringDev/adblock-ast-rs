@@ -1,6 +1,8 @@
 use std::collections::HashSet;
 
-use crate::compatibility_tables::{ResourceType, SpecificPlatform, modifiers, redirects};
+use crate::compatibility_tables::{
+    RedirectData, ResourceType, SpecificPlatform, modifiers, redirects,
+};
 use crate::errors::{ConversionError, ConversionErrorKind};
 use crate::nodes::{AdblockProduct, Modifier, ModifierList, NetworkRule, Rule};
 
@@ -310,24 +312,22 @@ fn convert_redirect_modifier(
     };
 
     let parsed = crate::compatibility_tables::parse_redirect_name(&value.value);
-    let data = redirects()
-        .row_for_platform(parsed.name, options.target)
-        .ok_or_else(|| {
-            let description = if redirects().exists_any(parsed.name) {
-                format!(
-                    "redirect resource {:?} is unavailable on {}",
-                    parsed.name,
-                    options.target.as_str()
-                )
-            } else {
-                format!("redirect resource {:?} is unknown", parsed.name)
-            };
-            error_at(
-                ConversionErrorKind::IncompatibleModifier,
-                description,
-                value.span.or(modifier.span),
+    let data = redirect_for_target(parsed.name, options.target).ok_or_else(|| {
+        let description = if redirects().exists_any(parsed.name) {
+            format!(
+                "redirect resource {:?} is unavailable on {}",
+                parsed.name,
+                options.target.as_str()
             )
-        })?;
+        } else {
+            format!("redirect resource {:?} is unknown", parsed.name)
+        };
+        error_at(
+            ConversionErrorKind::IncompatibleModifier,
+            description,
+            value.span.or(modifier.span),
+        )
+    })?;
     let output_value = match options.target_output_product() {
         AdblockProduct::AdblockPlus => {
             if parsed.priority.is_some() {
@@ -355,6 +355,39 @@ fn convert_redirect_modifier(
     ))
 }
 
+/// Resolves the redirect record whose spelling `target` accepts.
+fn redirect_for_target(name: &str, target: SpecificPlatform) -> Option<&'static RedirectData> {
+    let table = redirects();
+    if target.product() != AdblockProduct::WBlock {
+        return table.row_for_platform(name, target);
+    }
+    // wBlock admits names only, so another spelling of the same logical
+    // resource may be the one its catalog accepts. Prefer the uBO spelling,
+    // then the source spelling, then the AdGuard name its stand-ins come from.
+    let canonical = |source| source_redirect_data(name, source).map(|data| data.metadata.name);
+    canonical(SpecificPlatform::UboExtChrome)
+        .into_iter()
+        .chain(std::iter::once(name))
+        .chain(canonical(SpecificPlatform::AdgExtChrome))
+        .chain(
+            table
+                .row(name)
+                .into_iter()
+                .flat_map(|row| row.names.iter().copied()),
+        )
+        .find_map(|spelling| table.single(spelling, target))
+}
+
+/// Returns the generated `source` platform record of one logical redirect.
+fn source_redirect_data(name: &str, source: SpecificPlatform) -> Option<&'static RedirectData> {
+    redirects()
+        .row(name)?
+        .entries
+        .iter()
+        .find(|entry| entry.platforms.contains(source.mask()))
+        .map(|entry| &entry.data)
+}
+
 fn redirect_modifier_name(source: &str, target: SpecificPlatform) -> String {
     if target.output_syntax().product() == Some(AdblockProduct::AdblockPlus) {
         "rewrite".to_owned()
@@ -376,7 +409,17 @@ fn add_ubo_redirect_types(
         .filter_map(|modifier| modifier.value.as_ref().map(|value| value.value.clone()))
         .collect();
     for value in redirect_values {
-        let Some(data) = redirects().single(&value, target) else {
+        let data = if target.product() == AdblockProduct::WBlock {
+            source_redirect_data(&value, SpecificPlatform::UboExtChrome)
+        } else {
+            redirects().single(&value, target)
+        };
+        let Some(data) = data else {
+            if target.product() == AdblockProduct::WBlock {
+                // wBlock itself narrows a rule without types by file type, so
+                // a resource without uBO metadata needs no explicit types.
+                continue;
+            }
             return Err(error_at(
                 ConversionErrorKind::IncompatibleModifier,
                 format!("redirect resource {value:?} is unavailable for conversion"),

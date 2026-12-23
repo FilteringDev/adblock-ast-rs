@@ -1,8 +1,9 @@
-use adblock_ast::compatibility_tables::SpecificPlatform;
+use adblock_ast::compatibility_tables::{ResourceType, SpecificPlatform, redirects};
 use adblock_ast::converter::{ConversionOptions, convert_rule};
-use adblock_ast::errors::ConversionErrorKind;
+use adblock_ast::errors::{ConversionErrorKind, ValidationErrorKind};
 use adblock_ast::generator::generate_rule;
 use adblock_ast::parser::{ParserOptions, parse_rule};
+use adblock_ast::validator::{ValidationOptions, validate_rule};
 
 fn parse(input: &str) -> adblock_ast::nodes::Rule {
     parse_rule(input, &ParserOptions::default()).expect("valid test rule")
@@ -142,4 +143,153 @@ fn scriptlet_conversion_emits_only_admitted_ubo_spellings() {
             "{input}: {error:?}"
         );
     }
+}
+
+const URI_TRANSFORM: &str =
+    r"/^https:\/\/example\.org\/(.*)/$uritransform=//https:\/\/target\.example\/$1/";
+
+fn trusted(platform: SpecificPlatform) -> ValidationOptions {
+    ValidationOptions::new(platform)
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true)
+}
+
+#[test]
+fn uri_transform_requires_trust_on_the_safari_dnr_lane_only() {
+    let platform = SpecificPlatform::WblockExtSafariMacos;
+    let rule = parse(URI_TRANSFORM);
+    let accepted = validate_rule(&rule, &trusted(platform));
+    assert!(accepted.is_valid(), "{:?}", accepted.errors);
+
+    for options in [
+        ValidationOptions::new(platform),
+        ValidationOptions::new(platform).with_filter_list_trusted(true),
+        ValidationOptions::new(platform).with_trusted_resource_eligible(true),
+    ] {
+        let result = validate_rule(&rule, &options);
+        assert_eq!(
+            result
+                .errors
+                .iter()
+                .map(|error| error.kind())
+                .collect::<Vec<_>>(),
+            [ValidationErrorKind::TrustRequired]
+        );
+    }
+
+    // Native content blockers never reach the DNR lane, whatever the trust.
+    for options in [
+        ValidationOptions::new(SpecificPlatform::WblockCbMacos),
+        trusted(SpecificPlatform::WblockCbMacos),
+    ] {
+        let result = validate_rule(&rule, &options);
+        assert!(!result.is_valid());
+        assert!(
+            result
+                .errors
+                .iter()
+                .all(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+            "{:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
+fn uri_transform_values_follow_the_safari_dnr_contract() {
+    let options = trusted(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "/ads/$uritransform=//ok/",
+        "/ads/$uritransform=//ok/gi",
+        "/ads/$uritransform=///",
+        r"/ads/$uritransform=//a\/b/",
+        "/ads/$uritransform='//ok/'",
+        "@@ads$uritransform",
+        "@@/ads/$uritransform=//ok/",
+    ] {
+        let result = validate_rule(&parse(input), &options);
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+    for input in [
+        // The rule pattern is the DNR regex, so it must be one.
+        "ads$uritransform=//ok/",
+        "/ads/$uritransform",
+        "/ads/$uritransform=/ads/ok/",
+        "/ads/$uritransform=//ok",
+        r"/ads/$uritransform=//ok\/",
+        "/ads/$uritransform=//ok/x",
+        "/ads/$uritransform=ok",
+        "/ads/$uritransform='//ok/",
+        "@@ads$uritransform=/ads/ok/",
+    ] {
+        let result = validate_rule(&parse(input), &options);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
+fn redirects_use_the_exact_wblock_resource_names() {
+    let platform = SpecificPlatform::WblockExtSafariMacos;
+    let options = ValidationOptions::new(platform);
+    assert_eq!(redirects().all_for_platform(platform).len(), 112);
+    assert_eq!(
+        redirects()
+            .single("noop.js", platform)
+            .expect("wBlock stand-in")
+            .resource_types,
+        [ResourceType::Script, ResourceType::XmlHttpRequest]
+    );
+    for input in [
+        "ads$redirect=noop.js",
+        "ads$redirect=noopjs:100",
+        "ads$redirect=NoopJS",
+        "ads$redirect=google-ima3-dai",
+    ] {
+        let result = validate_rule(&parse(input), &options);
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+    for input in [
+        "ads$redirect=click2load.html",
+        "ads$redirect=noop-0.1s.mp3",
+        "ads$redirect=brave-fix.js",
+    ] {
+        assert!(
+            !validate_rule(&parse(input), &options).is_valid(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn redirect_conversion_emits_only_admitted_wblock_names() {
+    let options = ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos);
+    for (input, expected) in [
+        ("ads$redirect=noopjs", "ads$redirect=noop.js,script"),
+        (
+            "ads$redirect=noop-0.1s.mp3:5",
+            "ads$redirect=noopmp3-0.1s:5,media",
+        ),
+        // No uBO metadata exists, and wBlock narrows a typeless rule itself.
+        (
+            "ads$redirect=google-ima3-dai",
+            "ads$redirect=google-ima3-dai",
+        ),
+    ] {
+        let result = convert_rule(&parse(input), &options)
+            .unwrap_or_else(|error| panic!("{input}: {error:?}"));
+        assert_eq!(
+            generate_rule(&result.rules[0]).expect("generated output"),
+            expected
+        );
+    }
+    let error = convert_rule(&parse("ads$redirect=click2load.html"), &options)
+        .expect_err("wBlock bundles no click2load stand-in");
+    assert_eq!(error.kind(), ConversionErrorKind::IncompatibleModifier);
 }

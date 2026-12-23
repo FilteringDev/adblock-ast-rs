@@ -176,7 +176,7 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
         self.assertTrue(outbound.entries[0].data["parameters_variadic"])
-        self.assertEqual(len(resources), 4)
+        self.assertEqual(len(resources), 10)
         brave_resources = [
             resource
             for resource in resources
@@ -207,6 +207,18 @@ class PlatformAndAliasTests(unittest.TestCase):
         self.assertEqual(len(wblock_scriptlets.names), 150)
         self.assertIn("popads.net", wblock_scriptlets.names)
         self.assertNotIn("prevent-popads-net", wblock_scriptlets.names)
+        wblock_redirects = {
+            name: resource.resource_types
+            for resource in resources
+            if resource.identity.startswith("consumer/wblock/redirects/")
+            for name in resource.names
+        }
+        self.assertEqual(len(wblock_redirects), 112)
+        self.assertEqual(
+            wblock_redirects["noop.js"], ("script", "xmlhttprequest")
+        )
+        self.assertEqual(wblock_redirects["noopframe"], ("sub_frame",))
+        self.assertNotIn("click2load.html", wblock_redirects)
         self.assertEqual(len(value_contracts), 2)
         values = next(
             value
@@ -230,7 +242,7 @@ class PlatformAndAliasTests(unittest.TestCase):
         self.assertEqual(wblock_values.repository, "0xCUB3/wBlock")
         self.assertEqual(wblock_values.syntax, "UBlockOrigin")
         self.assertTrue(wblock_values.ascii_case_folding)
-        self.assertEqual(len(modifier_sets), 11)
+        self.assertEqual(len(modifier_sets), 12)
         by_stage = {
             (modifier_set.consumer, modifier_set.stage): modifier_set
             for modifier_set in modifier_sets
@@ -263,7 +275,7 @@ class PlatformAndAliasTests(unittest.TestCase):
             ).names,
         )
         self.assertEqual(len(modifier_shapes), 16)
-        self.assertEqual(len(manifests), 37)
+        self.assertEqual(len(manifests), 44)
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -283,6 +295,17 @@ class PlatformAndAliasTests(unittest.TestCase):
         for name in brave_resources[1].names:
             self.assertIn(
                 generator.indent(generator.render_brave_scriptlet(name), 4),
+                generated,
+            )
+        self.assertIn(
+            "pub static WBLOCK_REDIRECT_DATA: &[RedirectData] = &[",
+            generated,
+        )
+        for name, resource_types in wblock_redirects.items():
+            self.assertIn(
+                generator.indent(
+                    generator.render_consumer_redirect(name, resource_types), 4
+                ),
                 generated,
             )
         self.assertIn(

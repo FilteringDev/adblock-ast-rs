@@ -24,6 +24,7 @@ __all__ = [
     'render_row',
     'render_source_manifest',
     'render_brave_redirect',
+    'render_consumer_redirect',
     'render_brave_scriptlet',
     'render_consumer_modifier_set',
     'render_consumer_modifier_shape',
@@ -299,6 +300,12 @@ def render_source_manifest(rows: Sequence[ManifestRow]) -> str:
 def render_brave_redirect(name: str) -> str:
     """Render one name-only redirect from the admitted Brave MIME resource manifest."""
 
+    return render_consumer_redirect(name, ("script",))
+
+
+def render_consumer_redirect(name: str, resource_types: Sequence[str]) -> str:
+    """Render one name-only consumer redirect with its default request types."""
+
     data = {
         "name": name,
         "aliases": [],
@@ -311,7 +318,7 @@ def render_brave_redirect(name: str) -> str:
         "removed": False,
         "removal_message": None,
         "is_blocking": False,
-        "resource_types": ["script"],
+        "resource_types": list(resource_types),
     }
     return render_redirect(data)
 
@@ -515,6 +522,25 @@ def generate_source(
                     + "\n];",
                 ]
             )
+    wblock_redirects = sorted(
+        (name, catalog.resource_types)
+        for catalog in resource_catalogs
+        if catalog.identity.startswith("consumer/wblock/redirects/")
+        and catalog.category == "Redirect"
+        for name in catalog.names
+    )
+    if wblock_redirects:
+        lines.extend(
+            [
+                "",
+                "pub static WBLOCK_REDIRECT_DATA: &[RedirectData] = &[\n"
+                + ",\n".join(
+                    indent(render_consumer_redirect(name, resource_types), 4)
+                    for name, resource_types in wblock_redirects
+                )
+                + "\n];",
+            ]
+        )
     if scriptlet_value_contracts:
         lines.extend(
             [

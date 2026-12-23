@@ -979,6 +979,15 @@ consumer = "WBlockSafariDnr"
 stage = "SafariDnr"
 names = ["redirect"]
 
+[[consumer_modifier_set]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectDNRRules.swift"
+identity = "consumer-modifiers/wblock/safari-dnr-uritransform"
+consumer = "WBlockSafariDnr"
+stage = "SafariDnr"
+names = ["uritransform"]
+
 [[consumer_modifier_shape]]
 source_key = "ubo"
 source_manifest = "regex-oracle-sources.toml"
@@ -1166,6 +1175,178 @@ aliases = []
 assignable = true
 negatable = false
 value_optional = true
+
+[[resource_catalog]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectResourceCatalog.swift"
+identity = "consumer/wblock/redirects/scripts"
+category = "redirect"
+resource_types = ["script", "xmlhttprequest"]
+names = [
+  "adobe-analytics",
+  "adobe-tags",
+  "adobe-target",
+  "adobe-visitor",
+  "amazon-apstag",
+  "amazon_apstag.js",
+  "ati-smarttag",
+  "blank-js",
+  "chartbeat",
+  "chartbeat.js",
+  "cxense",
+  "didomi-loader",
+  "fingerprint2.js",
+  "fingerprint3.js",
+  "fingerprintjs2",
+  "fingerprintjs3",
+  "freewheel-admanager",
+  "gemius",
+  "google-analytics",
+  "google-analytics-ga",
+  "google-analytics_analytics.js",
+  "google-analytics_ga.js",
+  "google-ima.js",
+  "google-ima3",
+  "google-ima3-dai",
+  "googlesyndication-adsbygoogle",
+  "googlesyndication_adsbygoogle.js",
+  "googletagmanager-gtm",
+  "googletagmanager_gtm.js",
+  "googletagservices-gpt",
+  "googletagservices_gpt.js",
+  "jad",
+  "kameleoon",
+  "matomo",
+  "metrika-yandex-tag",
+  "metrika-yandex-watch",
+  "naver-wcslog",
+  "nobab2.js",
+  "noeval",
+  "noop.js",
+  "noopjs",
+  "optimizely",
+  "optimizely.js",
+  "pardot-1.0",
+  "piano-analytics",
+  "piano-analytics.js",
+  "prebid",
+  "prebid-ads",
+  "prebid-ads.js",
+  "prevent-bab",
+  "prevent-bab2",
+  "prevent-fab-3.2.0",
+  "prevent-popads-net",
+  "scorecardresearch-beacon",
+  "scorecardresearch_beacon.js",
+  "sensors-analytics",
+  "sensors-analytics.js",
+  "set-popads-dummy",
+  "ubo-amazon_apstag.js",
+  "ubo-chartbeat.js",
+  "ubo-fingerprint2.js",
+  "ubo-fingerprint3.js",
+  "ubo-google-analytics_analytics.js",
+  "ubo-google-analytics_ga.js",
+  "ubo-google-ima.js",
+  "ubo-googlesyndication_adsbygoogle.js",
+  "ubo-googletagmanager_gtm.js",
+  "ubo-googletagservices_gpt.js",
+  "ubo-optimizely.js",
+  "ubo-piano-analytics.js",
+  "ubo-prebid-ads.js",
+  "ubo-scorecardresearch_beacon.js",
+  "ubo-sensors-analytics.js",
+  "vwo",
+  "wurfl",
+]
+
+[[resource_catalog]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectResourceCatalog.swift"
+identity = "consumer/wblock/redirects/data"
+category = "redirect"
+resource_types = ["xmlhttprequest"]
+names = [
+  "blank-text",
+  "noop-vast2.xml",
+  "noop-vast3.xml",
+  "noop-vast4.xml",
+  "noop-vmap1.0.xml",
+  "noop-vmap1.xml",
+  "noop.json",
+  "noop.txt",
+  "noopjson",
+  "nooptext",
+  "noopvast-2.0",
+  "noopvast-3.0",
+  "noopvast-4.0",
+  "noopvmap-1.0",
+]
+
+[[resource_catalog]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectResourceCatalog.swift"
+identity = "consumer/wblock/redirects/frames"
+category = "redirect"
+resource_types = ["sub_frame"]
+names = [
+  "blank-html",
+  "noop.html",
+  "noopframe",
+]
+
+[[resource_catalog]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectResourceCatalog.swift"
+identity = "consumer/wblock/redirects/stylesheets"
+category = "redirect"
+resource_types = ["stylesheet"]
+names = [
+  "blank-css",
+  "noop.css",
+  "noopcss",
+]
+
+[[resource_catalog]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectResourceCatalog.swift"
+identity = "consumer/wblock/redirects/images"
+category = "redirect"
+resource_types = ["image"]
+names = [
+  "1x1-transparent-gif",
+  "1x1-transparent.gif",
+  "1x1.gif",
+  "2x2-transparent-png",
+  "2x2-transparent.png",
+  "2x2.png",
+  "32x32-transparent-png",
+  "32x32-transparent.png",
+  "32x32.png",
+  "3x2-transparent-png",
+  "3x2-transparent.png",
+  "3x2.png",
+]
+
+[[resource_catalog]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectResourceCatalog.swift"
+identity = "consumer/wblock/redirects/media"
+category = "redirect"
+resource_types = ["media"]
+names = [
+  "blank-mp3",
+  "blank-mp4",
+  "noop-1s.mp4",
+  "noopmp3-0.1s",
+  "noopmp4-1s",
+]
 
 [[resource_catalog]]
 source_key = "adblock-resources"

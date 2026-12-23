@@ -12,6 +12,7 @@ use super::domains::valid_host_name;
 use super::modifiers::{ModifierScope, validate_modifiers};
 use super::options::ValidationOptions;
 use super::regex_inputs::validate_regex_input;
+use super::url_transforms::validate_wblock_uri_transform;
 
 /// Validates a parsed network rule while preserving source order.
 pub(super) fn validate(
@@ -75,6 +76,7 @@ pub(super) fn validate(
                         network.metadata.span,
                         result,
                     );
+                    validate_wblock_uri_transform(network, list, options, result);
                 }
             }
         }

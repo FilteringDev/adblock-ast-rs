@@ -337,7 +337,6 @@ fn consumer_modifier_validation_never_uses_another_product_union() {
         "ads$redirect-rule=noop.js",
         "ads$requestheader=x-requested-with",
         "ads$responseheader=x-test",
-        "ads$uritransform=/ads/ok/",
     ] {
         let result = validate_rule(&parse(unsupported), &options(S::WblockExtSafariMacos));
         assert!(!result.is_valid(), "{unsupported}");
