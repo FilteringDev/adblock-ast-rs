@@ -501,6 +501,18 @@ fn marks_abp2dnr_capacity_separately_from_static_syntax() {
 }
 
 #[test]
+fn abp_dnr_rejects_non_ascii_regex_before_browser_translation() {
+    assert!(validate_rule(&parse("/café/"), &options(SpecificPlatform::AbpExtChrome)).is_valid());
+    assert!(
+        !validate_rule(
+            &parse("/café/"),
+            &options(SpecificPlatform::AbpExtChromeMv3)
+        )
+        .is_valid()
+    );
+}
+
+#[test]
 fn ignores_ordinary_paths_strings_urls_and_unknown_pseudos() {
     for (input, platform) in [
         ("/assets/image.js", SpecificPlatform::AdgExtChromeMv3),
