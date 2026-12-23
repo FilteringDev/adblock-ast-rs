@@ -281,6 +281,20 @@ pub(super) fn validate_scriptlet(
             );
         }
         let is_wblock = options.platform.product() == AdblockProduct::WBlock;
+        let parameter_data = if is_wblock && rule.metadata.syntax == AdblockSyntax::UBlockOrigin {
+            table
+                .row(lookup_name)
+                .and_then(|row| {
+                    row.entries.iter().find(|entry| {
+                        entry.platforms.contains(
+                            crate::compatibility_tables::SpecificPlatform::UboExtChrome.mask(),
+                        )
+                    })
+                })
+                .map_or(data, |entry| &entry.data)
+        } else {
+            data
+        };
         let requires_trust = if is_wblock {
             !rule.exception && wblock_scriptlet_requires_trust(rule.metadata.syntax, name)
         } else if options.platform.product() == AdblockProduct::AdGuard
@@ -305,7 +319,7 @@ pub(super) fn validate_scriptlet(
         validate_scriptlet_trust(name, requires_trust, options, base_span, result);
         validate_scriptlet_parameters(
             call.children.as_slice(),
-            data,
+            parameter_data,
             rule.metadata.syntax,
             options,
             call.span.or(rule.body.span).or(rule.metadata.span),

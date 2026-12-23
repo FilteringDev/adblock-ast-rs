@@ -819,6 +819,12 @@ fn wblock_features_are_partitioned_by_delivery_lane() {
             "{name}"
         );
     }
+    assert!(scriptlets().single("nano-sib", extension).is_some());
+    assert!(
+        scriptlets()
+            .single("prevent-popads-net", extension)
+            .is_none()
+    );
 }
 
 #[test]
