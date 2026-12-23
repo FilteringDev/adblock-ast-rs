@@ -200,6 +200,12 @@ pub(super) fn validate_scriptlet(
             .or(call.span)
             .or(rule.body.span)
             .or(rule.metadata.span);
+        if options.platform.product() == AdblockProduct::AdblockPlus
+            && rule.metadata.syntax == AdblockSyntax::AdblockPlus
+            && (name.starts_with("log-if-") || name == "race")
+        {
+            continue;
+        }
         let lookup_name = if options.platform.product() == AdblockProduct::WBlock
             && rule.metadata.syntax == AdblockSyntax::UBlockOrigin
         {

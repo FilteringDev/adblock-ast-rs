@@ -164,6 +164,12 @@ fn convert_scriptlet_call(
         ));
     };
     let source_name = name.value.as_str();
+    if source_syntax == AdblockSyntax::AdblockPlus
+        && options.target_output_product() == AdblockProduct::AdblockPlus
+        && (source_name.starts_with("log-if-") || source_name == "race")
+    {
+        return Ok(source.clone());
+    }
     let row = scriptlets().row(source_name);
     let target = target_scriptlet(source_name, source_syntax, options.target);
     if row.is_none() && target.is_none() {
