@@ -62,8 +62,7 @@ pub(super) fn parse_braced_css_body(
             body_start,
             body_end,
             content_start,
-            inner_open,
-            inner_close,
+            (inner_open, inner_close),
             media,
             syntax,
         );
@@ -73,7 +72,13 @@ pub(super) fn parse_braced_css_body(
     let close = matching_pair(input, open, body_end, offsetter)?;
     require_only_whitespace(input, close + 1, body_end, offsetter)?;
     finish_css_body(
-        context, body_start, body_end, body_start, open, close, None, syntax,
+        context,
+        body_start,
+        body_end,
+        body_start,
+        (open, close),
+        None,
+        syntax,
     )
 }
 
@@ -82,8 +87,7 @@ pub(super) fn finish_css_body(
     body_start: usize,
     body_end: usize,
     selector_limit: usize,
-    open: usize,
-    close: usize,
+    (open, close): (usize, usize),
     media_query: Option<Value<String>>,
     syntax: AdblockSyntax,
 ) -> Result<CssInjectionRuleBody, ParseError> {

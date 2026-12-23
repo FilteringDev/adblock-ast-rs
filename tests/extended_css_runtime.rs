@@ -731,7 +731,7 @@ fn runtime_types_are_send_sync_and_action_nodes_remain_stable() {
 fn evaluates_abp_braced_remove_body_without_empty_style_error() {
     let result = ExtendedCssRuntime
         .evaluate(
-            &parse("example.org#?#.ad { remove: true; }"),
+            &parse("example.org#?#.ad { remove:true; }"),
             &Fixture::default(),
             &ExtendedCssRuntimeOptions::for_platform(SpecificPlatform::AbpExtChrome),
         )
