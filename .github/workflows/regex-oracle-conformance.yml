@@ -67,7 +67,7 @@ jobs:
           go-version: 1.26.5
 
       - name: Set up pinned Swift runtime
-        uses: swift-actions/setup-swift@682457186b71c25a884c45c06f859febbe259240 # v2.3.0
+        uses: swift-actions/setup-swift@364295d9c23900ce04d4e5cc708387921b4e50f9 # v3
         with:
           swift-version: 6.4.3
 
