@@ -189,7 +189,7 @@ pub(super) fn parse_braced_css_rule(
         offsetter,
     } = context;
     reject_non_adguard_modifiers(&modifiers, syntax, offsetter)?;
-    let body = parse_braced_css_body(input, body_start, body_end, options, offsetter)?;
+    let body = parse_braced_css_body(input, body_start, body_end, options, offsetter, syntax)?;
     let (separator_start, separator_end) = separator_range(input, offsetter)?;
     let (separator, exception) =
         separator_value(lexeme, separator_start, separator_end, options, offsetter)?;

@@ -614,7 +614,7 @@ impl PlatformRegexFamily {
             },
             Self::BraveNative | Self::BraveIos => match context {
                 C::NetworkPattern => brave_network(),
-                C::MatchesPath => brave_network(),
+                C::MatchesPath => RegexContextBehavior::Unsupported,
                 C::ScriptletArgument => javascript_runtime(),
                 C::DomainItem
                 | C::CosmeticDomainItem
@@ -819,20 +819,21 @@ mod tests {
             SpecificPlatform::BraveOsAndroid,
             SpecificPlatform::BraveOsIos,
         ] {
-            for context in [RegexContext::NetworkPattern, RegexContext::MatchesPath] {
-                let behavior =
-                    built_in_regex_behavior(platform, context).expect("Brave regex behavior");
-                assert_eq!(
-                    behavior
-                        .behavior()
-                        .stages()
-                        .expect("Brave runtime pipeline")
-                        .iter()
-                        .map(RegexStageProfile::engine)
-                        .collect::<Vec<_>>(),
-                    [RegexEngine::Rust]
-                );
-            }
+            let network = built_in_regex_behavior(platform, RegexContext::NetworkPattern)
+                .expect("Brave network regex behavior");
+            assert_eq!(
+                network
+                    .behavior()
+                    .stages()
+                    .expect("Brave runtime pipeline")
+                    .iter()
+                    .map(RegexStageProfile::engine)
+                    .collect::<Vec<_>>(),
+                [RegexEngine::Rust]
+            );
+            let matches_path = built_in_regex_behavior(platform, RegexContext::MatchesPath)
+                .expect("Brave matches-path boundary");
+            assert!(matches_path.behavior().stages().is_none());
             let scriptlet = built_in_regex_behavior(platform, RegexContext::ScriptletArgument)
                 .expect("Brave scriptlet behavior");
             assert_eq!(

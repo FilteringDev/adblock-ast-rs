@@ -141,6 +141,40 @@ fn validates_modifier_lookup_assignment_scope_lifecycle_and_values() {
 }
 
 #[test]
+fn validates_abp_addheader_shape_and_scope() {
+    for input in [
+        "ads$addheader=x-test:value",
+        "ads$addheader=response:set-cookie:value:with:colon",
+        "ads$addheader=request:x-client:value",
+        "ads$document,addheader=x-test:value",
+    ] {
+        assert!(
+            validate_rule(&parse(input), &options(SpecificPlatform::AbpExtChrome)).is_valid(),
+            "{input}"
+        );
+    }
+    for input in [
+        "@@ads$addheader=x-test:value",
+        "ads$~addheader=x-test:value",
+        "ads$addheader=header:value",
+        "ads$addheader=x-xss-protection:false",
+        "ads$addheader=x-test:",
+    ] {
+        assert!(
+            !validate_rule(&parse(input), &options(SpecificPlatform::AbpExtChrome)).is_valid(),
+            "{input}"
+        );
+    }
+    assert!(
+        !validate_rule(
+            &parse("ads$addheader=x-test:value"),
+            &options(SpecificPlatform::UboExtChrome),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
 fn resolves_modifier_duplicates_and_conflicts_by_canonical_name() {
     let duplicate = parse("ads$domain=a.example,domain=b.example");
     let result = validate_rule(&duplicate, &ValidationOptions::default());
@@ -303,7 +337,6 @@ fn consumer_modifier_validation_never_uses_another_product_union() {
         "ads$redirect-rule=noop.js",
         "ads$requestheader=x-requested-with",
         "ads$responseheader=x-test",
-        "ads$uritransform=/ads/ok/",
     ] {
         let result = validate_rule(&parse(unsupported), &options(S::WblockExtSafariMacos));
         assert!(!result.is_valid(), "{unsupported}");

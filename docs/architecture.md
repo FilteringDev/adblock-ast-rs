@@ -388,9 +388,9 @@ provenance at a consumer's source and delivery stage rather than deriving one
 consumer from the union of uBO and ABP MIT rows. The stage families are
 `Source`→`Mv2` for uBlock Origin MV2, Brave, and Firefox; `Source`→`Dnr` for
 uBOL; and `Source`→`WebKit` for wBlock. WBlock Safari extensions select
-`Source`→`SafariDnr` only for `redirect` and `removeparam`; their other
-modifier paths remain on the WebKit family. `modifier_support` returns those
-ordered static states; ambiguity and unknown support fail with typed query
+`Source`→`SafariDnr` only for `redirect`, `removeparam`, and `uritransform`;
+their other modifier paths remain on the WebKit family. `modifier_support`
+returns those ordered static states; ambiguity and unknown support fail with typed query
 diagnostics. Aggregate support is usable only when every required stage
 retains the spelling, so a source-recognized modifier dropped by a later
 compiler cannot widen into a plain block. These are not MV2, DNR, WebKit, or
@@ -399,12 +399,20 @@ unchanged and independently manifested.
 
 WBlock modifier actions are resolved per delivery lane. Ordinary network
 admission stays on the exact native WebKit path. On Scripts targets,
-`$redirect` and `$removeparam` use the separately admitted Safari DNR evidence;
-`$redirect-rule` is not admitted by that path. Native WebKit targets do not
-claim redirect semantics merely because the WBE parser recognizes the action;
-unsupported actions remain explicit stage failures. Procedural cosmetics, style/remove
-actions, and regex cosmetic domains belong to the Scripts runtime, while
-native WebKit selectors remain ordinary static hides. HTML filtering and
+`$redirect`, `$removeparam`, and `$uritransform` use the separately admitted
+Safari DNR evidence. Redirect names come from wBlock's own 112-name resource
+catalog, compared without ASCII case, rather than the AGTree union. Conversion
+emits another spelling of the same resource when only that spelling is
+admitted. `$uritransform` requires trusted-list and trusted-resource
+permissions, a regex pattern on blocking rules, and an empty transform pattern
+(`//replacement/flags`), because the rule pattern itself becomes the DNR regex.
+The pinned generator uses `$redirect-rule` only when the same list blocks the
+request's whole host without an exception there. A single rule cannot prove
+that list context, so `$redirect-rule` stays fail-closed here. Native WebKit
+targets do not claim redirect semantics merely because the WBE parser
+recognizes the action; unsupported actions remain explicit stage failures.
+Procedural cosmetics, style/remove actions, and regex cosmetic domains belong
+to the Scripts runtime, while native WebKit selectors remain ordinary static hides. HTML filtering and
 intentionally raw rules are rejected for wBlock targets rather than returned
 without semantic inspection.
 
@@ -559,6 +567,12 @@ with both manifest pins. Browser RE2 validation/application remains unavailable
 here: the adapter intentionally rejects a `match` request rather than
 translating headless custom conversion into browser evidence.
 
+uBO and ABP network/domain regex envelopes are committed only when the first
+and last bytes are `/`. A trailing flag spelling such as `/abc/i` remains a
+plain filter string and does not enter MV3 regex validation; slash-literal
+flags remain available in admitted scriptlet, header, replacement, procedural,
+and JSONPath contexts.
+
 The generated scriptlet catalog supplements the older MIT baseline only with
 independently authored uBO trusted-resource facts from the pinned
 `scriptlets.js` admission that current uAssets rules exercise. These records
@@ -584,6 +598,19 @@ provenance and eligible trusted-resource execution; AdGuard-style
 uBlock-style spelling. Conversion still rejects raw JavaScript when no proven
 output serialization exists.
 
+AdGuard raw JavaScript and scriptlet-injection rules have the same two trust
+permissions at validation time, independently of a scriptlet's individual
+metadata. AdGuard exception rules remain non-executing and do not acquire that
+requirement. Hosts-format rules are admitted only for the reviewed Brave and
+wBlock consumers; the owned parser and AST may retain multiple hostnames, while
+those consumers enforce their one-host boundary.
+
+wBlock's uBlock-style scriptlet vocabulary is an exact 150-spelling consumer
+catalog rather than a union of AGTree, uBO, AdGuard, and ABP data. The validator
+uses that catalog before parameter validation, rejects unsupported
+`set-attr` values, and does not admit ABP snippet injection. Source spellings
+absent from the pinned parser remain unsupported.
+
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from
 the DNR converter; the converter uses `@adguard/re2-wasm` rather than a
@@ -601,7 +628,28 @@ headless Chromium-RE2 mirror, not an installed browser rule. Its
 `memoryLimitExceeded` path is recorded as a native capacity outcome distinct
 from syntax rejection. Chrome and Edge share it, and Opera is recorded as the
 same Chromium distribution rather than a third engine. The nonexistent Firefox
-MV3 product remains unavailable.
+MV3 product remains unavailable. The DNR stage additionally rejects every
+non-ASCII byte in `urlFilter`, `regexFilter`, and domain conditions; the owned
+ABP2DNR regex profile applies that boundary without narrowing ABP MV2
+JavaScript behavior.
+
+The ABP validator admits `:has-text(...)` and `:-abp-contains(...)` as procedural
+text operators. Bare `:contains(...)` remains ordinary ABP selector text at the
+engine boundary and is not admitted as a procedural operator by the target
+compatibility contract.
+
+Braced ABP style bodies are checked against the exact inline property-name and
+value whitelist: URL/function values and undeclared property tokens fail closed.
+
+ABP snippet monitoring commands beginning with `log-if-`, plus the `race`
+wrapper, are admitted without a domain only when every call is monitoring-only.
+They remain owned ABP snippets with unknown arbitrary arguments and are not
+converted into AdGuard or uBO scriptlet metadata.
+
+ABP's native `$addheader` spelling is an exact product-only network modifier.
+Validation preserves its request/response phase, permits x-* or `set-cookie`
+names with printable ASCII values, excludes the reviewed forbidden header set,
+and rejects exception/allowing rules.
 
 WBlock closes the pipeline with its original WBE CLI. A rule first has parser
 acceptance, then a compiler outcome (`native_rules`, runtime rules, and typed
@@ -619,7 +667,9 @@ both admitted for this source; neither substitutes for an actual macOS
 The current admitted WebKit translation profile additionally models wBlock's
 32-level group-depth cap, 4096-byte translated-filter limit, and cumulative
 DFA-wide-step limit for dot, negated, and overlapping positive character-class
-atoms. Anchored non-overlapping classes remain admissible.
+atoms. It also multiplies grouped alternatives through counted repetition
+before applying the 16-alternative translation cap. Anchored non-overlapping
+classes remain admissible.
 
 Brave is admitted as a consumer pair rather than an isolated library claim.
 The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
@@ -632,6 +682,16 @@ resource names as injectable Brave identities and redirect lookups with unknown
 argument contracts. Native request and resource observations are separate from
 iOS Apple content-blocking translation. A newer adblock-rust release or a
 Firefox fork cannot substitute for this Brave consumer pin.
+
+Brave rejects generic scriptlet injections and generic procedural/action
+filters, and a procedural selector list must contain one branch. wBlock also
+rejects generic blocking procedural/action filters without a positive
+hostname, while generic exceptions remain admitted. These are consumer
+validation constraints; the owned AST and parser retain the source forms.
+
+Brave's `:matches-path(...)` AST retention is not a Rust-regex execution claim:
+the admitted source only preserves the operator argument. Its regex context
+remains unsupported until a consumer runtime stage is pinned.
 
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
 fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed

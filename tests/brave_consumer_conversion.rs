@@ -24,6 +24,24 @@ fn brave_rejects_html_filtering_conversion_and_unsafe_cosmetic_actions() {
     }
 
     for input in [
+        "##.ad:has-text(sponsored)",
+        "##.a:has-text(sponsored),.b",
+        "##+js(brave-fix.js)",
+        "##.ad { color: red }",
+    ] {
+        let error = convert_rule(
+            &parse(input),
+            &ConversionOptions::new(SpecificPlatform::BraveOsLinux),
+        )
+        .expect_err("Brave generic procedural or scriptlet rule is unsupported");
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedSyntax,
+            "{input}: {error:?}"
+        );
+    }
+
+    for input in [
         r#"example.org##.ad:remove-attr("data-ad")"#,
         "example.org##.ad:remove-class(/sponsor/)",
         "example.org##.ad:style(background: URL(x))",

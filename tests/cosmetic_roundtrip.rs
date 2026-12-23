@@ -160,9 +160,13 @@ fn parses_and_compactly_generates_adguard_and_abp_css_bodies() {
         "example.org##.ad { display: none }",
     );
     round_trip(
-        "example.org#@#.ad { remove: true }",
-        "example.org#@#.ad { remove: true; }",
+        "example.org#@#.ad { remove:true; }",
+        "example.org#@#.ad { remove:true; }",
     );
+    let CosmeticRule::CssInjection(spaced) = cosmetic("example.org#@#.ad { remove: true; }") else {
+        panic!("spaced ABP declaration remains an ordinary style body");
+    };
+    assert!(!spaced.body.remove);
 
     let rule = cosmetic("example.org#$#.banner { color: red }");
     let CosmeticRule::CssInjection(mut css) = rule else {

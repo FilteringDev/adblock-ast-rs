@@ -78,6 +78,16 @@ fn extracts_only_in_context_specific_envelopes() {
         !analyze_regex("/shop", RegexContext::MatchesPath, slash.clone()).is_present(),
         "an unterminated leading slash is a plain path, not a proven regex"
     );
+    for context in [
+        RegexContext::NetworkPattern,
+        RegexContext::DomainItem,
+        RegexContext::CosmeticDomainItem,
+    ] {
+        assert!(
+            !analyze_regex("/abc/i", context, slash.clone()).is_present(),
+            "consumer network envelopes require the final byte to be a slash: {context:?}"
+        );
+    }
     let inverted = analyze_regex("!/(abc/gi", RegexContext::ScriptletArgument, slash.clone());
     assert!(inverted.is_present());
     assert_eq!(

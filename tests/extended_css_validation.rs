@@ -487,13 +487,109 @@ fn requires_abp_remove_and_style_actions_to_use_braced_bodies() {
         );
     }
 
+    let spaced = ExtendedCssValidator::validate(
+        &parse("example.org#?#.ad { remove: true; }"),
+        &options(SpecificPlatform::AbpExtChrome),
+    );
+    assert!(!spaced.is_valid(), "{spaced:?}");
+
     for input in [
-        "example.org#?#.ad { remove: true; }",
-        "example.org#?#.ad { color: red }",
+        "example.org#?#.ad { display: none }",
+        "example.org#?#.ad { remove:true; }",
     ] {
         let result =
             ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::AbpExtChrome));
         assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+}
+
+#[test]
+fn consumer_targets_reject_unscoped_or_multi_branch_procedural_filters() {
+    for input in ["##.ad:has-text(sponsored)", "##.a:has-text(sponsored),.b"] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::BraveOsLinux));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| { error.message().contains("require a hostname constraint") }),
+            "{input}: {result:?}"
+        );
+    }
+    assert!(
+        ExtendedCssValidator::validate(
+            &parse("example.org##.a:has-text(sponsored),.b"),
+            &options(SpecificPlatform::BraveOsLinux),
+        )
+        .errors
+        .iter()
+        .any(|error| error.message().contains("selector lists"))
+    );
+    assert!(
+        ExtendedCssValidator::validate(
+            &parse("~example.org##.ad:has-text(sponsored)"),
+            &options(SpecificPlatform::BraveOsLinux),
+        )
+        .is_valid()
+    );
+
+    for input in ["##.ad:has-text(sponsored)", "##.ad:remove()"] {
+        assert!(
+            !ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+    for input in [
+        "example.org##.ad:has-text(sponsored)",
+        "#@#.ad:has-text(sponsored)",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::WblockExtSafariMacos),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn enforces_abp_inline_css_property_and_value_whitelist() {
+    for input in [
+        "example.org#?#.ad { display: none }",
+        "example.org#?#.ad { margin: 1px 2.5em -3% 1rem .5vmin }",
+        "example.org#?#.ad { color: #abc }",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::AbpExtChrome),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+    for input in [
+        "example.org#?#.ad { color: red }",
+        "example.org#?#.ad { background: url(x) }",
+        "example.org#?#.ad { remove: true; }",
+        "example.org#?#.ad { 1color: none }",
+        "example.org#?#.ad { display: }",
+    ] {
+        let result =
+            ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::AbpExtChrome));
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.message().contains("unsupported property")),
+            "{input}: {result:?}"
+        );
     }
 }
 
@@ -512,6 +608,7 @@ fn requires_abp_positive_domains_without_restricting_parser_admission() {
             "{input}: {result:?}"
         );
     }
+
     for input in [
         "example.org#?#.ad:has-text(foo)",
         "localhost#?#.ad:has-text(foo)",
@@ -526,6 +623,32 @@ fn requires_abp_positive_domains_without_restricting_parser_admission() {
             "{input}"
         );
     }
+}
+
+#[test]
+fn admits_only_abp_text_operator_spellings() {
+    for input in [
+        "example.org#?#.ad:has-text(foo)",
+        "example.org#?#.ad:-abp-contains(foo)",
+    ] {
+        assert!(
+            ExtendedCssValidator::validate(
+                &parse(input),
+                &options(SpecificPlatform::AbpExtChrome),
+            )
+            .is_valid(),
+            "{input}"
+        );
+    }
+    let rule = parse("example.org#?#.ad:contains(foo)");
+    let result = ExtendedCssValidator::validate(&rule, &options(SpecificPlatform::AbpExtChrome));
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|error| error.message().contains("not admitted by dialect")),
+        "ABP must not classify bare contains as a procedural text operator: {result:?}"
+    );
 }
 
 #[test]

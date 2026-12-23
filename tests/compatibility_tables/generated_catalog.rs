@@ -64,14 +64,14 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         (150, 107, 142)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 256);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 264);
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
         .collect();
     let manifest_identities: HashSet<_> =
         SOURCE_ROW_MANIFEST.iter().map(|row| row.identity).collect();
-    assert_eq!(manifest_paths.len(), 233);
+    assert_eq!(manifest_paths.len(), 234);
     assert_eq!(manifest_identities.len(), SOURCE_ROW_MANIFEST.len());
     for source in SOURCE_ROW_MANIFEST {
         assert_eq!(source.provenance.blob_sha.len(), 40);

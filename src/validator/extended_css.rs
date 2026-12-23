@@ -1,4 +1,5 @@
 use super::ValidationOptions;
+use super::abp_style::validate_abp_style_declarations;
 use super::cosmetic;
 use super::diagnostics::{ValidationResult, push_error};
 use super::dispatch::{invalid_options, validate_registry_feature};
@@ -10,10 +11,10 @@ use crate::compatibility_tables::{
 };
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{
-    CosmeticRuleSeparator, ExtendedCssAction, ExtendedCssActionKind, ExtendedCssArgument,
-    ExtendedCssArgumentValue, ExtendedCssDialect, ExtendedCssOperator, ExtendedCssPattern,
-    ExtendedCssPatternKind, ExtendedCssRule, ExtendedCssSelector, ExtendedCssSelectorComponent,
-    ExtendedCssSelectorList, QuoteKind, SourceSpan,
+    AdblockProduct, CosmeticRuleSeparator, ExtendedCssAction, ExtendedCssActionKind,
+    ExtendedCssArgument, ExtendedCssArgumentValue, ExtendedCssDialect, ExtendedCssOperator,
+    ExtendedCssPattern, ExtendedCssPatternKind, ExtendedCssRule, ExtendedCssSelector,
+    ExtendedCssSelectorComponent, ExtendedCssSelectorList, QuoteKind, SourceSpan,
 };
 
 /// Validates one already parsed or constructed extended-CSS rule.
@@ -81,6 +82,7 @@ pub fn validate_extended_css_rule(
         "extended-CSS rule",
         &mut result,
     );
+    validate_consumer_selector_scope(rule, options, &mut result);
     validate_body(rule, options, &mut result);
     let dialect = if rule.dialect == ExtendedCssDialect::Common {
         extended_css_platform_dialect(options.platform)
@@ -98,6 +100,51 @@ pub fn validate_extended_css_rule(
     }
     validate_selector_list(&rule.body.selector, dialect, options, 0, &mut result);
     result
+}
+
+fn validate_consumer_selector_scope(
+    rule: &ExtendedCssRule,
+    options: &ValidationOptions,
+    result: &mut ValidationResult,
+) {
+    let procedural = rule.body.selector.children.iter().any(|branch| {
+        branch
+            .components
+            .iter()
+            .any(|component| !matches!(component, ExtendedCssSelectorComponent::Css(_)))
+    }) || rule.body.media_query.is_some()
+        || rule
+            .body
+            .declarations
+            .as_ref()
+            .is_some_and(|declarations| !declarations.value.trim().is_empty());
+    if !procedural {
+        return;
+    }
+    let product = options.platform.product();
+    let has_domains = !rule.domains.children.is_empty();
+    let has_positive_domain = rule.domains.children.iter().any(|domain| !domain.exception);
+    let error = if product == AdblockProduct::Brave && !has_domains {
+        Some("Brave procedural and action filters require a hostname constraint")
+    } else if product == AdblockProduct::Brave && rule.body.selector.children.len() > 1 {
+        Some("Brave does not support selector lists containing procedural operators")
+    } else if product == AdblockProduct::WBlock && !rule.exception && !has_positive_domain {
+        Some("wBlock procedural and action filters require an active hostname")
+    } else {
+        None
+    };
+    if let Some(message) = error {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            message,
+            rule.domains
+                .span
+                .or(rule.body.selector.span)
+                .or(rule.body.span)
+                .or(rule.metadata.span),
+        );
+    }
 }
 
 fn validate_separator(rule: &ExtendedCssRule, result: &mut ValidationResult) {
@@ -134,7 +181,7 @@ fn validate_separator(rule: &ExtendedCssRule, result: &mut ValidationResult) {
 
 fn validate_body(
     rule: &ExtendedCssRule,
-    _options: &ValidationOptions,
+    options: &ValidationOptions,
     result: &mut ValidationResult,
 ) {
     if let Some(media) = &rule.body.media_query
@@ -175,6 +222,17 @@ fn validate_body(
                 .as_ref()
                 .and_then(|value| value.span)
                 .or(rule.body.span),
+        );
+    }
+    if options.platform.product() == crate::nodes::AdblockProduct::AdblockPlus
+        && let Some(declarations) = &rule.body.declarations
+        && !declarations.value.trim().is_empty()
+    {
+        validate_abp_style_declarations(
+            &declarations.value,
+            declarations.span,
+            rule.body.span.or(rule.metadata.span),
+            result,
         );
     }
 }

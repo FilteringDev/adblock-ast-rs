@@ -18,6 +18,17 @@ fn resolves_canonical_and_alias_spelling_with_closed_world_lookup() {
         assert_eq!(capability.canonical_name, "has-text");
     }
     assert_eq!(
+        extended_css_operator_support(SpecificPlatform::AbpExtChrome, "contains"),
+        FeatureSupport::Unsupported
+    );
+    for name in ["has-text", "-abp-contains"] {
+        assert_eq!(
+            extended_css_operator_support(SpecificPlatform::AbpExtChrome, name),
+            FeatureSupport::Supported,
+            "{name}"
+        );
+    }
+    assert_eq!(
         extended_css_operator_by_kind(ExtendedCssOperatorKind::Upward).canonical_name,
         "upward"
     );

@@ -331,7 +331,7 @@ consumer capability:
 | uBlock Origin MV2, Brave, Firefox | `Source`, then `Mv2` |
 | uBlock Origin Lite MV3 | `Source`, then `Dnr` |
 | wBlock native content blocker and ordinary Safari-extension network modifiers | `Source`, then `WebKit` |
-| wBlock Safari-extension `redirect` and `removeparam` | `Source`, then `SafariDnr` |
+| wBlock Safari-extension `redirect`, `removeparam`, and `uritransform` | `Source`, then `SafariDnr` |
 
 These are reviewed static spelling/delivery facts. `Mv2`, DNR, WebKit,
 headless-adapter, simulator, and source outcomes do not execute Chromium,
