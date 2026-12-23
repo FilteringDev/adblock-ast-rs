@@ -55,7 +55,10 @@ and `Style`; runtime-required issues are not treated as parser failure.
 SafariConverterLib remains a conversion oracle: `advancedRulesText` proves
 classification into the advanced path, while native Safari rule counts prove
 only the simple conversion boundary. Neither result asserts WebKit compilation
-or browser application.
+or browser application. Its admitted syntax validator proves balanced ASCII
+character ranges for the Apple content-blocker profile. AdGuard Android's
+content-blocker identity has no corresponding Safari/WebKit consumer pin and
+therefore remains unsupported for that pipeline.
 
 The final conformance workflow keeps per-product JSONL reports in runner
 temporary storage and aggregates only adapter/stage counts with
@@ -90,7 +93,7 @@ follows:
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
 | 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or names absent from the reviewed catalog |
-| 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
+| 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host; Brave rejects localhost/single-label names and wBlock applies its lowercase redirect/name grammar | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
 | 10. Brave resource pairing | Exact 63-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
 
 The 2026-12-22 closeout reviewed all ten layers above. Its cached-reference
@@ -459,9 +462,9 @@ as custom bases but always report feature support as `Unsupported`.
 Brave is `AdblockProduct::Brave`, accepts uBlock Origin/Adblock Plus/Common,
 uses Rust regex and paired resource evidence, and emits uBlock Origin syntax.
 Brave-only resource names outside admitted generated compatibility data remain
-unknown and fail closed. iOS's native runtime remains the required regex path;
-its Apple content-blocking conversion is a separately observed, non-covering
-translation path.
+unknown and fail closed. Brave Core's iOS wiring is source-reviewed, while the
+adapter observes only the paired `adblock-rust` Apple serializer; neither
+observation proves iOS installation, WebKit execution, or native iOS matching.
 Firefox has `AdblockProduct::Firefox` and four Gecko desktop/Android targets.
 Its in-tree ETP fork uses only the admitted Rust network-regex/runtime path;
 Brave resources and cosmetic/redirect/scriptlet support are not inherited.
@@ -678,8 +681,10 @@ scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
 AdGuard scriptlet parameters or aliases. It admits the exact 63 JavaScript
 resource names as injectable Brave identities and redirect lookups with unknown
 argument contracts. Native request and resource observations are separate from
-iOS Apple content-blocking translation. A newer adblock-rust release or a
-Firefox fork cannot substitute for this Brave consumer pin.
+the `adblock-rust` Apple serializer. Brave Core's iOS bridge is source-reviewed
+only, so a positive serializer observation is not a positive iOS consumer-path
+observation. A newer adblock-rust release or a Firefox fork cannot substitute
+for this Brave consumer pin.
 
 Brave rejects generic scriptlet injections and generic procedural/action
 filters, and a procedural selector list must contain one branch. wBlock also
@@ -692,8 +697,9 @@ the admitted source only preserves the operator argument. Its regex context
 remains unsupported until a consumer runtime stage is pinned.
 
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
-fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed
-network request path at Rust 1.95.0. The `compile` stage forces its lazy regex
+fork. Its temporary worker exercises that engine's preparsed network request
+path at Rust 1.95.0; it does not execute the Content Classifier wrapper. The
+`compile` stage forces its lazy regex
 path with one synthetic request and inspects debug compilation state, while
 ordinary `match` observations retain the product's direct first-use behavior.
 The worker deliberately does not load Brave resources. Remote Settings list
