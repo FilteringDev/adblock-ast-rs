@@ -125,14 +125,22 @@ fn consumer_validation_limits_hostnames_at_the_first_excess_span() {
         );
     }
 
-    assert!(
-        validate_rule(
-            &rule,
-            &ValidationOptions::new(SpecificPlatform::UboExtChrome)
-        )
-        .is_valid(),
-        "the owned hosts AST remains multi-host for products without the consumer limit"
-    );
+    for target in [
+        SpecificPlatform::AdgExtChrome,
+        SpecificPlatform::UboExtChrome,
+        SpecificPlatform::AbpExtChrome,
+    ] {
+        let result = validate_rule(&rule, &ValidationOptions::new(target));
+        assert_eq!(result.errors.len(), 1, "{target:?}: {result:?}");
+        assert_eq!(
+            result.errors[0].kind(),
+            ValidationErrorKind::UnsupportedPlatform
+        );
+        assert!(
+            result.errors[0].message().contains("rule-family:Host"),
+            "{target:?}: {result:?}"
+        );
+    }
 }
 
 #[test]

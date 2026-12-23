@@ -9,6 +9,7 @@ impl RegexProfile {
     pub fn abp2dnr() -> Self {
         Self::re2()
             .with_brace_quantifier_policy(RegexBraceQuantifierPolicy::LegacyLiteral)
+            .with_ascii_only(true)
             .with_capability_support(
                 RegexCapability::EcmaScriptNamedCapture,
                 CapabilitySupport::Unsupported,

@@ -165,7 +165,14 @@ fn wblock_lanes_keep_native_webkit_and_safari_dnr_actions_distinct() {
         S::WblockExtSafariIpados,
         S::WblockExtSafariVisionos,
     ] {
-        for name in ["domain", "redirect", "removeparam", "to", "top"] {
+        for name in [
+            "domain",
+            "redirect",
+            "removeparam",
+            "to",
+            "top",
+            "uritransform",
+        ] {
             assert_eq!(
                 registry
                     .concrete_support(platform, SyntaxFeature::network_modifier(name))
@@ -181,7 +188,6 @@ fn wblock_lanes_keep_native_webkit_and_safari_dnr_actions_distinct() {
             "csp",
             "replace",
             "urlskip",
-            "uritransform",
         ] {
             assert_eq!(
                 registry

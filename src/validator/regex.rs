@@ -10,6 +10,7 @@
 //! [`analyze_regex`]. Diagnostics and capabilities are deterministic: records
 //! are ordered by source range and then by detection order.
 
+mod alternations;
 mod class_escape;
 mod extraction;
 mod groups;

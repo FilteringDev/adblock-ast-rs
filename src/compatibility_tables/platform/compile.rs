@@ -411,7 +411,13 @@ pub(super) fn built_in_support(
     match feature {
         SyntaxFeature::RuleFamily(family) => rule_family_support(platform, *family),
         SyntaxFeature::NetworkModifier(name) => {
-            if platform.is_wblock_content_blocker()
+            if name.as_ref() == "addheader" {
+                if platform.product() == AdblockProduct::AdblockPlus {
+                    FeatureSupport::Supported
+                } else {
+                    FeatureSupport::Unsupported
+                }
+            } else if platform.is_wblock_content_blocker()
                 && matches!(name.as_ref(), "redirect" | "redirect-rule" | "rewrite")
             {
                 FeatureSupport::Unsupported
@@ -427,10 +433,16 @@ pub(super) fn built_in_support(
             if platform.is_wblock_content_blocker() {
                 FeatureSupport::Unsupported
             } else if platform.product() == AdblockProduct::WBlock {
-                wblock_scriptlet_compat_name(name.as_ref())
-                    .map_or(FeatureSupport::Unsupported, |name| {
-                        table_support(scriptlets(), name, platform)
-                    })
+                wblock_scriptlet_compat_name(name.as_ref()).map_or(
+                    FeatureSupport::Unsupported,
+                    |name| {
+                        if scriptlets().exists_any(name) {
+                            table_support(scriptlets(), name, platform)
+                        } else {
+                            FeatureSupport::Supported
+                        }
+                    },
+                )
             } else {
                 table_support(scriptlets(), name, platform)
             }
@@ -449,21 +461,7 @@ pub(super) fn built_in_support(
 }
 
 fn wblock_scriptlet_compat_name(name: &str) -> Option<&str> {
-    let name = name.strip_suffix(".js").unwrap_or(name);
-    if name.ends_with(".js")
-        || (name.starts_with("ubo-")
-            && matches!(
-                name.strip_prefix("ubo-").unwrap_or(name),
-                "set-cookie"
-                    | "set-cookie-reload"
-                    | "set-local-storage-item"
-                    | "set-session-storage-item"
-            ))
-    {
-        None
-    } else {
-        Some(name)
-    }
+    crate::compatibility_tables::wblock_scriptlet_name(name)
 }
 
 pub(super) fn rule_family_support(
@@ -479,7 +477,11 @@ pub(super) fn rule_family_support(
         matches!(family, Network | Comment)
     } else {
         match family {
-            Network | Host | Cosmetic | Comment => true,
+            Network | Cosmetic | Comment => true,
+            Host => matches!(
+                platform.product(),
+                AdblockProduct::Brave | AdblockProduct::WBlock
+            ),
             ElementHiding => true,
             CssInjection => !platform.is_wblock_content_blocker(),
             HtmlFiltering => {
@@ -666,9 +668,14 @@ pub(super) fn trust_gated_support(
     }
     match syntax {
         TrustGatedSyntax::RawJavaScript => {
-            if platform.product() == AdblockProduct::WBlock {
-                if platform.is_wblock_content_blocker()
-                    || !crate::compatibility_tables::WBLOCK_TRUSTED_SCRIPTLETS.contains(&"adg:js")
+            if matches!(
+                platform.product(),
+                AdblockProduct::AdGuard | AdblockProduct::WBlock
+            ) {
+                if platform.product() == AdblockProduct::WBlock
+                    && (platform.is_wblock_content_blocker()
+                        || !crate::compatibility_tables::WBLOCK_TRUSTED_SCRIPTLETS
+                            .contains(&"adg:js"))
                 {
                     FeatureSupport::Unsupported
                 } else {
@@ -743,7 +750,7 @@ pub(super) fn trust_gated_support(
                 FeatureSupport::Removed
             } else if data.metadata.deprecated {
                 FeatureSupport::Deprecated
-            } else if data.requires_trust {
+            } else if data.requires_trust || platform.product() == AdblockProduct::AdGuard {
                 FeatureSupport::Supported
             } else {
                 FeatureSupport::Unsupported

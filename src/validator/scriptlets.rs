@@ -2,7 +2,8 @@
 
 use crate::compatibility_tables::{
     ArgumentRole, ScriptletData, SyntaxFeature, TrustGatedSyntax, scriptlet_value_constraint,
-    scriptlets, wblock_scriptlet_value_constraint,
+    scriptlets, wblock_scriptlet_data, wblock_scriptlet_name, wblock_scriptlet_value_constraint,
+    wblock_ubo_scriptlet_data,
 };
 use crate::errors::ValidationErrorKind;
 use crate::nodes::{
@@ -72,6 +73,24 @@ pub(super) fn validate_scriptlet(
     options: &ValidationOptions,
     result: &mut ValidationResult,
 ) {
+    if options.platform.product() == AdblockProduct::Brave && rule.domains.children.is_empty() {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            "Brave scriptlet injections require a hostname constraint",
+            rule.domains.span.or(rule.body.span).or(rule.metadata.span),
+        );
+    }
+    if options.platform.product() == AdblockProduct::WBlock
+        && rule.metadata.syntax == AdblockSyntax::AdblockPlus
+    {
+        push_error(
+            result,
+            ValidationErrorKind::UnsupportedPlatform,
+            "wBlock does not support Adblock Plus snippet injection rules",
+            rule.body.span.or(rule.metadata.span),
+        );
+    }
     if rule.metadata.syntax == AdblockSyntax::AdblockPlus
         && options.platform.product() == AdblockProduct::AdblockPlus
         && !rule.exception
@@ -176,36 +195,33 @@ pub(super) fn validate_scriptlet(
             continue;
         };
         let name = name_argument.value.as_str();
-        let lookup_name = if options.platform.product() == AdblockProduct::WBlock {
-            wblock_scriptlet_lookup_name(rule.metadata.syntax, name)
-        } else {
-            name
-        };
         let base_span = name_argument
             .span
             .or(call.span)
             .or(rule.body.span)
             .or(rule.metadata.span);
-        if options.platform.product() == AdblockProduct::WBlock
-            && rule.metadata.syntax == AdblockSyntax::UBlockOrigin
-            && (lookup_name.ends_with(".js")
-                || (lookup_name.starts_with("ubo-")
-                    && matches!(
-                        lookup_name.strip_prefix("ubo-").unwrap_or(lookup_name),
-                        "set-cookie"
-                            | "set-cookie-reload"
-                            | "set-local-storage-item"
-                            | "set-session-storage-item"
-                    )))
+        if options.platform.product() == AdblockProduct::AdblockPlus
+            && rule.metadata.syntax == AdblockSyntax::AdblockPlus
+            && (name.starts_with("log-if-") || name == "race")
         {
-            push_error(
-                result,
-                ValidationErrorKind::UnsupportedScriptlet,
-                format!("unknown wBlock scriptlet name {name:?}"),
-                base_span,
-            );
             continue;
         }
+        let lookup_name = if options.platform.product() == AdblockProduct::WBlock
+            && rule.metadata.syntax == AdblockSyntax::UBlockOrigin
+        {
+            let Some(lookup_name) = wblock_scriptlet_name(name) else {
+                push_error(
+                    result,
+                    ValidationErrorKind::UnsupportedScriptlet,
+                    format!("unknown wBlock scriptlet name {name:?}"),
+                    base_span,
+                );
+                continue;
+            };
+            lookup_name
+        } else {
+            name
+        };
         let table = scriptlets();
         if !validate_registry_feature(
             options,
@@ -216,7 +232,11 @@ pub(super) fn validate_scriptlet(
         ) {
             continue;
         }
-        if !table.exists_any(lookup_name) {
+        let exact_wblock_data = (options.platform.product() == AdblockProduct::WBlock
+            && rule.metadata.syntax == AdblockSyntax::UBlockOrigin)
+            .then(|| wblock_scriptlet_data(lookup_name))
+            .flatten();
+        if !table.exists_any(lookup_name) && exact_wblock_data.is_none() {
             push_error(
                 result,
                 if name.is_empty() {
@@ -235,7 +255,10 @@ pub(super) fn validate_scriptlet(
             options.platform,
             Some(rule.metadata.syntax),
         );
-        let Some(data) = table.single(lookup_name, lookup_platform) else {
+        let Some(data) = table
+            .single(lookup_name, lookup_platform)
+            .or(exact_wblock_data)
+        else {
             push_error(
                 result,
                 ValidationErrorKind::UnsupportedPlatform,
@@ -265,8 +288,18 @@ pub(super) fn validate_scriptlet(
             );
         }
         let is_wblock = options.platform.product() == AdblockProduct::WBlock;
+        let parameter_data = if is_wblock && rule.metadata.syntax == AdblockSyntax::UBlockOrigin {
+            wblock_ubo_scriptlet_data(lookup_name).unwrap_or(data)
+        } else {
+            data
+        };
         let requires_trust = if is_wblock {
             !rule.exception && wblock_scriptlet_requires_trust(rule.metadata.syntax, name)
+        } else if options.platform.product() == AdblockProduct::AdGuard
+            && rule.metadata.syntax == AdblockSyntax::AdGuard
+            && !rule.exception
+        {
+            true
         } else {
             data.requires_trust
         };
@@ -284,7 +317,7 @@ pub(super) fn validate_scriptlet(
         validate_scriptlet_trust(name, requires_trust, options, base_span, result);
         validate_scriptlet_parameters(
             call.children.as_slice(),
-            data,
+            parameter_data,
             rule.metadata.syntax,
             options,
             call.span.or(rule.body.span).or(rule.metadata.span),
@@ -323,6 +356,37 @@ fn validate_wblock_scriptlet_shape(
             Parameter::Empty { .. } => None,
         })
     };
+    if matches!(name, "set-attr" | "trusted-set-attr") {
+        if argument(0).is_none_or(str::is_empty) || argument(1).is_none_or(str::is_empty) {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!("wBlock scriptlet {name:?} requires selector and attribute"),
+                supplied.first().and_then(parameter_span).or(call_span),
+            );
+            return;
+        }
+        if name == "set-attr" {
+            let value = argument(2).unwrap_or("");
+            let valid = matches!(value.to_ascii_lowercase().as_str(), "" | "false" | "true")
+                || value
+                    .parse::<i32>()
+                    .is_ok_and(|number| (0..=32767).contains(&number))
+                || (value.len() >= 3
+                    && value.starts_with('[')
+                    && value.ends_with(']')
+                    && !value.contains(['\n', '\r']));
+            if !valid {
+                push_error(
+                    result,
+                    ValidationErrorKind::InvalidValue,
+                    format!("wBlock scriptlet {name:?} rejects its attribute value"),
+                    supplied.get(2).and_then(parameter_span).or(call_span),
+                );
+            }
+        }
+        return;
+    }
     let invalid_path = match name {
         "set-cookie" | "set-cookie-reload" => argument(2),
         "trusted-set-cookie" | "trusted-set-cookie-reload" => argument(3),
@@ -390,13 +454,6 @@ fn wblock_scriptlet_requires_trust(syntax: AdblockSyntax, name: &str) -> bool {
     }
 }
 
-fn wblock_scriptlet_lookup_name(syntax: AdblockSyntax, name: &str) -> &str {
-    if syntax != AdblockSyntax::UBlockOrigin {
-        return name;
-    }
-    name.strip_suffix(".js").unwrap_or(name)
-}
-
 pub(super) fn validate_scriptlet_trust(
     name: &str,
     required: bool,
@@ -436,9 +493,6 @@ pub(super) fn validate_scriptlet_parameters(
     if options.platform.product() == AdblockProduct::Brave {
         validate_brave_scriptlet_parameter_shape(call, data.metadata.name, call_span, result);
     }
-    if !data.parameters_known {
-        return;
-    }
     let supplied = &call[1..];
     validate_wblock_scriptlet_shape(
         supplied,
@@ -448,6 +502,9 @@ pub(super) fn validate_scriptlet_parameters(
         call_span,
         result,
     );
+    if !data.parameters_known {
+        return;
+    }
     let mode = trailing_jsonpath_mode(data, supplied);
     let extra_start = if data.parameters_variadic
         || matches!(

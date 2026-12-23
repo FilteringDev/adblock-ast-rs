@@ -101,6 +101,55 @@ fn warnings_do_not_affect_validity_and_regex_formats_are_not_overclaimed() {
 }
 
 #[test]
+fn keeps_flagged_slash_network_text_outside_consumer_regex_validation() {
+    for platform in [
+        SpecificPlatform::UboExtChromeMv3,
+        SpecificPlatform::AbpExtChromeMv3,
+    ] {
+        let result = validate_rule(&parse(r"/\q/i"), &options(platform));
+        assert!(
+            result.is_valid(),
+            "{platform:?} treated flagged slash text as a regex: {result:?}"
+        );
+    }
+    assert!(
+        !validate_rule(&parse(r"/\q/"), &options(SpecificPlatform::UboExtChromeMv3),).is_valid(),
+        "a committed slash envelope remains an MV3 regex"
+    );
+}
+
+#[test]
+fn wblock_webkit_rejects_repetition_expanded_alternative_products() {
+    assert!(
+        validate_rule(
+            &parse("/(a|b){4}/"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+    assert!(
+        !validate_rule(
+            &parse("/(a|b){5}/"),
+            &options(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .is_valid()
+    );
+}
+
+#[test]
+fn brave_matches_path_does_not_inherit_network_rust_regex_evidence() {
+    let rule = parse("example.org##:matches-path(/shop/) .ad");
+    let result = validate_rule(&rule, &options(SpecificPlatform::BraveOsLinux));
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+        "{result:?}"
+    );
+}
+
+#[test]
 fn validates_every_regex_bearing_ast_context_with_narrow_spans() {
     for (input, platform, context) in [
         ("/(abc/", SpecificPlatform::AdgExtChrome, "network pattern"),
@@ -496,6 +545,32 @@ fn marks_abp2dnr_capacity_separately_from_static_syntax() {
                 .warnings
                 .iter()
                 .any(|warning| warning.kind() == ValidationWarningKind::UnverifiedRegexCapacity)
+        );
+    }
+}
+
+#[test]
+fn abp_dnr_rejects_non_ascii_regex_before_browser_translation() {
+    assert!(validate_rule(&parse("/café/"), &options(SpecificPlatform::AbpExtChrome)).is_valid());
+    assert!(
+        !validate_rule(
+            &parse("/café/"),
+            &options(SpecificPlatform::AbpExtChromeMv3)
+        )
+        .is_valid()
+    );
+}
+
+#[test]
+fn abp_dnr_rejects_non_ascii_plain_network_and_domains() {
+    for input in ["café", "ads$domain=café.example"] {
+        assert!(
+            !validate_rule(&parse(input), &options(SpecificPlatform::AbpExtChromeMv3),).is_valid(),
+            "{input}"
+        );
+        assert!(
+            validate_rule(&parse(input), &options(SpecificPlatform::AbpExtChrome),).is_valid(),
+            "{input}"
         );
     }
 }

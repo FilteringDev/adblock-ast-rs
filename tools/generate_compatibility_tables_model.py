@@ -531,6 +531,7 @@ def _resource_catalog(
             "identity",
             "category",
             "names",
+            "resource_types",
         },
         context,
     )
@@ -547,6 +548,14 @@ def _resource_catalog(
     names = tuple(string_list(raw.get("names"), f"{context}.names"))
     if not names or tuple(sorted(set(names))) != tuple(sorted(names)):
         fail(f"{context}: resource names must be nonempty and unique")
+    resource_types = tuple(
+        string_list(raw.get("resource_types"), f"{context}.resource_types")
+    )
+    if resource_types and category != "Redirect":
+        fail(f"{context}: only redirect catalogs may declare resource types")
+    unknown = sorted(set(resource_types) - RESOURCE_TYPES.keys())
+    if unknown:
+        fail(f"{context}: unknown resource types: {', '.join(unknown)}")
     catalog = ResourceCatalog(
         identity,
         category,
@@ -556,6 +565,7 @@ def _resource_catalog(
         source_path,
         blob.sha,
         source.license,
+        resource_types,
     )
     manifest = ManifestRow(
         identity,

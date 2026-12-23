@@ -6,6 +6,18 @@ use wbe::ast::{CosmeticBody, ParsedLine, Rule, SourceRef};
 fn observe(request: &Value) -> Value {
     let input = request["input"].as_str().unwrap_or_default();
     let parsed = wbe::parse_line(input, SourceRef::default());
+    if matches!(parsed, ParsedLine::Rule(Rule::Scriptlet(_))) {
+        let mut observation = json!({"accepted": true});
+        if request["stage"] == "parse" {
+            observation["operators"] = json!([]);
+        } else if request["stage"] == "normalize" {
+            observation["normalized"] = json!(input);
+            observation["operators"] = json!([]);
+        } else if request["stage"] == "analyze" {
+            observation["issues"] = json!([]);
+        }
+        return observation;
+    }
     let ParsedLine::Rule(Rule::Cosmetic(rule)) = parsed else {
         let reason = match parsed {
             ParsedLine::Unsupported { reason } => reason,
