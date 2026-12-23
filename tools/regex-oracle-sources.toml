@@ -167,7 +167,7 @@ commit = "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064"
 snapshot = "2026-12-11"
 license = "MPL-2.0"
 admitted_use = "behavior-only"
-authority = "Pinned Brave consumer wiring, resource loading, iOS runtime/content-blocking bridge, and vendored adblock version"
+authority = "Pinned Brave consumer wiring, resource loading, source-reviewed iOS bridge, and vendored adblock version"
 blobs = [
     { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
     { kind = "manifest", path = "components/brave_shields/core/common/adblock/rs/Cargo.toml", sha = "defc7a44ef8141f9f47a6c42e4602a524bd4b601" },
@@ -191,7 +191,7 @@ runtime = "rust"
 runtime_version = "1.100.1"
 license = "MPL-2.0"
 admitted_use = "behavior-only"
-authority = "Pinned adblock-rust 0.13.6 parser, Rust regex, request matching, resource, and iOS content-blocking behavior used by Brave Core"
+authority = "Pinned adblock-rust 0.13.6 parser, Rust regex, request matching, resource, and Apple content-blocking serializer behavior used by Brave Core"
 blobs = [
     { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
     { kind = "manifest", path = "Cargo.toml", sha = "015a23b7552c0a8d9ccc3a105fb8690e028d67c4" },
@@ -238,10 +238,12 @@ runtime = "rust"
 runtime_version = "1.95.0"
 license = "MPL-2.0"
 admitted_use = "behavior-only"
-authority = "Pinned Firefox in-tree adblock-rust fork, Content Classifier network wrapper, and ETP request-matching behavior"
+authority = "Pinned Firefox in-tree ETP engine, source-reviewed upstream provenance, and ETP request-matching behavior"
 blobs = [
     { kind = "license", path = "toolkit/components/content-classifier/etp_engine/LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
     { kind = "manifest", path = "toolkit/components/content-classifier/etp_engine/Cargo.toml", sha = "6b298d76d3dc9e76807aecac3fadb8e9575997dc" },
+    { kind = "manifest", path = "toolkit/components/content-classifier/etp_engine/README.md", sha = "4cd3e2796fdf7d712ad78ac003ebb9ec798bf588" },
+    { kind = "manifest", path = "toolkit/components/content-classifier/etp_engine/moz.yaml", sha = "ea1ec25a13e79767cf4a05de6cf9330df4e87443" },
     { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/filters/abstract_network.rs", sha = "910c6406331526afa0a073aa23f90592f8802455" },
     { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/regex_manager.rs", sha = "f1f7d5ef89b2358b53086f0d665b4d03621da257" },
     { kind = "code-entry", path = "toolkit/components/content-classifier/etp_engine/src/filters/network.rs", sha = "42ac2d323bec083ba749b937bbb6910810fb5cbb" },

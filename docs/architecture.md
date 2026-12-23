@@ -450,9 +450,9 @@ as custom bases but always report feature support as `Unsupported`.
 Brave is `AdblockProduct::Brave`, accepts uBlock Origin/Adblock Plus/Common,
 uses Rust regex and paired resource evidence, and emits uBlock Origin syntax.
 Brave-only resource names outside admitted generated compatibility data remain
-unknown and fail closed. iOS's native runtime remains the required regex path;
-its Apple content-blocking conversion is a separately observed, non-covering
-translation path.
+unknown and fail closed. Brave Core's iOS wiring is source-reviewed, while the
+adapter observes only the paired `adblock-rust` Apple serializer; neither
+observation proves iOS installation, WebKit execution, or native iOS matching.
 Firefox has `AdblockProduct::Firefox` and four Gecko desktop/Android targets.
 Its in-tree ETP fork uses only the admitted Rust network-regex/runtime path;
 Brave resources and cosmetic/redirect/scriptlet support are not inherited.
@@ -627,12 +627,15 @@ scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
 AdGuard scriptlet parameters or aliases. It admits the exact 63 JavaScript
 resource names as injectable Brave identities and redirect lookups with unknown
 argument contracts. Native request and resource observations are separate from
-iOS Apple content-blocking translation. A newer adblock-rust release or a
-Firefox fork cannot substitute for this Brave consumer pin.
+the `adblock-rust` Apple serializer. Brave Core's iOS bridge is source-reviewed
+only, so a positive serializer observation is not a positive iOS consumer-path
+observation. A newer adblock-rust release or a Firefox fork cannot substitute
+for this Brave consumer pin.
 
 Firefox is a different consumer admitted from its pinned in-tree `etp_engine`
-fork. Its temporary worker mirrors the Content Classifier wrapper's preparsed
-network request path at Rust 1.95.0. The `compile` stage forces its lazy regex
+fork. Its temporary worker exercises that engine's preparsed network request
+path at Rust 1.95.0; it does not execute the Content Classifier wrapper. The
+`compile` stage forces its lazy regex
 path with one synthetic request and inspects debug compilation state, while
 ordinary `match` observations retain the product's direct first-use behavior.
 The worker deliberately does not load Brave resources. Remote Settings list
