@@ -487,9 +487,15 @@ fn requires_abp_remove_and_style_actions_to_use_braced_bodies() {
         );
     }
 
+    let spaced = ExtendedCssValidator::validate(
+        &parse("example.org#?#.ad { remove: true; }"),
+        &options(SpecificPlatform::AbpExtChrome),
+    );
+    assert!(!spaced.is_valid(), "{spaced:?}");
+
     for input in [
-        "example.org#?#.ad { remove: true; }",
         "example.org#?#.ad { color: red }",
+        "example.org#?#.ad { remove:true; }",
     ] {
         let result =
             ExtendedCssValidator::validate(&parse(input), &options(SpecificPlatform::AbpExtChrome));

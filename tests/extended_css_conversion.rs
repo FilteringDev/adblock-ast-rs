@@ -93,7 +93,7 @@ fn converts_matches_property_to_each_targets_source_spelling() {
 #[test]
 fn converts_final_remove_and_style_actions_to_braced_body_semantics() {
     let (_, remove) = convert("example.org#?#.ad:remove()", SpecificPlatform::AbpExtChrome);
-    assert_eq!(remove, "example.org#?#.ad { remove: true; }");
+    assert_eq!(remove, "example.org#?#.ad { remove:true; }");
 
     let (_, style) = convert(
         "example.org##.ad:style(color: red)",
