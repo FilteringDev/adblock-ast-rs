@@ -37,11 +37,17 @@ fn validates_runtime_catalog_syntax_availability_and_domain_capabilities() {
         "||example.org^$domain=example.org",
         "example.org#%#//scriptlet('set-constant', 'ads', 'true')",
         "example.org##+js(set-constant.js, ads, true)",
-        "example.org#$#override-property-read ads true",
     ] {
         let result = validate_rule(&parse(input), &wblock);
         assert!(result.is_valid(), "{input}: {:?}", result.errors);
     }
+    assert!(
+        !validate_rule(
+            &parse("example.org#$#override-property-read ads true"),
+            &wblock,
+        )
+        .is_valid()
+    );
 
     for platform in [
         SpecificPlatform::WblockCbMacos,

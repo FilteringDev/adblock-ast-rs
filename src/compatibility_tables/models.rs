@@ -574,7 +574,10 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn uses_consumer_catalog(platform: SpecificPlatform) -> bool {
-        platform.product() == crate::nodes::AdblockProduct::Brave
+        matches!(
+            platform.product(),
+            crate::nodes::AdblockProduct::Brave | crate::nodes::AdblockProduct::WBlock
+        )
     }
 
     fn consumer_name_known(name: &str, platform: SpecificPlatform) -> bool {
@@ -582,6 +585,12 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
+        if platform.product() == crate::nodes::AdblockProduct::WBlock {
+            let exact = super::wblock_scriptlet_name(name)?;
+            return super::WBLOCK_SCRIPTLET_DATA
+                .iter()
+                .find(|data| data.metadata.name == exact);
+        }
         let catalog = Self::consumer_all(platform);
         if let Some(exact) = catalog.iter().find(|data| data.metadata.name == name) {
             return Some(exact);
@@ -595,17 +604,18 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn consumer_exists(name: &str) -> bool {
-        super::generated::BRAVE_SCRIPTLET_DATA.iter().any(|data| {
+        let brave = super::generated::BRAVE_SCRIPTLET_DATA.iter().any(|data| {
             data.metadata.name == name
                 || (!name.ends_with(".js") && data.metadata.name.strip_suffix(".js") == Some(name))
-        })
+        });
+        brave || super::wblock_scriptlet_name(name).is_some()
     }
 
     fn consumer_all(platform: SpecificPlatform) -> &'static [Self] {
-        if Self::uses_consumer_catalog(platform) {
-            super::generated::BRAVE_SCRIPTLET_DATA
-        } else {
-            &[]
+        match platform.product() {
+            crate::nodes::AdblockProduct::Brave => super::generated::BRAVE_SCRIPTLET_DATA,
+            crate::nodes::AdblockProduct::WBlock => super::WBLOCK_SCRIPTLET_DATA,
+            _ => &[],
         }
     }
 }

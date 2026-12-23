@@ -110,3 +110,36 @@ fn conversion_follows_webkit_runtime_and_safari_dnr_lanes() {
     .expect_err("raw cosmetic cannot leak through wBlock conversion");
     assert_eq!(raw_error.kind(), ConversionErrorKind::UnsupportedSyntax);
 }
+
+#[test]
+fn scriptlet_conversion_emits_only_admitted_ubo_spellings() {
+    let options = ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos);
+    for (input, expected) in [
+        (
+            "example.org#$#override-property-read ads true",
+            "example.org##+js(set-constant.js, ads, true)",
+        ),
+        (
+            "example.org#%#//scriptlet('prevent-fab-3.2.0')",
+            "example.org##+js(nofab.js)",
+        ),
+    ] {
+        let result = convert_rule(&parse(input), &options)
+            .unwrap_or_else(|error| panic!("{input}: {error:?}"));
+        assert_eq!(
+            generate_rule(&result.rules[0]).expect("generated output"),
+            expected
+        );
+    }
+    for input in [
+        "example.org#%#//scriptlet('prevent-popads-net')",
+        "example.org#%#//scriptlet('log', 'ads')",
+    ] {
+        let error = convert_rule(&parse(input), &options).expect_err("no wBlock spelling exists");
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedScriptlet,
+            "{input}: {error:?}"
+        );
+    }
+}
