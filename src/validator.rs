@@ -15,6 +15,7 @@
 pub mod jsonpath;
 pub mod regex;
 
+mod abp_style;
 mod comment;
 mod cosmetic;
 mod diagnostics;
