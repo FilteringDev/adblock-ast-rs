@@ -2,16 +2,25 @@ use std::sync::Arc;
 
 use adblock_ast::compatibility_tables::SpecificPlatform;
 use adblock_ast::{
-    ConversionOptions, FeatureSupport, FilterListGenerator, FilterListParseOptions,
-    FilterListPipeline, ModifierValidationScope, ModifierValidator, NodeType, ParseErrorKind,
-    ParseMode, ParseOptions, ParserCapacity, Platform, PlatformDefinition, PlatformGroup,
-    PlatformGroupDefinition, PlatformQuery, PlatformRegexBehavior, PlatformRegistry,
-    RawRuleConverter, RegexContext, RegexContextBehavior, RegexEngine, RegexProfile, RegexStage,
-    RegexStageProfile, RuleCategory, RuleConverter, RuleFamily, RuleGenerator, RuleParserPipeline,
-    RuleValidator, SyntaxFeature, SyntaxFlags, ValidationOptions, ValueKind, WalkAction,
-    WalkOptions, find, find_all, parse_app_list, parse_domain_list, parse_method_list,
-    parse_modifier, parse_stealth_option_list,
+    AGTREE_PUBLIC_SURFACE_COMMIT, AGTREE_VERSION, ConversionOptions, FeatureSupport,
+    FilterListGenerator, FilterListParseOptions, FilterListPipeline, ModifierValidationScope,
+    ModifierValidator, NodeType, ParseErrorKind, ParseMode, ParseOptions, ParserCapacity, Platform,
+    PlatformDefinition, PlatformGroup, PlatformGroupDefinition, PlatformQuery,
+    PlatformRegexBehavior, PlatformRegistry, RawRuleConverter, RegexContext, RegexContextBehavior,
+    RegexEngine, RegexProfile, RegexStage, RegexStageProfile, RuleCategory, RuleConverter,
+    RuleFamily, RuleGenerator, RuleParserPipeline, RuleValidator, SyntaxFeature, SyntaxFlags,
+    ValidationOptions, ValueKind, WalkAction, WalkOptions, find, find_all, parse_app_list,
+    parse_domain_list, parse_method_list, parse_modifier, parse_stealth_option_list,
 };
+
+#[test]
+fn agtree_public_surface_version_is_a_reference_snapshot() {
+    assert_eq!(AGTREE_VERSION, "5.0.0-alpha.0");
+    assert_eq!(
+        AGTREE_PUBLIC_SURFACE_COMMIT,
+        "7828893091d4a8e2198ed6f126d3e979bcaf6607"
+    );
+}
 
 #[test]
 fn root_regex_platform_descriptors_are_constructible() {
