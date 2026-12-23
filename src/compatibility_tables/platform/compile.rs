@@ -479,7 +479,11 @@ pub(super) fn rule_family_support(
         matches!(family, Network | Comment)
     } else {
         match family {
-            Network | Host | Cosmetic | Comment => true,
+            Network | Cosmetic | Comment => true,
+            Host => matches!(
+                platform.product(),
+                AdblockProduct::Brave | AdblockProduct::WBlock
+            ),
             ElementHiding => true,
             CssInjection => !platform.is_wblock_content_blocker(),
             HtmlFiltering => {
@@ -666,9 +670,14 @@ pub(super) fn trust_gated_support(
     }
     match syntax {
         TrustGatedSyntax::RawJavaScript => {
-            if platform.product() == AdblockProduct::WBlock {
-                if platform.is_wblock_content_blocker()
-                    || !crate::compatibility_tables::WBLOCK_TRUSTED_SCRIPTLETS.contains(&"adg:js")
+            if matches!(
+                platform.product(),
+                AdblockProduct::AdGuard | AdblockProduct::WBlock
+            ) {
+                if platform.product() == AdblockProduct::WBlock
+                    && (platform.is_wblock_content_blocker()
+                        || !crate::compatibility_tables::WBLOCK_TRUSTED_SCRIPTLETS
+                            .contains(&"adg:js"))
                 {
                     FeatureSupport::Unsupported
                 } else {
@@ -743,7 +752,7 @@ pub(super) fn trust_gated_support(
                 FeatureSupport::Removed
             } else if data.metadata.deprecated {
                 FeatureSupport::Deprecated
-            } else if data.requires_trust {
+            } else if data.requires_trust || platform.product() == AdblockProduct::AdGuard {
                 FeatureSupport::Supported
             } else {
                 FeatureSupport::Unsupported

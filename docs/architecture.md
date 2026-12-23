@@ -581,6 +581,13 @@ provenance and eligible trusted-resource execution; AdGuard-style
 uBlock-style spelling. Conversion still rejects raw JavaScript when no proven
 output serialization exists.
 
+AdGuard raw JavaScript and scriptlet-injection rules have the same two trust
+permissions at validation time, independently of a scriptlet's individual
+metadata. AdGuard exception rules remain non-executing and do not acquire that
+requirement. Hosts-format rules are admitted only for the reviewed Brave and
+wBlock consumers; the owned parser and AST may retain multiple hostnames, while
+those consumers enforce their one-host boundary.
+
 AdGuard evidence is similarly stage-partitioned. The TypeScript package is
 built from its locked workspace and exposes JavaScript matching separately from
 the DNR converter; the converter uses `@adguard/re2-wasm` rather than a

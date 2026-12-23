@@ -291,7 +291,12 @@ fn dispatches_all_rule_categories_and_preserves_inputs() {
     for (input, parser_options) in valid_inputs {
         let rule = parse_rule(input, parser_options).expect(input);
         let before = rule.clone();
-        let result = validate_rule(&rule, &ValidationOptions::default());
+        let validation_options = if matches!(rule, Rule::Network(NetworkRule::Host(_))) {
+            options(SpecificPlatform::BraveOsLinux)
+        } else {
+            trusted_adguard()
+        };
+        let result = validate_rule(&rule, &validation_options);
         assert!(result.is_valid(), "{input}: {:?}", result.errors);
         assert_eq!(rule, before, "validation mutated {input}");
     }
@@ -381,7 +386,7 @@ fn validates_manually_invalid_ast_states_with_narrow_spans() {
         },
     )
     .expect("hosts grammar accepted by parser");
-    assert!(validate_rule(&hosts, &ValidationOptions::default()).is_valid());
+    assert!(!validate_rule(&hosts, &ValidationOptions::default()).is_valid());
 
     let mut relabeled_javascript = parse("example.org#%#console.log('x')");
     let Rule::Cosmetic(CosmeticRule::JsInjection(javascript)) = &mut relabeled_javascript else {
