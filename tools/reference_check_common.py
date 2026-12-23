@@ -11,6 +11,9 @@ from typing import Sequence
 
 
 DEFAULT_MANIFEST = Path("tools/reference-sources.toml")
+DEFAULT_AGTREE_PUBLIC_SURFACE_MANIFEST = Path(
+    "tools/agtree-public-surface-sources.toml"
+)
 DEFAULT_WORKFLOW = Path(".github/workflows/reference-conformance.yml")
 DEFAULT_ORACLE_MANIFEST = Path("tools/regex-oracle-sources.toml")
 DEFAULT_EXTENDED_CSS_ORACLE_MANIFEST = Path(

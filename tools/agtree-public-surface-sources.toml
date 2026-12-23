@@ -1,0 +1,22 @@
+schema_version = 1
+
+[[source]]
+key = "agtree-public-surface"
+environment = "ADBLOCK_AST_AGTREE_PUBLIC_ROOT"
+repository = "AdguardTeam/tsurlfilter"
+url = "https://github.com/AdguardTeam/tsurlfilter.git"
+commit = "7828893091d4a8e2198ed6f126d3e979bcaf6607"
+snapshot = "2026-12-23"
+license = "MIT"
+admitted_use = "behavior-only"
+authority = "AGTree 5.0.0-alpha.0 public-surface vocabulary and version snapshot only; not the AST behavior or generated compatibility authority"
+history = false
+blobs = [
+  { path = "packages/agtree/package.json", sha = "6e4b15be7c98c62a941e92a046721320131837b5", admitted_use = "behavior-only" },
+  { path = "packages/agtree/LICENSE", sha = "a174fcbea0c83273d87a16e6e926a414dd1521a5", admitted_use = "behavior-only" },
+  { path = "packages/agtree/src/index.ts", sha = "6720ec7782e1a2562e5e428887dd061aec15799b", admitted_use = "behavior-only" },
+  { path = "packages/agtree/src/nodes/index.ts", sha = "cce0e909cb22d9b3679de55d2ef96fced543ffc6", admitted_use = "behavior-only" },
+  { path = "packages/agtree/src/parser/index.ts", sha = "55ab5bea644db691580f114aaf17c8bfbb4efafa", admitted_use = "behavior-only" },
+  { path = "packages/agtree/src/generator/index.ts", sha = "949de7aacd11e01c31bd0e2c24c54f0bee8742d8", admitted_use = "behavior-only" },
+  { path = "packages/agtree/src/converter/index.ts", sha = "43abe7cafaf7b140c715b5a6a346666ad627ed10", admitted_use = "behavior-only" },
+]

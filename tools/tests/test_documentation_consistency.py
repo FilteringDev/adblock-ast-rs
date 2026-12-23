@@ -29,14 +29,19 @@ class DocumentationConsistencyTests(unittest.TestCase):
         reference_pin = manifest_sources("tools/reference-sources.toml")["agtree"][
             "commit"
         ]
+        public_pin = manifest_sources(
+            "tools/agtree-public-surface-sources.toml"
+        )["agtree-public-surface"]
         self.assertIn('AGTREE_VERSION: &str = "5.0.0-alpha.0"', version)
         self.assertIn(
             'AGTREE_PUBLIC_SURFACE_COMMIT: &str = '
             '"7828893091d4a8e2198ed6f126d3e979bcaf6607"',
             version,
         )
-        self.assertNotEqual(
-            reference_pin, "7828893091d4a8e2198ed6f126d3e979bcaf6607"
+        self.assertNotEqual(reference_pin, public_pin["commit"])
+        self.assertEqual(
+            public_pin["commit"],
+            "7828893091d4a8e2198ed6f126d3e979bcaf6607",
         )
         self.assertIn("reviewed design-only snapshot", architecture)
         self.assertIn("not silently change copied metadata", architecture)
