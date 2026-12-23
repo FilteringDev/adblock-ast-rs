@@ -111,7 +111,12 @@ fn validate_consumer_selector_scope(
             .components
             .iter()
             .any(|component| !matches!(component, ExtendedCssSelectorComponent::Css(_)))
-    });
+    }) || rule.body.media_query.is_some()
+        || rule
+            .body
+            .declarations
+            .as_ref()
+            .is_some_and(|declarations| !declarations.value.trim().is_empty());
     if !procedural {
         return;
     }

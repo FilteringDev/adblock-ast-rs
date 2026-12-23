@@ -27,6 +27,7 @@ fn brave_rejects_html_filtering_conversion_and_unsafe_cosmetic_actions() {
         "##.ad:has-text(sponsored)",
         "##.a:has-text(sponsored),.b",
         "##+js(brave-fix.js)",
+        "##.ad { color: red }",
     ] {
         let error = convert_rule(
             &parse(input),

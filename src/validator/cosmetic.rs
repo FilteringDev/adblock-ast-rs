@@ -216,7 +216,9 @@ pub(super) fn validate(
             validate_css_separator(css, result);
             validate_procedural_selector(
                 &css.body.selector,
-                css.body.remove,
+                css.body.remove
+                    || css.body.media_query.is_some()
+                    || !css.body.declarations.value.trim().is_empty(),
                 &css.domains,
                 css.exception,
                 options,
