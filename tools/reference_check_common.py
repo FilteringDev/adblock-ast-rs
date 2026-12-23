@@ -103,6 +103,10 @@ class OracleVerificationError(ReferenceCheckError):
     """A configured regex oracle checkout could not be verified."""
 
 
+class OracleAdapterCheckError(ReferenceCheckError):
+    """A hard-coded oracle adapter fact is not admitted by its manifest."""
+
+
 class RepositoryHygieneError(ReferenceCheckError):
     """The project repository contains forbidden reference content."""
 

@@ -33,6 +33,7 @@ if __package__:
         _source_context,
     )
     from .reference_check_repository import *
+    from .reference_check_adapters import check_oracle_adapters
     from .reference_check_repository import (
         _hygiene_sources,
         _reject_symlink_escape,
@@ -97,6 +98,7 @@ else:
         _source_context,
     )
     from reference_check_repository import *
+    from reference_check_adapters import check_oracle_adapters
     from reference_check_repository import (
         _hygiene_sources,
         _reject_symlink_escape,
@@ -219,6 +221,22 @@ def _parser() -> argparse.ArgumentParser:
         default=None,
         help=f"manifest path (default: {DEFAULT_ORACLE_MANIFEST.as_posix()})",
     )
+    oracle_adapter_parser = subparsers.add_parser(
+        "check-oracle-adapters",
+        help="check hard-coded adapter pins against an oracle manifest",
+    )
+    oracle_adapter_parser.add_argument(
+        "--manifest",
+        type=Path,
+        required=True,
+        help="oracle source manifest path",
+    )
+    oracle_adapter_parser.add_argument(
+        "--adapters-dir",
+        type=Path,
+        required=True,
+        help="directory containing the product oracle adapters",
+    )
     oracle_workflow_parser = subparsers.add_parser(
         "check-oracle-workflow",
         help="verify the scheduled regex oracle workflow",
@@ -294,6 +312,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             for source in sources:
                 print(f"oracle source {source.key} at {source.commit}: verified")
+        elif arguments.command == "check-oracle-adapters":
+            manifest_path = arguments.manifest
+            if not manifest_path.is_absolute():
+                manifest_path = project_root / manifest_path
+            adapters_directory = arguments.adapters_dir
+            if not adapters_directory.is_absolute():
+                adapters_directory = project_root / adapters_directory
+            check_oracle_adapters(manifest_path, adapters_directory)
+            print("oracle adapter pins: verified")
         elif arguments.command == "check-oracle-workflow":
             manifest_path = arguments.manifest
             if manifest_path is None:
