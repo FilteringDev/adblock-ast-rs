@@ -164,6 +164,116 @@ fn firefox_hosts_family_remains_fail_closed() {
 }
 
 #[test]
+fn consumer_hostname_admission_matches_parser_constraints() {
+    for target in BRAVE {
+        for hostname in ["localhost", "intranet"] {
+            let result = validate_rule(
+                &parse_host(&format!("127.0.0.1 {hostname}")),
+                &ValidationOptions::new(target),
+            );
+            assert_eq!(
+                result.errors[0].kind(),
+                ValidationErrorKind::UnsupportedPlatform,
+                "{target:?}: {hostname}: {result:?}"
+            );
+        }
+        assert!(
+            validate_rule(
+                &parse_host("127.0.0.1 ads.example"),
+                &ValidationOptions::new(target),
+            )
+            .is_valid()
+        );
+    }
+
+    for target in WBLOCK {
+        for hostname in ["localhost", "Ads.example.com", "ads.example.a"] {
+            let result = validate_rule(
+                &parse_host(&format!("127.0.0.1 {hostname}")),
+                &ValidationOptions::new(target),
+            );
+            assert_eq!(
+                result.errors[0].kind(),
+                ValidationErrorKind::UnsupportedPlatform,
+                "{target:?}: {hostname}: {result:?}"
+            );
+        }
+        for hostname in ["ads.example", "ads_site.example.com", "single"] {
+            assert!(
+                validate_rule(
+                    &parse_host(&format!("127.0.0.1 {hostname}")),
+                    &ValidationOptions::new(target),
+                )
+                .is_valid(),
+                "{target:?}: {hostname}"
+            );
+        }
+    }
+}
+
+#[test]
+fn raw_conversion_cannot_bypass_consumer_hostname_admission() {
+    for (target, input) in [
+        (SpecificPlatform::BraveOsLinux, "127.0.0.1 localhost"),
+        (
+            SpecificPlatform::WblockExtSafariMacos,
+            "127.0.0.1 Ads.example",
+        ),
+    ] {
+        let result = validate_rule(
+            &parse_rule(
+                input,
+                &ParserOptions {
+                    ignore_network: true,
+                    ..ParserOptions::default()
+                },
+            )
+            .unwrap(),
+            &ValidationOptions::new(target),
+        );
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::UnsupportedPlatform),
+            "{target:?}: {result:?}"
+        );
+        assert!(
+            RawRuleConverter::convert(
+                input,
+                &ParserOptions::default(),
+                &ConversionOptions::new(target),
+            )
+            .is_err()
+        );
+    }
+}
+
+#[test]
+fn raw_hosts_keep_baseline_hostname_validation() {
+    let input = format!("127.0.0.1 {}.example", "a".repeat(64));
+    let raw = parse_rule(
+        &input,
+        &ParserOptions {
+            ignore_network: true,
+            ..ParserOptions::default()
+        },
+    )
+    .unwrap();
+    let result = validate_rule(
+        &raw,
+        &ValidationOptions::new(SpecificPlatform::BraveOsLinux),
+    );
+    assert!(
+        result
+            .errors
+            .iter()
+            .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+        "{result:?}"
+    );
+}
+
+#[test]
 fn ast_conversion_accepts_one_hostname_and_rejects_excess_hosts() {
     for target in consumers() {
         let single = parse_host("127.0.0.1 one.example # local");
