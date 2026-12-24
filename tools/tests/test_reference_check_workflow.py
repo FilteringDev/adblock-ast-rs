@@ -61,8 +61,7 @@ class WorkflowCheckTests(GitFixture):
                     f'        echo "{environment_name}=$destination/fixture"',
                     '      } >> "$GITHUB_ENV"',
                     "  - name: Verify generated compatibility tables",
-                    '    run: python3 tools/generate_compatibility_tables.py '
-                    '--agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check',
+                    '    run: python3 tools/generate_compatibility_tables.py --check',
                     "",
                 ]
             ),
@@ -96,8 +95,7 @@ class WorkflowCheckTests(GitFixture):
         workflow = self.write_workflow(commit)
         workflow.write_text(
             workflow.read_text(encoding="utf-8").replace(
-                'run: python3 tools/generate_compatibility_tables.py '
-                '--agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check',
+                'run: python3 tools/generate_compatibility_tables.py --check',
                 "run: true",
             ),
             encoding="utf-8",
