@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import redirect_stderr
+from io import StringIO
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 TOOLS_DIRECTORY = Path(__file__).resolve().parents[1]
@@ -353,6 +357,27 @@ class PlatformAndAliasTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(generator.GenerationError, "overlap"):
                 generator.parse_row(path, "modifiers/overlap.yml", "a" * 40, "modifiers")
+
+
+class CheckoutLocationTests(unittest.TestCase):
+    """The AGTree checkout is located only through its environment variable."""
+
+    def test_environment_names_the_checkout(self) -> None:
+        self.assertEqual(
+            generator.agtree_root({"ADBLOCK_AST_AGTREE_ROOT": "/reference/agtree"}),
+            Path("/reference/agtree"),
+        )
+
+    def test_missing_environment_fails(self) -> None:
+        stderr = StringIO()
+        with mock.patch.dict(os.environ), redirect_stderr(stderr):
+            os.environ.pop("ADBLOCK_AST_AGTREE_ROOT", None)
+            self.assertEqual(generator.main(["--check"]), 1)
+        self.assertIn("ADBLOCK_AST_AGTREE_ROOT is not set", stderr.getvalue())
+
+    def test_command_line_location_is_rejected(self) -> None:
+        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+            generator.parse_arguments(["--agtree-root", "/reference/agtree", "--check"])
 
 
 if __name__ == "__main__":

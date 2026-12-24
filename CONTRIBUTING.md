@@ -196,9 +196,7 @@ Then run:
 python3 tools/reference_check.py verify
 python3 tools/reference_check.py verify \
   --manifest tools/agtree-public-surface-sources.toml
-python3 tools/generate_compatibility_tables.py \
-  --agtree-root "$ADBLOCK_AST_AGTREE_ROOT" \
-  --check
+python3 tools/generate_compatibility_tables.py --check
 tools/run-with-references.sh <build-or-debug-command>
 ```
 
