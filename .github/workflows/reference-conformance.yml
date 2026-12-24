@@ -27,6 +27,7 @@ jobs:
           ref: 0df6bfec6a1321499de025486a16851a90a59fe3
           path: reference-stage/agtree
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Check out AGTree public-surface reference
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
