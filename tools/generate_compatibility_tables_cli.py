@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 import sys
-from typing import Sequence
+from typing import Mapping, Sequence
 
 if __package__:
     from .generate_compatibility_tables_common import *
@@ -39,11 +40,14 @@ _CLI_DESCRIPTION = (
     "\n\nThis deliberately implements only the audited YAML subset used by the "
     "pinned AGTree compatibility data. It does not import PyYAML or another "
     "runtime parser."
+    f"\n\nSet {SOURCE_ENVIRONMENT} to a clean checkout of the pinned "
+    "tsurlfilter commit."
 )
 
 __all__ = [
     'load_checked_data',
     'check_generated',
+    'agtree_root',
     'parse_arguments',
     'main',
 ]
@@ -95,16 +99,20 @@ def check_generated(output: Path, expected: str) -> None:
         fail(f"generated output is stale: {output}; run with --write")
 
 
+def agtree_root(environment: Mapping[str, str] | None = None) -> Path:
+    """Return the pinned AGTree checkout named by the environment."""
+
+    env = os.environ if environment is None else environment
+    value = env.get(SOURCE_ENVIRONMENT)
+    if not value:
+        fail(f"required environment variable {SOURCE_ENVIRONMENT} is not set")
+    return Path(value)
+
+
 def parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     """Parse the generator command line."""
 
     parser = argparse.ArgumentParser(description=_CLI_DESCRIPTION)
-    parser.add_argument(
-        "--agtree-root",
-        type=Path,
-        required=True,
-        help="explicit clean checkout of the pinned tsurlfilter commit",
-    )
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--check", action="store_true", help="verify generated output")
     mode.add_argument("--write", action="store_true", help="replace generated output")
@@ -125,7 +133,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     parsed = parse_arguments(sys.argv[1:] if arguments is None else arguments)
     try:
         generated = load_checked_data(
-            parsed.agtree_root, parsed.manifest, parsed.independent_catalog
+            agtree_root(), parsed.manifest, parsed.independent_catalog
         )
         if parsed.check:
             check_generated(parsed.output, generated)

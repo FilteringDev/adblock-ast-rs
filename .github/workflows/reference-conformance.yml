@@ -96,7 +96,7 @@ jobs:
 
       - name: Verify generated compatibility tables
         working-directory: project
-        run: python3 tools/generate_compatibility_tables.py --agtree-root "$ADBLOCK_AST_AGTREE_ROOT" --check
+        run: python3 tools/generate_compatibility_tables.py --check
 
       - name: Test reference tooling
         working-directory: project
