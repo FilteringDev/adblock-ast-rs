@@ -559,7 +559,7 @@ fn consumer_targets_reject_unscoped_or_multi_branch_procedural_filters() {
 }
 
 #[test]
-fn enforces_abp_inline_css_property_and_value_whitelist() {
+fn enforces_abp_inline_css_property_and_value_allowlist() {
     for input in [
         "example.org#?#.ad { display: none }",
         "example.org#?#.ad { margin: 1px 2.5em -3% 1rem .5vmin }",

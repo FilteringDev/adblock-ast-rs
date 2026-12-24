@@ -640,7 +640,7 @@ engine boundary and is not admitted as a procedural operator by the target
 compatibility contract.
 
 Braced ABP style bodies are checked against the exact inline property-name and
-value whitelist: URL/function values and undeclared property tokens fail closed.
+value allowlist: URL/function values and undeclared property tokens fail closed.
 
 ABP snippet monitoring commands beginning with `log-if-`, plus the `race`
 wrapper, are admitted without a domain only when every call is monitoring-only.
