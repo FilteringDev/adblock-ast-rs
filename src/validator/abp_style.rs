@@ -1,4 +1,4 @@
-//! Adblock Plus inline-style property and value whitelist.
+//! Adblock Plus inline-style property and value allowlist.
 
 use super::diagnostics::{ValidationResult, push_error};
 use crate::errors::ValidationErrorKind;
