@@ -37,6 +37,7 @@ pub mod parser;
 #[cfg(feature = "tokio-pipeline")]
 pub mod pipeline;
 pub mod regex;
+pub mod runtime_handoff;
 pub mod tokenizer;
 pub mod utils;
 pub mod validator;
@@ -98,6 +99,11 @@ pub use parser::{
 pub use regex::{
     CapabilitySupport, RegexBraceQuantifierPolicy, RegexCapability, RegexContext, RegexDialect,
     RegexDuplicateGroupPolicy, RegexEscapePolicy, RegexProfile, RegexWordBoundaryPolicy,
+};
+pub use runtime_handoff::{
+    RuntimeHandoffError, RuntimeHandoffErrorKind, SafariAffinityScope, SafariContentBlocker,
+    SafariFilterListPlan, SafariFilterListRulePlan, SafariListPlanOptions, SafariRuleLane,
+    WblockRawJavaScriptHandoff, plan_safari_filter_list, plan_wblock_raw_javascript,
 };
 pub use validator::{
     ExtendedCssValidator, FilterListValidator, ModifierValidationScope, ModifierValidator,

@@ -135,7 +135,6 @@ fn enforces_wblock_delivery_lanes_and_raw_javascript_trust() {
     let raw_javascript = parse("example.org#%#globalThis.ads = false");
     for candidate in [
         extension.clone(),
-        extension.clone().with_filter_list_trusted(true),
         extension.clone().with_trusted_resource_eligible(true),
     ] {
         assert!(
@@ -145,9 +144,7 @@ fn enforces_wblock_delivery_lanes_and_raw_javascript_trust() {
                 .any(|error| error.kind() == ValidationErrorKind::TrustRequired)
         );
     }
-    let trusted = extension
-        .with_filter_list_trusted(true)
-        .with_trusted_resource_eligible(true);
+    let trusted = extension.with_filter_list_trusted(true);
     assert!(validate_rule(&raw_javascript, &trusted).is_valid());
     assert!(
         validate_rule(

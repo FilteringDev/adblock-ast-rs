@@ -5,7 +5,11 @@ use adblock_ast::converter::{ConversionOptions, convert_rule};
 use adblock_ast::errors::{ConversionErrorKind, ValidationErrorKind};
 use adblock_ast::generator::{generate_filter_list, generate_rule};
 use adblock_ast::parser::{ParserOptions, parse_filter_list, parse_rule};
+use adblock_ast::runtime_handoff::plan_wblock_raw_javascript;
 use adblock_ast::validator::{ValidationOptions, validate_rule};
+
+#[path = "support/safari_committed_head_runtime.rs"]
+mod safari_committed_head_runtime;
 
 const FIXTURE: &str = include_str!("../tools/fixtures/committed-head-conformance.jsonl");
 
@@ -21,11 +25,11 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"adguard-safari-empty-exception","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"example.org#@%#//scriptlet('')"}}
 {"id":"adguard-safari-empty-exception","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"adg_ext_chrome","trusted":true},"current":{"valid":false}}
 {"id":"adguard-safari-affinity","index":0,"lane":"parser_ast","api_or_adapter":"parse_filter_list+generate_filter_list","options":{},"current":{"children":9}}
-{"id":"adguard-safari-affinity","index":1,"lane":"engine","api_or_adapter":"none","options":{}}
+{"id":"adguard-safari-affinity","index":1,"lane":"engine","api_or_adapter":"plan_safari_filter_list","options":{"preprocessed":true},"current":{"outer_scope":["general"],"inner_scope":["general","privacy"],"extra_close_noop":true,"batch_state_leak":false}}
 {"id":"adguard-safari-affinity","index":2,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"adguard-safari-advanced","index":0,"lane":"parser_ast","api_or_adapter":"parse_filter_list+generate_filter_list","options":{},"current":{"children":5}}
-{"id":"adguard-safari-advanced","index":1,"lane":"engine","api_or_adapter":"none","options":{"advanced":true}}
-{"id":"adguard-safari-advanced","index":2,"lane":"engine","api_or_adapter":"none","options":{"advanced":false}}
+{"id":"adguard-safari-advanced","index":1,"lane":"engine","api_or_adapter":"plan_safari_filter_list","options":{"advanced":true,"preprocessed":true},"current":{"retained":["||advanced.example^"]}}
+{"id":"adguard-safari-advanced","index":2,"lane":"engine","api_or_adapter":"plan_safari_filter_list","options":{"advanced":false,"preprocessed":true},"current":{"retained":["||classic.example^"]}}
 {"id":"adguard-safari-advanced","index":3,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"ubo-exact-catalog","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"ubo-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome"},"current":{"redirect":"noop.js","scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}}
@@ -55,9 +59,9 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"wblock-script-text-rmnt","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_ubo_specific_rules":true,"parse_html_filtering_bodies":true},"current":{"accepted":true,"generated":"example.org##^script:has-text(ads)"}}
 {"id":"wblock-script-text-rmnt","index":1,"lane":"static_validation","api_or_adapter":"parse_rule+validate_rule","options":{"target":"wblock_ext_safari_macos","direct_scriptlet":"example.org##+js(remove-node-text, script, ads)"},"current":{"direct_scriptlet_valid":true}}
 {"id":"wblock-script-text-rmnt","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos"},"current":{"generated":"example.org##+js(remove-node-text, script, ads)"}}
-{"id":"wblock-trusted-raw-js","index":0,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":false},"current":{"valid":false,"errors":["TrustRequired","TrustRequired"]}}
+{"id":"wblock-trusted-raw-js","index":0,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":false},"current":{"valid":false,"errors":["TrustRequired"]}}
 {"id":"wblock-trusted-raw-js","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"valid":true}}
-{"id":"wblock-trusted-raw-js","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
+{"id":"wblock-trusted-raw-js","index":2,"lane":"conversion","api_or_adapter":"plan_wblock_raw_javascript","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":true,"lane":"host_runtime_handoff","body":"globalThis.ads = false","domains":["example.org"],"exception":false}}
 {"id":"wblock-trusted-raw-js","index":3,"lane":"engine","api_or_adapter":"wblock","options":{}}
 {"id":"wblock-uri-stage","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"wblock-uri-stage","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"valid":true}}
@@ -275,12 +279,6 @@ fn structured_options() -> ParserOptions {
 
 fn parse_structured(input: &str) -> adblock_ast::nodes::Rule {
     parse_rule(input, &structured_options()).expect(input)
-}
-
-fn trusted_conversion(target: SpecificPlatform) -> ConversionOptions {
-    ConversionOptions::new(target)
-        .with_filter_list_trusted(true)
-        .with_trusted_resource_eligible(true)
 }
 
 fn generated(rule: &adblock_ast::nodes::Rule) -> String {
@@ -889,7 +887,7 @@ fn wblock_raw_javascript_keeps_trust_and_text_conversion_boundaries() {
     let untrusted = validate_rule(&rule, &ValidationOptions::new(target));
     assert!(
         !untrusted.is_valid(),
-        "{} should require both trust gates",
+        "{} should require trusted list provenance",
         untrusted_check.label()
     );
     assert_eq!(
@@ -898,20 +896,15 @@ fn wblock_raw_javascript_keeps_trust_and_text_conversion_boundaries() {
             .iter()
             .map(|error| error.kind())
             .collect::<Vec<_>>(),
-        [
-            ValidationErrorKind::TrustRequired,
-            ValidationErrorKind::TrustRequired
-        ],
+        [ValidationErrorKind::TrustRequired],
         "{} trust diagnostics",
         untrusted_check.label()
     );
-    untrusted_check.assert_current(r#"{"valid":false,"errors":["TrustRequired","TrustRequired"]}"#);
+    untrusted_check.assert_current(r#"{"valid":false,"errors":["TrustRequired"]}"#);
     let trusted_check = fixture_check(id, 1, "static_validation");
     trusted_check.assert_api("validate_rule");
     trusted_check.assert_options(r#"{"target":"wblock_ext_safari_macos","trusted":true}"#);
-    let trusted = ValidationOptions::new(target)
-        .with_filter_list_trusted(true)
-        .with_trusted_resource_eligible(true);
+    let trusted = ValidationOptions::new(target).with_filter_list_trusted(true);
     assert!(
         validate_rule(&rule, &trusted).is_valid(),
         "{} trusted validation",
@@ -920,17 +913,25 @@ fn wblock_raw_javascript_keeps_trust_and_text_conversion_boundaries() {
     trusted_check.assert_current(r#"{"valid":true}"#);
 
     let conversion = fixture_check(id, 2, "conversion");
-    conversion.assert_api("convert_rule");
+    conversion.assert_api("plan_wblock_raw_javascript");
     conversion.assert_options(r#"{"target":"wblock_ext_safari_macos","trusted":true}"#);
-    let error = convert_rule(&rule, &trusted_conversion(target))
-        .expect_err("raw JavaScript has no admitted text output");
+    let handoff = plan_wblock_raw_javascript(
+        &rule,
+        &ConversionOptions::new(target).with_filter_list_trusted(true),
+    )
+    .expect("trusted raw JavaScript has an admitted host handoff");
     assert_eq!(
-        error.kind(),
-        ConversionErrorKind::UnsupportedSyntax,
+        handoff.body.value,
+        "globalThis.ads = false",
         "{}",
         conversion.label()
     );
-    conversion.assert_current(r#"{"accepted":false,"error":"UnsupportedSyntax"}"#);
+    assert_eq!(handoff.domains.children.len(), 1);
+    assert!(!handoff.exception);
+    assert_eq!(handoff.source_rule, rule);
+    conversion.assert_current(
+        r#"{"accepted":true,"lane":"host_runtime_handoff","body":"globalThis.ads = false","domains":["example.org"],"exception":false}"#,
+    );
 }
 
 #[test]

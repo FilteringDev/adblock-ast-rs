@@ -436,7 +436,9 @@ pub(super) fn validate(
                         js.body.span.or(js.metadata.span),
                     );
                 }
-                if !options.trusted_resource_eligible {
+                if options.platform.product() != crate::nodes::AdblockProduct::WBlock
+                    && !options.trusted_resource_eligible
+                {
                     push_error(
                         result,
                         ValidationErrorKind::TrustRequired,
