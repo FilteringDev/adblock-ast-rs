@@ -1,8 +1,11 @@
+mod html_helpers;
+
 use crate::errors::{ConversionError, ConversionErrorKind};
 use crate::nodes::{
-    AdblockProduct, AdblockSyntax, CosmeticRule, CosmeticRuleSeparator, CssInjectionRule,
-    DomainList, ElementHidingRule, HtmlFilteringRule, ModifierList, PseudoClassArgument, Rule,
-    SelectorList, SimpleSelector, Value,
+    AdblockProduct, AdblockSyntax, AttributeSelector, AttributeSelectorOperator, CosmeticRule,
+    CosmeticRuleSeparator, CssInjectionRule, DomainList, ElementHidingRule, HtmlFilteringRule,
+    ModifierList, PseudoClassArgument, PseudoClassSelector, Rule, SelectorList, SimpleSelector,
+    Value,
 };
 
 use super::orchestration::ConversionOptions;
@@ -19,8 +22,7 @@ pub(super) fn convert_cosmetic(
             .map(|rule| vec![Rule::Cosmetic(CosmeticRule::ElementHiding(rule))]),
         CosmeticRule::CssInjection(rule) => convert_css(rule, options)
             .map(|rule| vec![Rule::Cosmetic(CosmeticRule::CssInjection(rule))]),
-        CosmeticRule::HtmlFiltering(rule) => convert_html(rule, options)
-            .map(|rule| vec![Rule::Cosmetic(CosmeticRule::HtmlFiltering(rule))]),
+        CosmeticRule::HtmlFiltering(rule) => convert_html(rule, options),
         CosmeticRule::JsInjection(rule) => {
             if options.target.product() == AdblockProduct::WBlock
                 && !options.target.is_wblock_content_blocker()
@@ -122,7 +124,7 @@ fn convert_css(
 fn convert_html(
     rule: &HtmlFilteringRule,
     options: &ConversionOptions,
-) -> Result<HtmlFilteringRule, ConversionError> {
+) -> Result<Vec<Rule>, ConversionError> {
     if options.target_output_product() == AdblockProduct::Brave {
         return Err(error_at(
             ConversionErrorKind::UnsupportedSyntax,
@@ -137,6 +139,14 @@ fn convert_html(
             rule.metadata.span,
         ));
     }
+    if options.target.product() == AdblockProduct::WBlock {
+        return html_helpers::convert_wblock_html(rule, options);
+    }
+    if html_helpers::adguard_markup_tag_content_noop(rule, options) {
+        return Ok(vec![Rule::Cosmetic(CosmeticRule::HtmlFiltering(
+            rule.clone(),
+        ))]);
+    }
     if contains_special_html_syntax(rule) {
         let Some(selector) = rule.body.parsed_selector.as_ref() else {
             return Err(error_at(
@@ -150,9 +160,11 @@ fn convert_html(
         let mut output = rule.clone();
         output.body.parsed_selector = Some(selector);
         output.body.selector = Value::new(String::new());
-        return finish_html_conversion(rule, output, options);
+        return finish_html_conversion(rule, output, options)
+            .map(|rule| vec![Rule::Cosmetic(CosmeticRule::HtmlFiltering(rule))]);
     }
     finish_html_conversion(rule, rule.clone(), options)
+        .map(|rule| vec![Rule::Cosmetic(CosmeticRule::HtmlFiltering(rule))])
 }
 
 fn finish_html_conversion(
@@ -239,24 +251,83 @@ fn convert_html_text_selectors(
 ) -> Result<(), ConversionError> {
     for complex in &mut selector.children {
         for compound in &mut complex.compounds {
-            for simple in &mut compound.children {
+            let mut output = Vec::with_capacity(compound.children.len() + 1);
+            let mut minimum = None;
+            let mut maximum = None;
+            for mut simple in std::mem::take(&mut compound.children) {
                 match simple {
-                    SimpleSelector::Attribute(attribute)
-                        if matches!(
-                            attribute.name.value.to_ascii_lowercase().as_str(),
-                            "tag-content" | "wildcard" | "min-length" | "max-length"
-                        ) =>
+                    SimpleSelector::Attribute(ref attribute)
+                        if is_adguard_html_special_attribute(&attribute.name.value) =>
                     {
-                        return Err(error_at(
-                            ConversionErrorKind::UnsupportedSyntax,
-                            format!(
-                                "HTML attribute selector {:?} has no proven cross-product bridge",
-                                attribute.name.value
-                            ),
-                            attribute.span,
-                        ));
+                        if source_syntax != AdblockSyntax::AdGuard {
+                            return Err(error_at(
+                                ConversionErrorKind::UnsupportedSyntax,
+                                "special HTML attributes require AdGuard source syntax",
+                                attribute.span,
+                            ));
+                        }
+                        match attribute.name.value.as_str() {
+                            "wildcard" => {
+                                return Err(error_at(
+                                    ConversionErrorKind::UnsupportedSyntax,
+                                    "HTML wildcard selectors have no proven conversion",
+                                    attribute.span,
+                                ));
+                            }
+                            "tag-content" => {
+                                let value =
+                                    convert_adguard_html_attribute_value(attribute, "tag-content")?;
+                                if value.contains(['<', '>']) {
+                                    return Err(error_at(
+                                        ConversionErrorKind::UnsupportedSyntax,
+                                        "markup tag-content conversion is lossy across this bridge",
+                                        attribute.span,
+                                    ));
+                                }
+                                let name = match options.target.product() {
+                                    AdblockProduct::AdGuard => "contains",
+                                    AdblockProduct::UBlockOrigin => "has-text",
+                                    _ => {
+                                        return Err(error_at(
+                                            ConversionErrorKind::UnsupportedSyntax,
+                                            format!(
+                                                "tag-content has no proven {} conversion",
+                                                options.target.product().as_str()
+                                            ),
+                                            attribute.span,
+                                        ));
+                                    }
+                                };
+                                let value = tag_content_pseudo_argument(value, attribute.span)?;
+                                output.push(SimpleSelector::PseudoClass(raw_pseudo(name, value)));
+                            }
+                            "min-length" => {
+                                store_html_length(
+                                    &mut minimum,
+                                    convert_adguard_html_length(attribute, "min-length")?,
+                                    attribute.span,
+                                )?;
+                            }
+                            "max-length" => {
+                                store_html_length(
+                                    &mut maximum,
+                                    convert_adguard_html_length(attribute, "max-length")?,
+                                    attribute.span,
+                                )?;
+                            }
+                            _ => {
+                                return Err(error_at(
+                                    ConversionErrorKind::UnsupportedSyntax,
+                                    format!(
+                                        "special HTML attribute spelling {:?} is not admitted",
+                                        attribute.name.value
+                                    ),
+                                    attribute.name.span.or(attribute.span),
+                                ));
+                            }
+                        }
                     }
-                    SimpleSelector::PseudoClass(pseudo) => {
+                    SimpleSelector::PseudoClass(ref mut pseudo) => {
                         if matches!(
                             pseudo.name.value.to_ascii_lowercase().as_str(),
                             "has-text" | "contains" | "-abp-contains" | "min-text-length"
@@ -268,13 +339,197 @@ fn convert_html_text_selectors(
                         {
                             convert_html_text_selectors(nested, source_syntax, options)?;
                         }
+                        output.push(simple);
                     }
-                    _ => {}
+                    _ => output.push(simple),
                 }
             }
+            if minimum
+                .zip(maximum)
+                .is_some_and(|(minimum, maximum)| minimum.0 > maximum.0)
+            {
+                return Err(error_at(
+                    ConversionErrorKind::UnsupportedSyntax,
+                    "HTML minimum length cannot exceed maximum length",
+                    minimum
+                        .and_then(|(_, span)| span)
+                        .or(maximum.and_then(|(_, span)| span))
+                        .or(compound.span),
+                ));
+            }
+            match options.target.product() {
+                AdblockProduct::AdGuard if minimum.is_some() || maximum.is_some() => {
+                    output.push(SimpleSelector::PseudoClass(raw_pseudo(
+                        "contains",
+                        adguard_length_regex(
+                            minimum.map(|value| value.0),
+                            maximum.map(|value| value.0),
+                        ),
+                    )));
+                }
+                AdblockProduct::UBlockOrigin => {
+                    if maximum.is_some() {
+                        return Err(error_at(
+                            ConversionErrorKind::UnsupportedSyntax,
+                            "uBlock Origin cannot preserve an HTML maximum-length constraint",
+                            maximum.and_then(|(_, span)| span).or(compound.span),
+                        ));
+                    }
+                    if let Some((minimum, _)) = minimum {
+                        output.push(SimpleSelector::PseudoClass(raw_pseudo(
+                            "min-text-length",
+                            minimum.to_string(),
+                        )));
+                    }
+                }
+                _ => {}
+            }
+            if output.is_empty() {
+                output.push(SimpleSelector::Universal {
+                    span: None,
+                    raw: None,
+                });
+            }
+            compound.children = output;
+            compound.raw = None;
+            compound.span = None;
         }
     }
     Ok(())
+}
+
+fn is_adguard_html_special_attribute(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "tag-content" | "wildcard" | "min-length" | "max-length"
+    )
+}
+
+fn raw_pseudo(name: &str, argument: String) -> PseudoClassSelector {
+    let mut pseudo = PseudoClassSelector::new(name);
+    pseudo.argument = Some(PseudoClassArgument::Raw(Value::new(argument)));
+    pseudo
+}
+
+fn convert_adguard_html_attribute_value(
+    attribute: &AttributeSelector,
+    name: &str,
+) -> Result<String, ConversionError> {
+    if attribute
+        .name
+        .raw
+        .as_deref()
+        .is_some_and(|raw| raw.contains('\\'))
+    {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!("{name} escaped spelling is not admitted for conversion"),
+            attribute.name.span.or(attribute.span),
+        ));
+    }
+    if attribute
+        .operator
+        .as_ref()
+        .is_some_and(|operator| operator.value != AttributeSelectorOperator::Equals)
+        || attribute.operator.is_none()
+        || attribute.value.is_none()
+        || attribute.case.is_some()
+    {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!("{name} requires one exact quoted or unquoted value"),
+            attribute.span,
+        ));
+    }
+    let value = &attribute
+        .value
+        .as_ref()
+        .expect("attribute value was checked")
+        .value
+        .value;
+    if value.is_empty() || value.bytes().all(|byte| byte.is_ascii_whitespace()) {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!("{name} requires a non-empty value"),
+            attribute.span,
+        ));
+    }
+    Ok(value.clone())
+}
+
+fn convert_adguard_html_length(
+    attribute: &AttributeSelector,
+    name: &str,
+) -> Result<u64, ConversionError> {
+    let value = convert_adguard_html_attribute_value(attribute, name)?;
+    let trimmed = value.trim();
+    if trimmed.is_empty() || !trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!("{name} requires a non-negative decimal integer"),
+            attribute.span,
+        ));
+    }
+    trimmed.parse().map_err(|_| {
+        error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            format!("{name} is outside the supported integer range"),
+            attribute.span,
+        )
+    })
+}
+
+fn tag_content_pseudo_argument(
+    value: String,
+    span: Option<crate::nodes::SourceSpan>,
+) -> Result<String, ConversionError> {
+    let quote = value.trim() != value
+        || (value.starts_with('/')
+            && crate::validator::regex::analyze_regex(
+                &value,
+                crate::regex::RegexContext::ProceduralSelector,
+                crate::regex::RegexProfile::ecmascript_legacy(),
+            )
+            .is_present());
+    if !quote {
+        return Ok(value);
+    }
+    if value
+        .bytes()
+        .any(|byte| matches!(byte, 0 | b'\r' | b'\n' | b'"' | b'\\'))
+    {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            "tag-content value cannot be safely quoted as a literal text pseudo-class argument",
+            span,
+        ));
+    }
+    Ok(format!("\"{value}\""))
+}
+
+fn store_html_length(
+    target: &mut Option<(u64, Option<crate::nodes::SourceSpan>)>,
+    value: u64,
+    span: Option<crate::nodes::SourceSpan>,
+) -> Result<(), ConversionError> {
+    if target.is_some() {
+        return Err(error_at(
+            ConversionErrorKind::UnsupportedSyntax,
+            "duplicate HTML length constraints are not converted",
+            span,
+        ));
+    }
+    *target = Some((value, span));
+    Ok(())
+}
+
+fn adguard_length_regex(minimum: Option<u64>, maximum: Option<u64>) -> String {
+    let minimum = minimum.unwrap_or(0);
+    let range = maximum.map_or_else(
+        || format!("{minimum},"),
+        |maximum| format!("{minimum},{maximum}"),
+    );
+    format!("/^(?=.{{{range}}}$).*/s")
 }
 
 fn convert_html_text_pseudo(

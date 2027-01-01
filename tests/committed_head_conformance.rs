@@ -11,13 +11,13 @@ const FIXTURE: &str = include_str!("../tools/fixtures/committed-head-conformance
 
 const CHECK_CONTRACTS: &str = r###"
 {"id":"adg-html-adg-length","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_html_filtering_bodies":true},"current":{"accepted":true,"generated":"example.com$$script[tag-content=\"text\"][min-length=\"100000\"][max-length=\"360000\"]"}}
-{"id":"adg-html-adg-length","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"adg_ext_chrome"},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
+{"id":"adg-html-adg-length","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"adg_ext_chrome"},"current":{"generated":"example.com$$script:contains(text):contains(/^(?=.{100000,360000}$).*/s)"}}
 {"id":"adg-html-ubo-min","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_html_filtering_bodies":true},"current":{"accepted":true}}
-{"id":"adg-html-ubo-min","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"ubo_ext_chrome"},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
+{"id":"adg-html-ubo-min","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"ubo_ext_chrome"},"current":{"generated":"example.com##^div:min-text-length(5)"}}
 {"id":"adg-html-ubo-max-drop","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_html_filtering_bodies":true},"current":{"accepted":true}}
 {"id":"adg-html-ubo-max-drop","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"ubo_ext_chrome"},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
 {"id":"adg-html-lossy-tag","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_html_filtering_bodies":false},"current":{"accepted":true,"generated":"example.com$$div[tag-content=\"<b>ads</b>\"]"}}
-{"id":"adg-html-lossy-tag","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"adg_ext_chrome","parse_html_filtering_bodies":false},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
+{"id":"adg-html-lossy-tag","index":1,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"adg_ext_chrome","parse_html_filtering_bodies":false},"current":{"accepted":true,"converted":false,"generated":"example.com$$div[tag-content=\"<b>ads</b>\"]"}}
 {"id":"adguard-safari-empty-exception","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"example.org#@%#//scriptlet('')"}}
 {"id":"adguard-safari-empty-exception","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"adg_ext_chrome","trusted":true},"current":{"valid":false}}
 {"id":"adguard-safari-affinity","index":0,"lane":"parser_ast","api_or_adapter":"parse_filter_list+generate_filter_list","options":{},"current":{"children":9}}
@@ -54,7 +54,7 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"brave-68-resources","index":3,"lane":"engine","api_or_adapter":"brave","options":{}}
 {"id":"wblock-script-text-rmnt","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_ubo_specific_rules":true,"parse_html_filtering_bodies":true},"current":{"accepted":true,"generated":"example.org##^script:has-text(ads)"}}
 {"id":"wblock-script-text-rmnt","index":1,"lane":"static_validation","api_or_adapter":"parse_rule+validate_rule","options":{"target":"wblock_ext_safari_macos","direct_scriptlet":"example.org##+js(remove-node-text, script, ads)"},"current":{"direct_scriptlet_valid":true}}
-{"id":"wblock-script-text-rmnt","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos"},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
+{"id":"wblock-script-text-rmnt","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos"},"current":{"generated":"example.org##+js(remove-node-text, script, ads)"}}
 {"id":"wblock-trusted-raw-js","index":0,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":false},"current":{"valid":false,"errors":["TrustRequired","TrustRequired"]}}
 {"id":"wblock-trusted-raw-js","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"valid":true}}
 {"id":"wblock-trusted-raw-js","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":false,"error":"UnsupportedSyntax"}}
@@ -287,29 +287,6 @@ fn generated(rule: &adblock_ast::nodes::Rule) -> String {
     generate_rule(rule).expect("generated rule")
 }
 
-fn assert_conversion_error(
-    check: FixtureCheck<'_>,
-    input: &str,
-    options: &ConversionOptions,
-    expected: ConversionErrorKind,
-    expected_metadata: &str,
-) {
-    check.assert_api("convert_rule");
-    check.assert_options(expected_metadata);
-    let error = convert_rule(&parse_structured(input), options)
-        .expect_err("desired-head conversion behavior is explicitly xfailed");
-    assert_eq!(
-        error.kind(),
-        expected,
-        "{} for {input}: {error:?}",
-        check.label()
-    );
-    check.assert_current(&format!(
-        "{{\"accepted\":false,\"error\":\"{:?}\"}}",
-        expected
-    ));
-}
-
 #[test]
 fn every_fixture_id_has_a_rust_contract_case() {
     assert_eq!(
@@ -350,11 +327,18 @@ fn every_fixture_id_has_a_rust_contract_case() {
 }
 
 #[test]
-fn adguard_html_special_attributes_are_visible_as_conversion_xfails() {
-    for (id, target) in [
-        ("adg-html-adg-length", SpecificPlatform::AdgExtChrome),
-        ("adg-html-ubo-min", SpecificPlatform::UboExtChrome),
-        ("adg-html-ubo-max-drop", SpecificPlatform::UboExtChrome),
+fn adguard_html_special_attributes_match_committed_head_conversion() {
+    for (id, target, output) in [
+        (
+            "adg-html-adg-length",
+            SpecificPlatform::AdgExtChrome,
+            "example.com$$script:contains(text):contains(/^(?=.{100000,360000}$).*/s)",
+        ),
+        (
+            "adg-html-ubo-min",
+            SpecificPlatform::UboExtChrome,
+            "example.com##^div:min-text-length(5)",
+        ),
     ] {
         let parser = fixture_check(id, 0, "parser_ast");
         parser.assert_api("parse_rule+generate_rule");
@@ -375,14 +359,32 @@ fn adguard_html_special_attributes_are_visible_as_conversion_xfails() {
         } else {
             parser.assert_current(r#"{"accepted":true}"#);
         }
-        assert_conversion_error(
-            fixture_check(id, 1, "conversion"),
-            input,
-            &ConversionOptions::new(target),
-            ConversionErrorKind::UnsupportedSyntax,
-            &format!("{{\"target\":\"{}\"}}", target.as_str()),
+        let conversion = fixture_check(id, 1, "conversion");
+        conversion.assert_api("convert_rule");
+        conversion.assert_options(&format!("{{\"target\":\"{}\"}}", target.as_str()));
+        let result = convert_rule(&rule, &ConversionOptions::new(target))
+            .unwrap_or_else(|error| panic!("{}: {error:?}", conversion.label()));
+        assert!(result.converted, "{}", conversion.label());
+        assert_eq!(
+            generated(&result.rules[0]),
+            output,
+            "{} generated conversion",
+            conversion.label()
         );
+        conversion.assert_current(&format!("{{\"generated\":{}}}", json_string(output)));
     }
+
+    let id = "adg-html-ubo-max-drop";
+    let conversion = fixture_check(id, 1, "conversion");
+    conversion.assert_api("convert_rule");
+    conversion.assert_options(r#"{"target":"ubo_ext_chrome"}"#);
+    let error = convert_rule(
+        &parse_structured(fixture_input(id)),
+        &ConversionOptions::new(SpecificPlatform::UboExtChrome),
+    )
+    .expect_err("uBlock must not broaden a maximum-length constraint");
+    assert_eq!(error.kind(), ConversionErrorKind::UnsupportedSyntax);
+    conversion.assert_current(r#"{"accepted":false,"error":"UnsupportedSyntax"}"#);
 
     let id = "adg-html-lossy-tag";
     let parser = fixture_check(id, 0, "parser_ast");
@@ -400,21 +402,20 @@ fn adguard_html_special_attributes_are_visible_as_conversion_xfails() {
         "{{\"accepted\":true,\"generated\":{}}}",
         json_string(input)
     ));
-    let error = convert_rule(
+    let conversion = fixture_check(id, 1, "conversion");
+    let result = convert_rule(
         &rule,
         &ConversionOptions::new(SpecificPlatform::AdgExtChrome),
     )
-    .expect_err("desired no-op behavior is explicitly xfailed");
-    let conversion = fixture_check(id, 1, "conversion");
+    .unwrap_or_else(|error| panic!("{} conversion: {error:?}", conversion.label()));
     conversion.assert_api("convert_rule");
-    assert_eq!(
-        error.kind(),
-        ConversionErrorKind::UnsupportedSyntax,
-        "{}",
-        conversion.label()
-    );
+    assert!(!result.converted, "{}", conversion.label());
+    assert_eq!(generated(&result.rules[0]), input, "{}", conversion.label());
     conversion.assert_options(r#"{"target":"adg_ext_chrome","parse_html_filtering_bodies":false}"#);
-    conversion.assert_current(r#"{"accepted":false,"error":"UnsupportedSyntax"}"#);
+    conversion.assert_current(&format!(
+        "{{\"accepted\":true,\"converted\":false,\"generated\":{}}}",
+        json_string(input)
+    ));
 }
 
 #[test]
@@ -675,7 +676,7 @@ fn brave_head_resource_delta_is_exact_and_currently_undefined() {
 }
 
 #[test]
-fn wblock_html_text_lowering_is_exposed_without_changing_current_conversion() {
+fn wblock_html_text_lowering_matches_committed_head_conversion() {
     let id = "wblock-script-text-rmnt";
     let parser = fixture_check(id, 0, "parser_ast");
     parser.assert_api("parse_rule+generate_rule");
@@ -688,13 +689,23 @@ fn wblock_html_text_lowering_is_exposed_without_changing_current_conversion() {
         "{{\"accepted\":true,\"generated\":{}}}",
         json_string(html)
     ));
-    assert_conversion_error(
-        fixture_check(id, 2, "conversion"),
-        html,
+    let conversion = fixture_check(id, 2, "conversion");
+    conversion.assert_api("convert_rule");
+    conversion.assert_options(r#"{"target":"wblock_ext_safari_macos"}"#);
+    let converted = convert_rule(
+        &html_rule,
         &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos),
-        ConversionErrorKind::UnsupportedSyntax,
-        r#"{"target":"wblock_ext_safari_macos"}"#,
+    )
+    .unwrap_or_else(|error| panic!("{} conversion: {error:?}", conversion.label()));
+    assert!(converted.converted, "{}", conversion.label());
+    let output = "example.org##+js(remove-node-text, script, ads)";
+    assert_eq!(
+        generated(&converted.rules[0]),
+        output,
+        "{} generated conversion",
+        conversion.label()
     );
+    conversion.assert_current(&format!("{{\"generated\":{}}}", json_string(output)));
 
     let validation = fixture_check(id, 1, "static_validation");
     validation.assert_api("parse_rule+validate_rule");

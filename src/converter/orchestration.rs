@@ -227,7 +227,7 @@ pub fn convert_rule(
     validate_raw_host_cardinality(rule, options)?;
     let target_syntax = options.target_syntax();
 
-    if (rule.syntax() == target_syntax && !same_syntax_html_conversion_required(rule))
+    if (rule.syntax() == target_syntax && !same_syntax_html_conversion_required(rule, options))
         || matches!(
             rule,
             Rule::Empty(_) | Rule::Raw(_) | Rule::Comment(_) | Rule::Invalid(_)
@@ -299,11 +299,15 @@ fn validate_raw_host_cardinality(
     })
 }
 
-fn same_syntax_html_conversion_required(rule: &Rule) -> bool {
+fn same_syntax_html_conversion_required(rule: &Rule, options: &ConversionOptions) -> bool {
     matches!(
         rule,
         Rule::Cosmetic(crate::nodes::CosmeticRule::HtmlFiltering(html))
             if contains_special_html_syntax(html)
+                || matches!(
+                    options.target.product(),
+                    crate::nodes::AdblockProduct::WBlock | crate::nodes::AdblockProduct::Brave
+                )
     )
 }
 
