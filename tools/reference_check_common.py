@@ -78,6 +78,7 @@ ALLOWED_LICENSE_USE_PAIRS = frozenset(
         ("MIT", "behavior-only"),
         ("MIT", "behavior-and-compatibility-data"),
         ("GPL-3.0", "behavior-only"),
+        ("MPL-2.0", "behavior-only"),
         ("UNDECLARED-REFERENCE-ONLY", "behavior-only"),
     }
 )

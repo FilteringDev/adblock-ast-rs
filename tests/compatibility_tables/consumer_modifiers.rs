@@ -12,7 +12,7 @@ fn exact_consumer_modifier_rows_replace_product_unions() {
         S::BraveOsAndroid,
         S::BraveOsIos,
     ] {
-        for name in ["redirect-rule", "method", "to", "tag", "rewrite"] {
+        for name in ["redirect-rule", "method", "to", "popup", "rewrite"] {
             assert_eq!(
                 registry
                     .concrete_support(platform, SyntaxFeature::network_modifier(name),)
@@ -21,7 +21,14 @@ fn exact_consumer_modifier_rows_replace_product_unions() {
                 "{name} on {platform:?}"
             );
         }
-        for name in ["denyallow", "hls", "header", "requestheader", "urlskip"] {
+        for name in [
+            "denyallow",
+            "hls",
+            "header",
+            "requestheader",
+            "tag",
+            "urlskip",
+        ] {
             assert_eq!(
                 registry
                     .concrete_support(platform, SyntaxFeature::network_modifier(name),)
@@ -30,6 +37,12 @@ fn exact_consumer_modifier_rows_replace_product_unions() {
                 "{name} on {platform:?}"
             );
         }
+        assert!(
+            modifiers()
+                .single("popup", platform)
+                .expect("Brave popup shape")
+                .negatable
+        );
     }
 
     for platform in [

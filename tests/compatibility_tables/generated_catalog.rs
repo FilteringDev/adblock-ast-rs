@@ -64,14 +64,28 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
         (150, 107, 142)
     );
 
-    assert_eq!(SOURCE_ROW_MANIFEST.len(), 264);
+    assert_eq!(SOURCE_ROW_MANIFEST.len(), 419);
+    assert_eq!(
+        SOURCE_ROW_MANIFEST
+            .iter()
+            .filter(|r| r.identity.starts_with("consumer/ubo/scriptlets/"))
+            .count(),
+        100
+    );
+    assert_eq!(
+        SOURCE_ROW_MANIFEST
+            .iter()
+            .filter(|r| r.identity.starts_with("consumer/ubo/redirects/"))
+            .count(),
+        51
+    );
     let manifest_paths: HashSet<_> = SOURCE_ROW_MANIFEST
         .iter()
         .map(|row| row.provenance.path)
         .collect();
     let manifest_identities: HashSet<_> =
         SOURCE_ROW_MANIFEST.iter().map(|row| row.identity).collect();
-    assert_eq!(manifest_paths.len(), 234);
+    assert_eq!(manifest_paths.len(), 260);
     assert_eq!(manifest_identities.len(), SOURCE_ROW_MANIFEST.len());
     for source in SOURCE_ROW_MANIFEST {
         assert_eq!(source.provenance.blob_sha.len(), 40);
@@ -82,10 +96,11 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
                 assert_eq!(source.provenance.kind, ProvenanceKind::CopiedMitData);
             }
             "gorhill/uBlock" => {
-                assert_eq!(
+                assert!(matches!(
                     source.provenance.commit,
                     "092e026a64b2e35afddd4c44bb02c65800e242b7"
-                );
+                        | "c25d489eaa34bf97d1188d5cf0ac1b0de0e76452"
+                ));
                 assert_eq!(source.provenance.license, "GPL-3.0");
                 assert_eq!(
                     source.provenance.kind,
@@ -95,7 +110,7 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             "brave/adblock-resources" => {
                 assert_eq!(
                     source.provenance.commit,
-                    "70528df4d81c381d5b8073eabe52f3a9ef64489c"
+                    "f86113be156df2728634820d8b53fbda6d7da84f"
                 );
                 assert_eq!(source.provenance.license, "MPL-2.0");
                 assert_eq!(
@@ -143,23 +158,6 @@ fn generated_manifest_has_complete_set_and_provenance_coverage() {
             .filter(|row| row.entry_count == 0)
             .count(),
         8
-    );
-    let brave = SOURCE_ROW_MANIFEST
-        .iter()
-        .find(|source| source.identity == "consumer/brave/adblock-resources")
-        .expect("pinned Brave consumer resource manifest");
-    assert_eq!(brave.entry_count, 63);
-    assert_eq!(brave.provenance.path, "metadata.json");
-    assert_eq!(brave.provenance.category, CompatibilityCategory::Redirect);
-    let brave_scriptlets = SOURCE_ROW_MANIFEST
-        .iter()
-        .find(|source| source.identity == "consumer/brave/adblock-scriptlets")
-        .expect("pinned Brave consumer scriptlet manifest");
-    assert_eq!(brave_scriptlets.entry_count, 63);
-    assert_eq!(brave_scriptlets.provenance.path, "metadata.json");
-    assert_eq!(
-        brave_scriptlets.provenance.category,
-        CompatibilityCategory::Scriptlet
     );
     let limited_values = SOURCE_ROW_MANIFEST
         .iter()

@@ -310,7 +310,15 @@ fn validates_current_ubo_spellings_and_reports_exact_delivery_stage() {
 fn consumer_modifier_validation_never_uses_another_product_union() {
     use SpecificPlatform as S;
 
-    assert!(validate_rule(&parse("ads$tag=reviewed"), &options(S::BraveOsLinux)).is_valid());
+    assert!(!validate_rule(&parse("ads$tag=reviewed"), &options(S::BraveOsLinux)).is_valid());
+    assert!(
+        validate_rule(
+            &parse("||example.org^$popup,third-party"),
+            &options(S::BraveOsIos),
+        )
+        .is_valid()
+    );
+    assert!(validate_rule(&parse("||example.org^$~popup"), &options(S::BraveOsIos),).is_valid());
     assert!(validate_rule(&parse("ads$method=get"), &options(S::BraveOsLinux)).is_valid());
     assert!(!validate_rule(&parse("ads$hls"), &options(S::BraveOsLinux),).is_valid());
 

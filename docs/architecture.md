@@ -404,9 +404,18 @@ admission stays on the exact native WebKit path. On Scripts targets,
 Safari DNR evidence. Redirect names come from wBlock's own 112-name resource
 catalog, compared without ASCII case, rather than the AGTree union. Conversion
 emits another spelling of the same resource when only that spelling is
-admitted. `$uritransform` requires trusted-list and trusted-resource
-permissions, a regex pattern on blocking rules, and an empty transform pattern
+admitted. `$uritransform` requires a trusted filter-list context, a regex
+pattern on blocking rules, and an empty transform pattern
 (`//replacement/flags`), because the rule pattern itself becomes the DNR regex.
+Its whole-action combinations and popup/document-level/request-type conflicts
+mirror the pinned parser. The Safari DNR path additionally admits only its raw
+mapped type/domain/method options, using the transformer's spellings:
+`third-party`/`~third-party`, `domain`, and explicit mapped request types.
+Negative-only `ping`, `beacon`, `websocket`, popup/popunder, and object types
+are accepted only with negation. Parser-only aliases `1p`, `3p`,
+`first-party`, `from`, `~1p`, `~3p`, and `~first-party`, plus unmapped `all`
+and `reason`, remain fail-closed. Only a statically valid transform on that
+lane may bypass the separate WebKit network-regex warning.
 The pinned generator uses `$redirect-rule` only when the same list blocks the
 request's whole host without an exception there. A single rule cannot prove
 that list context, so `$redirect-rule` stays fail-closed here. Native WebKit
@@ -465,6 +474,27 @@ Brave-only resource names outside admitted generated compatibility data remain
 unknown and fail closed. Brave Core's iOS wiring is source-reviewed, while the
 adapter observes only the paired `adblock-rust` Apple serializer; neither
 observation proves iOS installation, WebKit execution, or native iOS matching.
+The committed-head factual resource overlay admits 68 paired Brave redirect and
+scriptlet names, plus `popup` in Brave source/MV2 modifier stages; the removed
+`tag` spelling and shape are unsupported. The committed uBO overlay admits its
+100 scriptlet and 51 redirect canonical names for uBO/uBOL targets. Existing
+generic rows retain their parameter and redirect metadata, while every name
+also carries its committed aliases and exact `requiresTrust` registration fact.
+Alias and extensionless lookups resolve to the committed canonical name without
+admitting unrelated legacy aliases; extensionless completion is limited to
+scriptlets, while redirect canonical names and aliases remain exact. Redirect
+priority parsing occurs before `abp-resource:` removal, so a suffixed wrapped
+token retains its signed priority. Catalog-only names remain name-only with
+unknown argument contracts rather than fabricated roles. The uBO entries each
+have an immutable generated manifest identity pointing to the exact registration
+blob; this traces all 100 claims to their 26 transitive scriptlet registration
+blobs rather than attributing the catalog only to an aggregate file.
+Committed uBO trust checks apply only to blocking resources: scriptlet
+exceptions, redirect exceptions, and redirect `$badfilter` rules retain the
+parser's trust bypass.
+These facts are pinned separately in
+`tools/committed-head-resource-sources.toml`, so optional oracle adapter pins do
+not move with the static catalog.
 Firefox has `AdblockProduct::Firefox` and four Gecko desktop/Android targets.
 Its in-tree ETP fork uses only the admitted Rust network-regex/runtime path;
 Brave resources and cosmetic/redirect/scriptlet support are not inherited.

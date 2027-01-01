@@ -601,6 +601,54 @@ fn validates_pinned_ubo_trusted_resource_catalog_rows() {
 }
 
 #[test]
+fn committed_ubo_resource_trust_is_registration_exact() {
+    let untrusted = options(SpecificPlatform::UboExtChrome);
+    let trusted = untrusted
+        .clone()
+        .with_filter_list_trusted(true)
+        .with_trusted_resource_eligible(true);
+
+    assert!(
+        validate_rule(
+            &parse("example.org##+js(trusted-prevent-xhr, arbitrary)"),
+            &untrusted,
+        )
+        .is_valid(),
+        "the trusted- prefix does not itself grant trust requirements"
+    );
+
+    for input in [
+        "example.org##+js(prevent-clipboard-write)",
+        "ads$script,redirect=google-ima3-dai",
+    ] {
+        let denied = validate_rule(&parse(input), &untrusted);
+        assert!(
+            denied
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::TrustRequired),
+            "{input}: {:?}",
+            denied.errors
+        );
+        assert!(
+            validate_rule(&parse(input), &trusted).is_valid(),
+            "{input}: trusted context must admit the exact resource"
+        );
+    }
+    for input in [
+        "example.org#@#+js(prevent-clipboard-write)",
+        "@@||example.org^$script,redirect=google-ima3-dai",
+        "||example.org^$script,redirect=google-ima3-dai,badfilter",
+    ] {
+        assert!(
+            validate_rule(&parse(input), &untrusted).is_valid(),
+            "uBO trust bypass for {input}: {:?}",
+            validate_rule(&parse(input), &untrusted).errors
+        );
+    }
+}
+
+#[test]
 fn validates_adguard_ubo_and_abp_jsonpath_dialects() {
     let adg_supported = parse("#%#//scriptlet('json-prune', '$.ads[0].name', '$.required')");
     assert!(validate_rule(&adg_supported, &trusted_adguard()).is_valid());

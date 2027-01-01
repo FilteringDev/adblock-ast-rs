@@ -1,4 +1,4 @@
-schema_version = 3
+schema_version = 4
 
 [[scriptlet]]
 source_key = "ublock"
@@ -647,8 +647,8 @@ names = [
 ]
 
 [[consumer_modifier_set]]
-source_key = "adblock-rust"
-source_manifest = "regex-oracle-sources.toml"
+source_key = "brave-head-modifiers"
+source_manifest = "committed-head-resource-sources.toml"
 source_path = "src/filters/abstract_network.rs"
 identity = "consumer-modifiers/brave/source"
 consumer = "Brave"
@@ -679,6 +679,7 @@ names = [
   "object-subrequest",
   "other",
   "ping",
+  "popup",
   "redirect",
   "redirect-rule",
   "removeparam",
@@ -686,7 +687,6 @@ names = [
   "script",
   "stylesheet",
   "subdocument",
-  "tag",
   "third-party",
   "to",
   "websocket",
@@ -695,8 +695,8 @@ names = [
 ]
 
 [[consumer_modifier_set]]
-source_key = "adblock-rust"
-source_manifest = "regex-oracle-sources.toml"
+source_key = "brave-head-modifiers"
+source_manifest = "committed-head-resource-sources.toml"
 source_path = "src/filters/abstract_network.rs"
 identity = "consumer-modifiers/brave/mv2"
 consumer = "Brave"
@@ -727,6 +727,7 @@ names = [
   "object-subrequest",
   "other",
   "ping",
+  "popup",
   "redirect",
   "redirect-rule",
   "removeparam",
@@ -734,7 +735,6 @@ names = [
   "script",
   "stylesheet",
   "subdocument",
-  "tag",
   "third-party",
   "to",
   "websocket",
@@ -1165,16 +1165,59 @@ value_optional = true
 value_optional_exception_only = true
 
 [[consumer_modifier_shape]]
-source_key = "adblock-rust"
-source_manifest = "regex-oracle-sources.toml"
+source_key = "brave-head-modifiers"
+source_manifest = "committed-head-resource-sources.toml"
 source_path = "src/filters/abstract_network.rs"
-identity = "consumer-modifier/brave/tag"
+identity = "consumer-modifier/brave/popup"
 consumer = "Brave"
-name = "tag"
+name = "popup"
 aliases = []
-assignable = true
-negatable = false
-value_optional = true
+assignable = false
+negatable = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/popup"
+consumer = "WBlock"
+name = "popup"
+aliases = ["popunder"]
+assignable = false
+negatable = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "Packages/wblock-engine/crates/wbe/src/parse/network.rs"
+identity = "consumer-modifier/wblock/object"
+consumer = "WBlock"
+name = "object"
+aliases = ["object-subrequest"]
+assignable = false
+negatable = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectDNRRules.swift"
+identity = "consumer-modifier/wblock/main-frame"
+consumer = "WBlock"
+name = "main_frame"
+aliases = []
+assignable = false
+negatable = true
+
+[[consumer_modifier_shape]]
+source_key = "wblock"
+source_manifest = "regex-oracle-sources.toml"
+source_path = "wBlockCoreService/RedirectDNRRules.swift"
+identity = "consumer-modifier/wblock/sub-frame"
+consumer = "WBlock"
+name = "sub_frame"
+aliases = []
+assignable = false
+negatable = true
 
 [[resource_catalog]]
 source_key = "wblock"
@@ -1349,8 +1392,8 @@ names = [
 ]
 
 [[resource_catalog]]
-source_key = "adblock-resources"
-source_manifest = "regex-oracle-sources.toml"
+source_key = "brave-head-resources"
+source_manifest = "committed-head-resource-sources.toml"
 source_path = "metadata.json"
 identity = "consumer/brave/adblock-resources"
 category = "redirect"
@@ -1373,9 +1416,11 @@ names = [
   "chcookieconsent-reject-unblock.js",
   "chcookieconsent-reject.js",
   "civic-reject-unblock.js",
+  "complianz-reject-unblock.js",
   "complianz-reject.js",
   "consently-reject-unblock.js",
   "consentmanager-reject-unblock.js",
+  "cookiebot-reject-unblock.js",
   "cookiebot-reject.js",
   "cookieconsent-reject-unblock.js",
   "cookieconsent-reject.js",
@@ -1403,12 +1448,15 @@ names = [
   "pubtech-reject.js",
   "rcs-reject.js",
   "securiti-reject.js",
+  "sirdata-reject-unblock.js",
+  "sirdata-reject.js",
   "sourcepoint-reject.js",
   "tarteaucitron-reject-unblock.js",
   "termly-reject.js",
   "touch-fix.js",
   "transcend-reject.js",
   "trustarc-reject.js",
+  "trustcommander-reject.js",
   "trusted_types.js",
   "usercentrics-reject-unblock.js",
   "usercentrics-reject.js",
@@ -1421,8 +1469,8 @@ names = [
 ]
 
 [[resource_catalog]]
-source_key = "adblock-resources"
-source_manifest = "regex-oracle-sources.toml"
+source_key = "brave-head-resources"
+source_manifest = "committed-head-resource-sources.toml"
 source_path = "metadata.json"
 identity = "consumer/brave/adblock-scriptlets"
 category = "scriptlet"
@@ -1445,9 +1493,11 @@ names = [
   "chcookieconsent-reject-unblock.js",
   "chcookieconsent-reject.js",
   "civic-reject-unblock.js",
+  "complianz-reject-unblock.js",
   "complianz-reject.js",
   "consently-reject-unblock.js",
   "consentmanager-reject-unblock.js",
+  "cookiebot-reject-unblock.js",
   "cookiebot-reject.js",
   "cookieconsent-reject-unblock.js",
   "cookieconsent-reject.js",
@@ -1475,12 +1525,15 @@ names = [
   "pubtech-reject.js",
   "rcs-reject.js",
   "securiti-reject.js",
+  "sirdata-reject-unblock.js",
+  "sirdata-reject.js",
   "sourcepoint-reject.js",
   "tarteaucitron-reject-unblock.js",
   "termly-reject.js",
   "touch-fix.js",
   "transcend-reject.js",
   "trustarc-reject.js",
+  "trustcommander-reject.js",
   "trusted_types.js",
   "usercentrics-reject-unblock.js",
   "usercentrics-reject.js",
@@ -1491,3 +1544,923 @@ names = [
   "zdconsent-accept.js",
   "zdconsent-reject.js",
 ]
+
+[[resource_catalog]]
+source_key = "ublock-head-resources"
+source_manifest = "committed-head-resource-sources.toml"
+source_path = "src/js/resources/scriptlets.js"
+identity = "consumer/ubo/scriptlets"
+category = "scriptlet"
+
+  [[resource_catalog.entry]]
+  name = "abort-current-script.js"
+  aliases = ["abort-current-inline-script.js", "acis.js", "acs.js"]
+  requires_trust = false
+  source_path = "src/js/resources/abort-current-script.js"
+
+  [[resource_catalog.entry]]
+  name = "abort-on-property-read.js"
+  aliases = ["aopr.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "abort-on-property-write.js"
+  aliases = ["aopw.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "abort-on-stack-trace.js"
+  aliases = ["aost.js"]
+  requires_trust = false
+  source_path = "src/js/resources/stack-trace.js"
+
+  [[resource_catalog.entry]]
+  name = "adjust-setInterval.js"
+  aliases = ["nano-setInterval-booster.js", "nano-sib.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "adjust-setTimeout.js"
+  aliases = ["nano-setTimeout-booster.js", "nano-stb.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "alert-buster.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "break-on-call.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "call-nothrow.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "close-window.js"
+  aliases = ["window-close-if.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "disable-newtab-links.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "edit-element-object.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "edit-inbound-object.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "edit-object-on-getter.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "edit-object-on-setter.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "edit-outbound-object.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "edit-this-object.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "evaldata-prune.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-prune.js"
+
+  [[resource_catalog.entry]]
+  name = "freeze-element-property.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/prevent-innerHTML.js"
+
+  [[resource_catalog.entry]]
+  name = "href-sanitizer.js"
+  aliases = ["urlskip.js"]
+  requires_trust = false
+  source_path = "src/js/resources/href-sanitizer.js"
+
+  [[resource_catalog.entry]]
+  name = "json-edit-fetch-request.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "json-edit-fetch-response.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "json-edit-xhr-request.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "json-edit-xhr-response.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "json-edit.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "json-prune-fetch-response.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-prune.js"
+
+  [[resource_catalog.entry]]
+  name = "json-prune-xhr-response.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-prune.js"
+
+  [[resource_catalog.entry]]
+  name = "json-prune.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-prune.js"
+
+  [[resource_catalog.entry]]
+  name = "jsonl-edit-fetch-response.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "jsonl-edit-xhr-response.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "m3u-prune.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "mpegdash-prune.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/vod.js"
+
+  [[resource_catalog.entry]]
+  name = "multiup.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "noeval-if.js"
+  aliases = ["prevent-eval-if.js"]
+  requires_trust = false
+  source_path = "src/js/resources/noeval.js"
+
+  [[resource_catalog.entry]]
+  name = "nowebrtc.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "overlay-buster.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-addEventListener.js"
+  aliases = ["addEventListener-defuser.js", "aeld.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-addeventlistener.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-bab.js"
+  aliases = ["bab-defuser.js", "nobab.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-bab.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-canvas.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-clipboard-write.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/prevent-clipboard-write.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-dialog.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/prevent-dialog.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-fetch.js"
+  aliases = ["no-fetch-if.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-fetch.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-innerHTML.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/prevent-innerHTML.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-navigation.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/prevent-navigation.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-refresh.js"
+  aliases = ["refresh-defuser.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-requestAnimationFrame.js"
+  aliases = ["no-requestAnimationFrame-if.js", "norafif.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-settimeout.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-setInterval.js"
+  aliases = ["no-setInterval-if.js", "nosiif.js", "setInterval-defuser.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-settimeout.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-setTimeout.js"
+  aliases = ["no-setTimeout-if.js", "nostif.js", "setTimeout-defuser.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-settimeout.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-window-open.js"
+  aliases = ["nowoif.js", "no-window-open-if.js", "window.open-defuser.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "prevent-xhr.js"
+  aliases = ["no-xhr-if.js"]
+  requires_trust = false
+  source_path = "src/js/resources/prevent-xhr.js"
+
+  [[resource_catalog.entry]]
+  name = "proxy-apply-config.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/proxy-apply.js"
+
+  [[resource_catalog.entry]]
+  name = "remove-attr.js"
+  aliases = ["ra.js"]
+  requires_trust = false
+  source_path = "src/js/resources/attribute.js"
+
+  [[resource_catalog.entry]]
+  name = "remove-class.js"
+  aliases = ["rc.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "remove-cookie.js"
+  aliases = ["cookie-remover.js"]
+  requires_trust = false
+  source_path = "src/js/resources/cookie.js"
+
+  [[resource_catalog.entry]]
+  name = "remove-node-text.js"
+  aliases = ["rmnt.js"]
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "set-attr.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/attribute.js"
+
+  [[resource_catalog.entry]]
+  name = "set-constant.js"
+  aliases = ["set.js"]
+  requires_trust = false
+  source_path = "src/js/resources/set-constant.js"
+
+  [[resource_catalog.entry]]
+  name = "set-cookie-reload.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/cookie.js"
+
+  [[resource_catalog.entry]]
+  name = "set-cookie.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/cookie.js"
+
+  [[resource_catalog.entry]]
+  name = "set-local-storage-item.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/localstorage.js"
+
+  [[resource_catalog.entry]]
+  name = "set-session-storage-item.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/localstorage.js"
+
+  [[resource_catalog.entry]]
+  name = "spoof-css.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/spoof-css.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-click-element.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-create-html.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/create-html.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-element-object.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-inbound-element.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-inbound-object.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-object-on-getter.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-object-on-setter.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-outbound-object.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-edit-this-object.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-json-edit-fetch-request.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-json-edit-fetch-response.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-json-edit-xhr-request.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-json-edit-xhr-response.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-json-edit.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-jsonl-edit-fetch-response.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-jsonl-edit-xhr-response.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/json-edit.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-override-element-method.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-prevent-dom-bypass.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-prevent-fetch.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/prevent-fetch.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-prevent-xhr.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/prevent-xhr.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-prune-inbound-object.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/object-prune.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-prune-outbound-object.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/object-prune.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-replace-argument.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/replace-argument.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-replace-fetch-response.js"
+  aliases = ["trusted-rpfr.js"]
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-replace-node-text.js"
+  aliases = ["trusted-rpnt.js", "replace-node-text.js", "rpnt.js"]
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-replace-outbound-text.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-replace-xhr-response.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-set-attr.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/attribute.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-set-constant.js"
+  aliases = ["trusted-set.js"]
+  requires_trust = true
+  source_path = "src/js/resources/set-constant.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-set-cookie-reload.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/cookie.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-set-cookie.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/cookie.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-set-local-storage-item.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/localstorage.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-set-session-storage-item.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/localstorage.js"
+
+  [[resource_catalog.entry]]
+  name = "trusted-suppress-native-method.js"
+  aliases = []
+  requires_trust = true
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "webrtc-if.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "window.name-defuser.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "xml-prune.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+  [[resource_catalog.entry]]
+  name = "zee-media-video.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/resources/scriptlets.js"
+
+[[resource_catalog]]
+source_key = "ublock-head-resources"
+source_manifest = "committed-head-resource-sources.toml"
+source_path = "src/js/redirect-resources.js"
+identity = "consumer/ubo/redirects"
+category = "redirect"
+
+  [[resource_catalog.entry]]
+  name = "1x1.gif"
+  aliases = ["1x1-transparent.gif"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "2x2.png"
+  aliases = ["2x2-transparent.png"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "32x32.png"
+  aliases = ["32x32-transparent.png"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "3x2.png"
+  aliases = ["3x2-transparent.png"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "adthrive_abd.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "amazon_ads.js"
+  aliases = ["amazon-adsystem.com/aax2/amzn_ads.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "amazon_apstag.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "ampproject_v0.js"
+  aliases = ["ampproject.org/v0.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "chartbeat.js"
+  aliases = ["static.chartbeat.com/chartbeat.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "click2load.html"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "doubleclick_instream_ad_status.js"
+  aliases = ["doubleclick.net/instream/ad_status.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "empty"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "fingerprint2.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "fingerprint3.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "freestar_pubfig.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "fundingchoices-reject.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "google-analytics_analytics.js"
+  aliases = ["google-analytics.com/analytics.js", "googletagmanager_gtm.js", "googletagmanager.com/gtm.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "google-analytics_cx_api.js"
+  aliases = ["google-analytics.com/cx/api.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "google-analytics_ga.js"
+  aliases = ["google-analytics.com/ga.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "google-analytics_inpage_linkid.js"
+  aliases = ["google-analytics.com/inpage_linkid.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "google-ima-dai.js"
+  aliases = ["google-ima3-dai"]
+  requires_trust = true
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "google-ima.js"
+  aliases = ["google-ima3"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "googlesyndication_adsbygoogle.js"
+  aliases = ["googlesyndication.com/adsbygoogle.js", "googlesyndication-adsbygoogle"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "googletagservices_gpt.js"
+  aliases = ["googletagservices.com/gpt.js", "googletagservices-gpt"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "hd-main.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "nitropay_ads.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "nobab2.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noeval-silent.js"
+  aliases = ["silent-noeval.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noeval.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "nofab.js"
+  aliases = ["fuckadblock.js-3.2.0"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-0.1s.mp3"
+  aliases = ["noopmp3-0.1s", "abp-resource:blank-mp3"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-0.5s.mp3"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-1s.mp4"
+  aliases = ["noopmp4-1s", "abp-resource:blank-mp4"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-vast2.xml"
+  aliases = ["noopvast-2.0"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-vast3.xml"
+  aliases = ["noopvast-3.0"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-vast4.xml"
+  aliases = ["noopvast-4.0"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop-vmap1.xml"
+  aliases = ["noop-vmap1.0.xml", "noopvmap-1.0"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop.css"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop.html"
+  aliases = ["noopframe"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop.js"
+  aliases = ["noopjs", "abp-resource:blank-js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop.json"
+  aliases = ["noopjson"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "noop.txt"
+  aliases = ["nooptext"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "optimizely.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "outbrain-widget.js"
+  aliases = ["widgets.outbrain.com/outbrain.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "piano-analytics.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "popads-dummy.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "popads.js"
+  aliases = ["popads.net.js", "prevent-popads-net.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "prebid-ads.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "scorecardresearch_beacon.js"
+  aliases = ["scorecardresearch.com/beacon.js"]
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "sensors-analytics.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"
+
+  [[resource_catalog.entry]]
+  name = "transcend-reject.js"
+  aliases = []
+  requires_trust = false
+  source_path = "src/js/redirect-resources.js"

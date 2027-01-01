@@ -161,6 +161,8 @@ fn compatibility_models_are_directly_constructible_and_thread_safe() {
         },
         is_blocking: false,
         resource_types: &[ResourceType::Script],
+        requires_trust: false,
+        trust_provenance: ProvenanceKind::IndependentlyAuthoredFactualMetadata,
     };
     assert_eq!(redirect.metadata.name, "example");
 }

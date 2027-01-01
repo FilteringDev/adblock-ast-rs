@@ -1,0 +1,72 @@
+schema_version = 1
+
+[[source]]
+key = "ublock-head-resources"
+environment = "ADBLOCK_AST_UBO_HEAD_ROOT"
+repository = "gorhill/uBlock"
+url = "https://github.com/gorhill/uBlock.git"
+commit = "c25d489eaa34bf97d1188d5cf0ac1b0de0e76452"
+snapshot = "2027-01-01"
+license = "GPL-3.0"
+admitted_use = "behavior-only"
+authority = "Committed uBO scriptlet and redirect registrations, aliases, and trust flags"
+history = false
+blobs = [
+    { path = "src/js/resources/abort-current-script.js", sha = "c25ba072199681187e1c2d48007b2be88d946860" },
+    { path = "src/js/resources/attribute.js", sha = "b7052790fc4f555b82cc004f09ee8e9d0da9bbf4" },
+    { path = "src/js/resources/cookie.js", sha = "79cda65b6d82f3fd2a501873ec37c9841effd314" },
+    { path = "src/js/resources/create-html.js", sha = "468083d36034ec333502031814743ca8cd4eaeba" },
+    { path = "src/js/resources/href-sanitizer.js", sha = "3be7066f69c161e635e044753b7c6b971968100a" },
+    { path = "src/js/resources/json-edit.js", sha = "66727250e526bfa3aafcf3c8473ea6cc868a7026" },
+    { path = "src/js/resources/json-prune.js", sha = "22c5dc46f7bf330231fb608a529dfd9ea4118961" },
+    { path = "src/js/resources/localstorage.js", sha = "69c037090437ad57a8acc5c3da838419acb3bde7" },
+    { path = "src/js/resources/noeval.js", sha = "d66db532b0f83e70456e35757b1957bc05095a11" },
+    { path = "src/js/resources/object-prune.js", sha = "537e2b2078ae11392a61551614757e9552c363df" },
+    { path = "src/js/resources/prevent-addeventlistener.js", sha = "1321edacaf9d5d3cd79158ecbe8ca4f5f8032432" },
+    { path = "src/js/resources/prevent-bab.js", sha = "22af8059190469eeec361e539f5b2478af9a8c4c" },
+    { path = "src/js/resources/prevent-clipboard-write.js", sha = "b0c854d0391d79a3789aba64a1037c93ef5425f3" },
+    { path = "src/js/resources/prevent-dialog.js", sha = "fbb86ef9dbbc6a9a95d31db49975a00c10e1092b" },
+    { path = "src/js/resources/prevent-fetch.js", sha = "d636859b63d31108cb8799106b9fc1a8f944298d" },
+    { path = "src/js/resources/prevent-innerHTML.js", sha = "1e14c2ae1742d50462f69e0a1f59332b5ab3b16b" },
+    { path = "src/js/resources/prevent-navigation.js", sha = "81a4b579b67646c91726fb1454d540de3786509f" },
+    { path = "src/js/resources/prevent-settimeout.js", sha = "289c4465974c1bf597ad05c5084285556d62bcbb" },
+    { path = "src/js/resources/prevent-xhr.js", sha = "478470872a70f3b5f1de9575740624cd7a8664d8" },
+    { path = "src/js/resources/proxy-apply.js", sha = "9f32a643ff387558de657e5c50414593e30a374f" },
+    { path = "src/js/resources/replace-argument.js", sha = "1d016f830fa922e3cdef081585c8cb8a6d3d80d5" },
+    { path = "src/js/resources/scriptlets.js", sha = "22af3c77719f2cac73fb5f7368234f6e2d45efc9" },
+    { path = "src/js/resources/set-constant.js", sha = "ced3adf0507d1bfa4283d6e4354bd811959f9253" },
+    { path = "src/js/resources/spoof-css.js", sha = "7cc7b9f95574cee0b900bc660467eb764f58d707" },
+    { path = "src/js/resources/stack-trace.js", sha = "7d742135c01a02ed4559edd7c79849bc0cd322dc" },
+    { path = "src/js/resources/vod.js", sha = "f74d259579ce847c8f18c666c39484259b484160" },
+    { path = "src/js/redirect-resources.js", sha = "eb7ef379c729d47bcc54d21fafd4e0d2c4e8a5b9" },
+]
+
+[[source]]
+key = "brave-head-modifiers"
+environment = "ADBLOCK_AST_BRAVE_ADBLOCK_RUST_HEAD_ROOT"
+repository = "brave/adblock-rust"
+url = "https://github.com/brave/adblock-rust.git"
+commit = "e164df59a751c48e598aad5dd55f31dc5235c144"
+snapshot = "2027-01-01"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Committed Brave source and MV2 modifier admissions"
+history = false
+blobs = [
+    { path = "src/filters/abstract_network.rs", sha = "c3fe5aee506583f3b4316b30071430bafd6993d8" },
+]
+
+[[source]]
+key = "brave-head-resources"
+environment = "ADBLOCK_AST_BRAVE_ADBLOCK_RESOURCES_HEAD_ROOT"
+repository = "brave/adblock-resources"
+url = "https://github.com/brave/adblock-resources.git"
+commit = "f86113be156df2728634820d8b53fbda6d7da84f"
+snapshot = "2027-01-01"
+license = "MPL-2.0"
+admitted_use = "behavior-only"
+authority = "Committed Brave paired redirect and scriptlet resource-name metadata"
+history = false
+blobs = [
+    { path = "metadata.json", sha = "3d51c8a40d79b93bd9f6e26739ba88d1e48a0e50" },
+]

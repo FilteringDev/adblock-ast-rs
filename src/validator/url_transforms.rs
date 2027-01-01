@@ -32,11 +32,24 @@ pub(super) fn validate_wblock_uri_transform(
         .filter(|modifier| modifier.name.value == "uritransform")
     {
         let name_span = modifier.name.span.or(modifier.span).or(rule.metadata.span);
-        if !options.filter_list_trusted || !options.trusted_resource_eligible {
+        for conflict in modifiers.children.iter().filter(|candidate| {
+            wblock_uri_transform_conflicts(candidate.name.value.as_str(), candidate.exception)
+        }) {
+            push_error(
+                result,
+                ValidationErrorKind::InvalidValue,
+                format!(
+                    "wBlock URL transforms cannot combine with ${}",
+                    conflict.name.value
+                ),
+                conflict.span.or(conflict.name.span).or(name_span),
+            );
+        }
+        if !options.filter_list_trusted {
             push_error(
                 result,
                 ValidationErrorKind::TrustRequired,
-                "wBlock URL transforms require trusted-list and trusted-resource permissions",
+                "wBlock URL transforms require a trusted filter-list context",
                 name_span,
             );
         }
@@ -60,6 +73,69 @@ pub(super) fn validate_wblock_uri_transform(
             );
         }
     }
+}
+
+pub(super) fn is_wblock_uri_transform_raw_option(name: &str, negated: bool) -> bool {
+    if matches!(name, "uritransform" | "badfilter") {
+        return true;
+    }
+    if negated {
+        return matches!(
+            name,
+            "third-party"
+                | "doc"
+                | "document"
+                | "main_frame"
+                | "subdocument"
+                | "sub_frame"
+                | "frame"
+                | "stylesheet"
+                | "css"
+                | "script"
+                | "image"
+                | "font"
+                | "xmlhttprequest"
+                | "xhr"
+                | "media"
+                | "other"
+                | "ping"
+                | "beacon"
+                | "websocket"
+                | "popup"
+                | "popunder"
+                | "object"
+                | "object-subrequest"
+        );
+    }
+    matches!(
+        name,
+        "important"
+            | "match-case"
+            | "third-party"
+            | "domain"
+            | "to"
+            | "denyallow"
+            | "method"
+            | "doc"
+            | "document"
+            | "main_frame"
+            | "subdocument"
+            | "sub_frame"
+            | "frame"
+            | "stylesheet"
+            | "css"
+            | "script"
+            | "image"
+            | "font"
+            | "xmlhttprequest"
+            | "xhr"
+            | "media"
+            | "other"
+    )
+}
+
+fn wblock_uri_transform_conflicts(name: &str, negated: bool) -> bool {
+    !is_wblock_uri_transform_raw_option(name, negated)
 }
 
 fn is_wblock_regex_pattern(pattern: &str) -> bool {
