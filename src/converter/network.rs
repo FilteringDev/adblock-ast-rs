@@ -233,6 +233,7 @@ fn convert_modifier(
                 .find(|entry| entry.platforms.contains(options.target.mask()))
                 .map(|entry| &entry.data)
         })
+        .or_else(|| modifiers().single(source_name, options.target))
         .ok_or_else(|| {
             error_at(
                 ConversionErrorKind::IncompatibleModifier,
@@ -312,7 +313,13 @@ fn convert_redirect_modifier(
     };
 
     let parsed = crate::compatibility_tables::parse_redirect_name(&value.value);
-    let data = redirect_for_target(parsed.name, options.target).ok_or_else(|| {
+    let lookup_name =
+        if parsed.abp_resource && options.target.product() == AdblockProduct::UBlockOrigin {
+            std::borrow::Cow::Owned(format!("abp-resource:{}", parsed.name))
+        } else {
+            std::borrow::Cow::Borrowed(parsed.name)
+        };
+    let data = redirect_for_target(&lookup_name, options.target).ok_or_else(|| {
         let description = if redirects().exists_any(parsed.name) {
             format!(
                 "redirect resource {:?} is unavailable on {}",
@@ -358,6 +365,14 @@ fn convert_redirect_modifier(
 /// Resolves the redirect record whose spelling `target` accepts.
 fn redirect_for_target(name: &str, target: SpecificPlatform) -> Option<&'static RedirectData> {
     let table = redirects();
+    if target.product() == AdblockProduct::UBlockOrigin
+        && let Some(exact) = table.row_for_platform(name, target)
+    {
+        return Some(exact);
+    } else if target.product() == AdblockProduct::UBlockOrigin {
+        let logical = source_redirect_data(name, SpecificPlatform::UboExtChrome)?;
+        return table.single(logical.metadata.name, target);
+    }
     if target.product() != AdblockProduct::WBlock {
         return table.row_for_platform(name, target);
     }

@@ -291,6 +291,10 @@ pub struct RedirectData {
     pub is_blocking: bool,
     /// Resource categories to which this redirect applies.
     pub resource_types: &'static [ResourceType],
+    /// Whether the resource requires a trusted filter-list and eligible resource context.
+    pub requires_trust: bool,
+    /// Provenance disposition for the `requires_trust` annotation.
+    pub trust_provenance: ProvenanceKind,
 }
 
 /// Semantic role of a scriptlet argument for validation and conversion.
@@ -542,11 +546,18 @@ impl CompatibilityRecord for RedirectData {
     fn uses_consumer_catalog(platform: SpecificPlatform) -> bool {
         matches!(
             platform.product(),
-            crate::nodes::AdblockProduct::Brave | crate::nodes::AdblockProduct::WBlock
+            crate::nodes::AdblockProduct::UBlockOrigin
+                | crate::nodes::AdblockProduct::Brave
+                | crate::nodes::AdblockProduct::WBlock
         )
     }
 
     fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
+        if platform.product() == crate::nodes::AdblockProduct::UBlockOrigin {
+            return Self::consumer_all(platform)
+                .iter()
+                .find(|data| consumer_resource_matches(data.metadata(), name, false));
+        }
         // wBlock lowercases the token before looking up its lowercase catalog.
         let ignore_case = platform.product() == crate::nodes::AdblockProduct::WBlock;
         Self::consumer_all(platform).iter().find(|data| {
@@ -560,14 +571,16 @@ impl CompatibilityRecord for RedirectData {
     }
 
     fn consumer_exists(name: &str) -> bool {
-        super::generated::BRAVE_REDIRECT_DATA
+        super::generated::UBO_REDIRECT_DATA
             .iter()
+            .chain(super::generated::BRAVE_REDIRECT_DATA.iter())
             .chain(super::generated::WBLOCK_REDIRECT_DATA)
-            .any(|data| data.metadata.name == name)
+            .any(|data| consumer_resource_matches(data.metadata(), name, false))
     }
 
     fn consumer_all(platform: SpecificPlatform) -> &'static [Self] {
         match platform.product() {
+            crate::nodes::AdblockProduct::UBlockOrigin => super::generated::UBO_REDIRECT_DATA,
             crate::nodes::AdblockProduct::Brave => super::generated::BRAVE_REDIRECT_DATA,
             crate::nodes::AdblockProduct::WBlock => super::generated::WBLOCK_REDIRECT_DATA,
             _ => &[],
@@ -583,7 +596,9 @@ impl CompatibilityRecord for ScriptletData {
     fn uses_consumer_catalog(platform: SpecificPlatform) -> bool {
         matches!(
             platform.product(),
-            crate::nodes::AdblockProduct::Brave | crate::nodes::AdblockProduct::WBlock
+            crate::nodes::AdblockProduct::UBlockOrigin
+                | crate::nodes::AdblockProduct::Brave
+                | crate::nodes::AdblockProduct::WBlock
         )
     }
 
@@ -592,6 +607,11 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn consumer_single(name: &str, platform: SpecificPlatform) -> Option<&'static Self> {
+        if platform.product() == crate::nodes::AdblockProduct::UBlockOrigin {
+            return Self::consumer_all(platform)
+                .iter()
+                .find(|data| consumer_resource_matches(data.metadata(), name, true));
+        }
         if platform.product() == crate::nodes::AdblockProduct::WBlock {
             let exact = super::wblock_scriptlet_name(name)?;
             return super::WBLOCK_SCRIPTLET_DATA
@@ -611,18 +631,37 @@ impl CompatibilityRecord for ScriptletData {
     }
 
     fn consumer_exists(name: &str) -> bool {
+        let ubo = super::generated::UBO_SCRIPTLET_DATA
+            .iter()
+            .any(|data| consumer_resource_matches(data.metadata(), name, true));
         let brave = super::generated::BRAVE_SCRIPTLET_DATA.iter().any(|data| {
             data.metadata.name == name
                 || (!name.ends_with(".js") && data.metadata.name.strip_suffix(".js") == Some(name))
         });
-        brave || super::wblock_scriptlet_name(name).is_some()
+        ubo || brave || super::wblock_scriptlet_name(name).is_some()
     }
 
     fn consumer_all(platform: SpecificPlatform) -> &'static [Self] {
         match platform.product() {
+            crate::nodes::AdblockProduct::UBlockOrigin => super::generated::UBO_SCRIPTLET_DATA,
             crate::nodes::AdblockProduct::Brave => super::generated::BRAVE_SCRIPTLET_DATA,
             crate::nodes::AdblockProduct::WBlock => super::WBLOCK_SCRIPTLET_DATA,
             _ => &[],
         }
     }
+}
+
+fn consumer_resource_matches(
+    metadata: &CompatibilityMetadata,
+    name: &str,
+    extensionless: bool,
+) -> bool {
+    std::iter::once(metadata.name)
+        .chain(metadata.aliases.iter().copied())
+        .any(|candidate| {
+            candidate == name
+                || (extensionless
+                    && !name.ends_with(".js")
+                    && candidate.strip_suffix(".js") == Some(name))
+        })
 }

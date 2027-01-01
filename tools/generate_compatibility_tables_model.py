@@ -514,73 +514,6 @@ def _independent_scriptlet(
     return row, manifest
 
 
-def _resource_catalog(
-    raw: Any, catalog_path: Path
-) -> tuple[ResourceCatalog, ManifestRow]:
-    """Normalize one independently authored consumer resource-name catalog."""
-
-    if not isinstance(raw, dict):
-        fail(f"{catalog_path.name}: resource catalog entries must be tables")
-    context = str(raw.get("identity", "resource_catalog"))
-    check_fields(
-        raw,
-        {
-            "source_key",
-            "source_manifest",
-            "source_path",
-            "identity",
-            "category",
-            "names",
-            "resource_types",
-        },
-        context,
-    )
-    source_key = as_string(raw.get("source_key"), f"{context}.source_key")
-    source_manifest = as_string(raw.get("source_manifest"), f"{context}.source_manifest")
-    source_path = as_string(raw.get("source_path"), f"{context}.source_path")
-    source, blob = _independent_source(
-        catalog_path, source_key, source_path, source_manifest
-    )
-    identity = as_string(raw.get("identity"), f"{context}.identity")
-    category = as_string(raw.get("category"), f"{context}.category").title()
-    if category not in {"Redirect", "Scriptlet"}:
-        fail(f"{context}: resource category must be redirect or scriptlet")
-    names = tuple(string_list(raw.get("names"), f"{context}.names"))
-    if not names or tuple(sorted(set(names))) != tuple(sorted(names)):
-        fail(f"{context}: resource names must be nonempty and unique")
-    resource_types = tuple(
-        string_list(raw.get("resource_types"), f"{context}.resource_types")
-    )
-    if resource_types and category != "Redirect":
-        fail(f"{context}: only redirect catalogs may declare resource types")
-    unknown = sorted(set(resource_types) - RESOURCE_TYPES.keys())
-    if unknown:
-        fail(f"{context}: unknown resource types: {', '.join(unknown)}")
-    catalog = ResourceCatalog(
-        identity,
-        category,
-        names,
-        source.repository,
-        source.commit,
-        source_path,
-        blob.sha,
-        source.license,
-        resource_types,
-    )
-    manifest = ManifestRow(
-        identity,
-        source_path,
-        blob.sha,
-        category,
-        len(names),
-        source.repository,
-        source.commit,
-        source.license,
-        "IndependentlyAuthoredFactualMetadata",
-    )
-    return catalog, manifest
-
-
 def _scriptlet_value_contract(
     raw: Any, catalog_path: Path
 ) -> tuple[ScriptletValueContract, ManifestRow]:
@@ -896,7 +829,7 @@ def independent_compatibility(
         raise GenerationError(
             f"could not read independent compatibility catalog: {catalog_path}"
         ) from error
-    if catalog.get("schema_version") != 3:
+    if catalog.get("schema_version") != 4:
         fail("independent compatibility catalog schema is unsupported")
     check_fields(
         catalog,
@@ -918,9 +851,13 @@ def independent_compatibility(
         manifests.append(manifest)
     resources: list[ResourceCatalog] = []
     for raw in catalog.get("resource_catalog", []):
-        resource, manifest = _resource_catalog(raw, catalog_path)
+        if __package__:
+            from .generate_compatibility_tables_resources import resource_catalog
+        else:
+            from generate_compatibility_tables_resources import resource_catalog
+        resource, resource_manifests = resource_catalog(raw, catalog_path)
         resources.append(resource)
-        manifests.append(manifest)
+        manifests.extend(resource_manifests)
     contracts: list[ScriptletValueContract] = []
     for raw in catalog.get("scriptlet_value_contract", []):
         contract, manifest = _scriptlet_value_contract(raw, catalog_path)

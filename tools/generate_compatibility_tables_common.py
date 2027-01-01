@@ -41,6 +41,7 @@ __all__ = [
     'Entry',
     'Row',
     'ManifestRow',
+    'ResourceCatalogEntry',
     'ResourceCatalog',
     'ConsumerModifierSet',
     'ConsumerModifierShape',
@@ -330,6 +331,20 @@ class ManifestRow:
 
 
 @dataclass(frozen=True)
+class ResourceCatalogEntry:
+    """One exact consumer resource name, aliases, trust, and registration source."""
+
+    name: str
+    aliases: tuple[str, ...]
+    requires_trust: bool
+    repository: str
+    commit: str
+    path: str
+    blob_sha: str
+    license: str
+
+
+@dataclass(frozen=True)
 class ResourceCatalog:
     """Independently authored consumer resource names and exact source proof."""
 
@@ -341,6 +356,7 @@ class ResourceCatalog:
     path: str
     blob_sha: str
     license: str
+    entries: tuple[ResourceCatalogEntry, ...]
     resource_types: tuple[str, ...] = ()
 
 

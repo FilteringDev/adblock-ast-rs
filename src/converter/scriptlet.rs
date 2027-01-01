@@ -283,7 +283,25 @@ fn target_scriptlet(
     target: SpecificPlatform,
 ) -> Option<(&'static str, &'static ScriptletData)> {
     if target.product() != AdblockProduct::WBlock {
-        let data = scriptlets().row_for_platform(source_name, target)?;
+        if let Some(data) = scriptlets().row_for_platform(source_name, target) {
+            return Some((data.metadata.name, data));
+        }
+        if target.product() != AdblockProduct::UBlockOrigin {
+            return None;
+        }
+        let row = scriptlets().row(source_name)?;
+        let logical = row
+            .entries
+            .iter()
+            .find(|entry| {
+                entry
+                    .platforms
+                    .contains(SpecificPlatform::UboExtChrome.mask())
+            })?
+            .data
+            .metadata
+            .name;
+        let data = scriptlets().row_for_platform(logical, target)?;
         return Some((data.metadata.name, data));
     }
     // wBlock admits uBO spellings by name only. Emit the uBO spelling of the

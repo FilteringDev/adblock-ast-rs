@@ -733,6 +733,14 @@ fn converts_network_modifiers_redirects_and_rejects_hosts() {
         SpecificPlatform::UboExtChrome,
     );
     assert_eq!(priority, ["||example.com^$script,redirect=noop.js:42"]);
+    let (_, wrapped_priority) = convert(
+        "||example.com^$script,redirect=abp-resource:blank-js:42",
+        SpecificPlatform::UboExtChrome,
+    );
+    assert_eq!(
+        wrapped_priority,
+        ["||example.com^$script,redirect=noop.js:42"]
+    );
     let (_, adg_priority) = convert(
         "||example.com^$script,redirect=noop.js:42",
         SpecificPlatform::AdgExtChrome,

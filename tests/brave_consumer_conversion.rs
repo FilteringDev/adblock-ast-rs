@@ -83,9 +83,11 @@ fn brave_rejects_html_filtering_conversion_and_unsafe_cosmetic_actions() {
 #[test]
 fn brave_conversion_uses_exact_paired_resource_names() {
     for name in [
-        "opencmp-reject.js",
-        "rcs-reject.js",
-        "usercentrics-reject-unblock.js",
+        "complianz-reject-unblock.js",
+        "cookiebot-reject-unblock.js",
+        "sirdata-reject-unblock.js",
+        "sirdata-reject.js",
+        "trustcommander-reject.js",
     ] {
         let scriptlet = convert_rule(
             &parse(&format!("example.org##+js({name})")),

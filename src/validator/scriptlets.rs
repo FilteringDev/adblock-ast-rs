@@ -301,7 +301,7 @@ pub(super) fn validate_scriptlet(
         {
             true
         } else {
-            data.requires_trust
+            !rule.exception && data.requires_trust
         };
         if requires_trust && !is_wblock {
             let trust_feature =

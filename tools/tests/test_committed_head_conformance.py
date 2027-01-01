@@ -269,7 +269,7 @@ class CommittedHeadConformanceTest(unittest.TestCase):
                     self.assertIn("reason", check["expected"])
                 if check["disposition"] == "ledger":
                     self.assertIn("desired_head", check["expected"])
-        self.assertGreaterEqual(xfail_count, 8)
+        self.assertGreaterEqual(xfail_count, 3)
         self.assertGreaterEqual(unavailable_count, 7)
         rust = RUST_TEST.read_text(encoding="utf-8")
         self.assertNotIn("#[ignore", rust)
@@ -318,11 +318,11 @@ class CommittedHeadConformanceTest(unittest.TestCase):
         catalog = next(
             check
             for check in brave
-            if check["disposition"] == "xfail"
-            and "new_names_defined" in check["expected"]["current"]
+            if check["disposition"] == "pass"
+            and "added" in check["expected"]["current"]
         )
-        self.assertEqual(catalog["expected"]["current"]["redirects"], 63)
-        self.assertEqual(catalog["expected"]["current"]["scriptlets"], 63)
+        self.assertEqual(catalog["expected"]["current"]["redirects"], 68)
+        self.assertEqual(catalog["expected"]["current"]["scriptlets"], 68)
         self.assertEqual(
             catalog["expected"]["desired_head"]["added"],
             [
@@ -529,7 +529,11 @@ class CommittedHeadConformanceTest(unittest.TestCase):
             check for check in brave["checks"]
             if check["lane"] == "parser_ast"
         )
-        self.assertEqual(parser["disposition"], "xfail")
+        self.assertEqual(parser["disposition"], "pass")
+        self.assertEqual(
+            parser["expected"]["current"],
+            parser["expected"]["desired_head"],
+        )
 
     def test_engine_heads_and_provenance_are_committed_not_worktree_metadata(self) -> None:
         heads = {row["head"]["commit"] for row in self.rows}

@@ -239,7 +239,7 @@ fn redirect_queries_normalize_prefix_priority_and_preserve_product_variants() {
     assert_eq!(normalize_redirect_name("abp-resource:blank-js"), "blank-js");
     assert_eq!(
         normalize_redirect_name("abp-resource:blank-js:-20"),
-        "blank-js:-20"
+        "blank-js"
     );
     assert_eq!(normalize_redirect_name("noopjs:+2"), "noopjs:+2");
     assert_eq!(
@@ -255,6 +255,20 @@ fn redirect_queries_normalize_prefix_priority_and_preserve_product_variants() {
     assert_eq!(parsed.name, "noopjs");
     assert_eq!(parsed.priority.expect("negative priority").raw, "-20");
     assert!(parsed.priority.expect("negative priority").negative);
+    let parsed = parse_redirect_name("abp-resource:blank-js:20");
+    assert_eq!(parsed.name, "blank-js");
+    assert!(parsed.abp_resource);
+    assert_eq!(parsed.priority.expect("ABP priority").raw, "20");
+    assert!(!parsed.priority.expect("ABP priority").negative);
+    let parsed = parse_redirect_name("abp-resource:blank-js:-7");
+    assert_eq!(parsed.name, "blank-js");
+    assert!(parsed.abp_resource);
+    assert_eq!(parsed.priority.expect("signed ABP priority").raw, "-7");
+    assert!(parsed.priority.expect("signed ABP priority").negative);
+    assert_eq!(
+        normalize_redirect_name("abp-resource:blank-js:20"),
+        "blank-js"
+    );
 
     assert_eq!(
         redirects()
@@ -280,14 +294,7 @@ fn redirect_queries_normalize_prefix_priority_and_preserve_product_variants() {
             .name,
         "blank-js"
     );
-    assert_eq!(
-        redirects()
-            .one("blank-js", ubo)
-            .expect("row alias selects uBO variant")
-            .metadata
-            .name,
-        "noop.js"
-    );
+    assert!(redirects().one("blank-js", ubo).is_none());
     assert!(!redirects().exists("noop.js", abp.mask()));
     assert!(!redirects().exists("blank-js", ubo.mask()));
 
@@ -347,16 +354,18 @@ fn brave_resources_are_exact_and_never_union_legacy_redirects_or_scriptlets() {
     ] {
         let public_platform = Platform::from(platform);
         let resources = redirects().all_for_platform(platform);
-        assert_eq!(resources.len(), 63);
+        assert_eq!(resources.len(), 68);
         let names: HashSet<_> = resources
             .iter()
             .map(|resource| resource.metadata.name)
             .collect();
-        assert_eq!(names.len(), 63);
+        assert_eq!(names.len(), 68);
         for added_name in [
-            "opencmp-reject.js",
-            "rcs-reject.js",
-            "usercentrics-reject-unblock.js",
+            "complianz-reject-unblock.js",
+            "cookiebot-reject-unblock.js",
+            "sirdata-reject-unblock.js",
+            "sirdata-reject.js",
+            "trustcommander-reject.js",
         ] {
             assert!(names.contains(added_name));
         }
@@ -390,16 +399,18 @@ fn brave_resources_are_exact_and_never_union_legacy_redirects_or_scriptlets() {
         assert!(scriptlets().single("set-constant", platform).is_none());
         assert!(!scriptlets().supports("set-constant", &public_platform));
         let scriptlet_resources = scriptlets().all_for_platform(platform);
-        assert_eq!(scriptlet_resources.len(), 63);
+        assert_eq!(scriptlet_resources.len(), 68);
         let scriptlet_names: HashSet<_> = scriptlet_resources
             .iter()
             .map(|resource| resource.metadata.name)
             .collect();
-        assert_eq!(scriptlet_names.len(), 63);
+        assert_eq!(scriptlet_names.len(), 68);
         for added_name in [
-            "opencmp-reject.js",
-            "rcs-reject.js",
-            "usercentrics-reject-unblock.js",
+            "complianz-reject-unblock.js",
+            "cookiebot-reject-unblock.js",
+            "sirdata-reject-unblock.js",
+            "sirdata-reject.js",
+            "trustcommander-reject.js",
         ] {
             assert!(scriptlet_names.contains(added_name));
         }
@@ -508,6 +519,70 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
             ProvenanceKind::IndependentlyAuthoredFactualMetadata
         );
     }
+
+    {
+        let ubo = SpecificPlatform::UboExtChrome;
+        for alias in ["href-sanitizer.js", "urlskip.js", "urlskip"] {
+            let data = scriptlets().one(alias, ubo).expect("href sanitizer alias");
+            assert_eq!(data.metadata.name, "href-sanitizer.js", "{alias}");
+            assert!(!data.requires_trust, "{alias}");
+        }
+
+        for alias in ["no-setTimeout-if.js", "nostif.js", "setTimeout-defuser.js"] {
+            assert_eq!(
+                scriptlets().one(alias, ubo).expect(alias).metadata.name,
+                "prevent-setTimeout.js",
+                "{alias}"
+            );
+        }
+
+        assert!(
+            !scriptlets()
+                .one("trusted-prevent-xhr.js", ubo)
+                .expect("exact committed registration")
+                .requires_trust
+        );
+        assert!(
+            scriptlets()
+                .one("prevent-clipboard-write", ubo)
+                .expect("extensionless completion")
+                .requires_trust
+        );
+
+        for alias in ["google-ima-dai.js", "google-ima3-dai"] {
+            let data = redirects().one(alias, ubo).expect(alias);
+            assert_eq!(data.metadata.name, "google-ima-dai.js", "{alias}");
+            assert!(data.requires_trust, "{alias}");
+        }
+        assert_eq!(
+            redirects()
+                .one("google-ima3", ubo)
+                .expect("committed redirect alias")
+                .metadata
+                .name,
+            "google-ima.js"
+        );
+        assert!(
+            redirects().one("google-ima-dai", ubo).is_none(),
+            "redirect aliases must be exact; .js completion is scriptlet-only"
+        );
+        assert_eq!(
+            redirects()
+                .one("abp-resource:blank-js", ubo)
+                .expect("exact committed ABP-prefixed alias")
+                .metadata
+                .name,
+            "noop.js"
+        );
+        assert_eq!(
+            redirects()
+                .one("noopjs:20", ubo)
+                .expect("priority normalization")
+                .metadata
+                .name,
+            "noop.js"
+        );
+    }
     assert_eq!(
         scriptlets()
             .one("trusted-prevent-dom-bypass", ubo)
@@ -560,32 +635,31 @@ fn scriptlet_queries_preserve_aliases_dialects_and_argument_roles() {
             .role,
         ArgumentRole::RegularExpression
     );
-    for (name, parameter) in [
-        ("abort-current-script.js", 1),
-        ("no-setTimeout-if.js", 0),
-        ("no-requestAnimationFrame-if.js", 0),
-        ("no-window-open-if.js", 0),
+    assert_eq!(
+        scriptlets()
+            .one("abort-current-script.js", ubo)
+            .expect("known uBO variant")
+            .parameters[1]
+            .role,
+        ArgumentRole::RegularExpression,
+        "abort-current-script.js regex role must match its canonical product variant"
+    );
+    for removed_alias in [
+        "no-setTimeout-if.js",
+        "no-requestAnimationFrame-if.js",
+        "no-window-open-if.js",
     ] {
-        assert_eq!(
-            scriptlets()
-                .one(name, ubo)
-                .unwrap_or_else(|| panic!("known uBO variant {name}"))
-                .parameters[parameter]
-                .role,
-            ArgumentRole::RegularExpression,
-            "{name} regex role must match its canonical product variant"
+        let data = scriptlets()
+            .one(removed_alias, ubo)
+            .unwrap_or_else(|| panic!("committed uBO alias {removed_alias}"));
+        assert!(
+            data.metadata.aliases.contains(&removed_alias),
+            "{removed_alias}"
         );
     }
 
     assert!(scriptlets().exists_any("override-property-read"));
-    assert_eq!(
-        scriptlets()
-            .one("override-property-read", ubo)
-            .expect("row name selects uBO variant")
-            .metadata
-            .name,
-        "set-constant.js"
-    );
+    assert!(scriptlets().one("override-property-read", ubo).is_none());
     assert!(!scriptlets().exists("override-property-read", ubo.mask()));
     assert!(scriptlets().one("override-property-read", abp).is_some());
     assert!(scriptlets().get_row("not-a-scriptlet").is_empty());

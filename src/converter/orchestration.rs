@@ -484,6 +484,7 @@ fn validate_converted_output(
         .warnings
         .iter()
         .find(|warning| warning.kind() == crate::validator::ValidationWarningKind::UnverifiedRegex)
+        && !wblock_runtime_uri_transform(rule, options)
     {
         return Err(error_at(
             ConversionErrorKind::UnsupportedRegex,
@@ -505,6 +506,60 @@ fn validate_converted_output(
         ));
     }
     Ok(())
+}
+
+fn wblock_runtime_uri_transform(rule: &Rule, options: &ConversionOptions) -> bool {
+    options.filter_list_trusted
+        && options.target.product() == AdblockProduct::WBlock
+        && !options.target.is_wblock_content_blocker()
+        && matches!(
+            rule,
+            Rule::Network(crate::nodes::NetworkRule::Basic(network))
+                if network.pattern.value.starts_with('/')
+                    && network.pattern.value.ends_with('/')
+                    && network.modifiers.as_ref().is_some_and(|modifiers| {
+                    modifiers.children.iter().any(|modifier| {
+                        modifier.name.value == "uritransform"
+                            && modifier.value.as_ref().is_none_or(|value| {
+                                value.value.is_empty()
+                                    || valid_wblock_uri_transform_value(&value.value)
+                            })
+                    })
+                })
+        )
+}
+
+fn valid_wblock_uri_transform_value(value: &str) -> bool {
+    let value = value.trim();
+    let value = value
+        .strip_prefix('\'')
+        .and_then(|inner| inner.strip_suffix('\''))
+        .or_else(|| {
+            value
+                .strip_prefix('"')
+                .and_then(|inner| inner.strip_suffix('"'))
+        })
+        .or_else(|| {
+            value
+                .strip_prefix('`')
+                .and_then(|inner| inner.strip_suffix('`'))
+        })
+        .unwrap_or(value);
+    let Some(replacement) = value.strip_prefix("//") else {
+        return false;
+    };
+    let mut escaped = false;
+    let end = replacement.char_indices().find_map(|(index, character)| {
+        if character == '/' && !escaped {
+            return Some(index);
+        }
+        escaped = character == '\\' && !escaped;
+        None
+    });
+    let Some(end) = end else { return false };
+    replacement[end + 1..]
+        .bytes()
+        .all(|flag| b"dgimsuvy".contains(&flag))
 }
 
 fn finish_rule_conversion(

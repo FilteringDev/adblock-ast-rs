@@ -260,6 +260,18 @@ fn wblock_html_lowering_rejects_non_exact_shapes_and_values() {
             "{input}: {error:?}"
         );
     }
+    let malformed = parse("/ads/$uritransform=not-a-transform");
+    let error = convert_rule(
+        &malformed,
+        &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos)
+            .with_filter_list_trusted(true),
+    )
+    .expect_err("malformed transform must not use the runtime regex waiver");
+    assert_ne!(
+        error.kind(),
+        ConversionErrorKind::UnsupportedRegex,
+        "{error:?}"
+    );
 
     for input in [
         "example.org##^script:has-text()",
@@ -352,9 +364,13 @@ fn uri_transform_requires_trust_on_the_safari_dnr_lane_only() {
     let accepted = validate_rule(&rule, &trusted(platform));
     assert!(accepted.is_valid(), "{:?}", accepted.errors);
 
+    let trusted_list_only = ValidationOptions::new(platform).with_filter_list_trusted(true);
+    assert!(
+        validate_rule(&rule, &trusted_list_only).is_valid(),
+        "trusted-list provenance is sufficient for wBlock URL transforms"
+    );
     for options in [
         ValidationOptions::new(platform),
-        ValidationOptions::new(platform).with_filter_list_trusted(true),
         ValidationOptions::new(platform).with_trusted_resource_eligible(true),
     ] {
         let result = validate_rule(&rule, &options);
@@ -387,6 +403,35 @@ fn uri_transform_requires_trust_on_the_safari_dnr_lane_only() {
 }
 
 #[test]
+fn uri_transform_conversion_requires_only_trusted_list_provenance() {
+    let platform = SpecificPlatform::WblockExtSafariMacos;
+    let rule = parse(URI_TRANSFORM);
+    let converted = convert_rule(
+        &rule,
+        &ConversionOptions::new(platform).with_filter_list_trusted(true),
+    )
+    .expect("trusted wBlock URL transform conversion");
+    assert_eq!(converted.rules.len(), 1);
+    assert_eq!(generate_rule(&converted.rules[0]).unwrap(), URI_TRANSFORM);
+
+    let error = convert_rule(&rule, &ConversionOptions::new(platform))
+        .expect_err("untrusted wBlock URL transform");
+    assert_eq!(
+        error.kind(),
+        ConversionErrorKind::InvalidConfiguration,
+        "{error:?}"
+    );
+    let resource_only = ConversionOptions::new(platform).with_trusted_resource_eligible(true);
+    let error = convert_rule(&rule, &resource_only)
+        .expect_err("trusted-resource eligibility is not filter-list trust");
+    assert_eq!(
+        error.kind(),
+        ConversionErrorKind::InvalidConfiguration,
+        "{error:?}"
+    );
+}
+
+#[test]
 fn uri_transform_values_follow_the_safari_dnr_contract() {
     let options = trusted(SpecificPlatform::WblockExtSafariMacos);
     for input in [
@@ -412,6 +457,117 @@ fn uri_transform_values_follow_the_safari_dnr_contract() {
         "/ads/$uritransform=ok",
         "/ads/$uritransform='//ok/",
         "@@ads$uritransform=/ads/ok/",
+    ] {
+        let result = validate_rule(&parse(input), &options);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
+fn uri_transform_rejects_whole_action_and_parser_conflicts() {
+    let options = trusted(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "/ads/$uritransform=//ok/,redirect=noop.js",
+        "/ads/$uritransform=//ok/,redirect-rule=noop.js",
+        "/ads/$uritransform=//ok/,rewrite=noop.js",
+        "/ads/$uritransform=//ok/,removeparam=utm_source",
+        "/ads/$uritransform=//ok/,csp=default-src%20none",
+        "/ads/$uritransform=//ok/,popup",
+        "/ads/$uritransform=//ok/,ping",
+        "/ads/$uritransform=//ok/,requestheader=user-agent:x",
+        "/ads/$uritransform=//ok/,responseheader=set-cookie:x",
+        "/ads/$uritransform=//ok/,websocket",
+    ] {
+        let rule = parse(input);
+        let result = validate_rule(&rule, &options);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "{input}: {:?}",
+            result.errors
+        );
+        let error = convert_rule(
+            &rule,
+            &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos)
+                .with_filter_list_trusted(true),
+        )
+        .expect_err("conflicting transform must not reach the regex-warning waiver");
+        assert_ne!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedRegex,
+            "{input}: {error:?}"
+        );
+    }
+
+    for input in [
+        "/ads/$uritransform=//ok/,script",
+        "/ads/$uritransform=//ok/,~ping",
+        "/ads/$uritransform=//ok/,~popup",
+        "/ads/$uritransform=//ok/,~object",
+        "/ads/$uritransform=//ok/,css",
+        "/ads/$uritransform=//ok/,frame",
+        "/ads/$uritransform=//ok/,main_frame",
+        "/ads/$uritransform=//ok/,sub_frame",
+        "/ads/$uritransform=//ok/,~main_frame",
+        "/ads/$uritransform=//ok/,~sub_frame",
+        "/ads/$uritransform=//ok/,xhr",
+        "/ads/$uritransform=//ok/,domain=example.org",
+        "/ads/$uritransform=//ok/,to=example.org",
+        "/ads/$uritransform=//ok/,third-party",
+        "/ads/$uritransform=//ok/,~third-party",
+    ] {
+        let result = validate_rule(&parse(input), &options);
+        assert!(result.is_valid(), "{input}: {:?}", result.errors);
+    }
+}
+
+#[test]
+fn uri_transform_rejects_positive_only_types_and_unmapped_raw_options() {
+    let options = trusted(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "/ads/$uritransform=//ok/,popup",
+        "/ads/$uritransform=//ok/,popunder",
+        "/ads/$uritransform=//ok/,object",
+        "/ads/$uritransform=//ok/,object-subrequest",
+        "/ads/$uritransform=//ok/,ping",
+        "/ads/$uritransform=//ok/,beacon",
+        "/ads/$uritransform=//ok/,websocket",
+        "/ads/$uritransform=//ok/,all",
+        "/ads/$uritransform=//ok/,reason=transform",
+        "/ads/$uritransform=//ok/,stylesheet=exact",
+    ] {
+        let result = validate_rule(&parse(input), &options);
+        assert!(
+            result
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "{input}: {:?}",
+            result.errors
+        );
+    }
+}
+
+#[test]
+fn uri_transform_rejects_parser_only_raw_option_aliases() {
+    let options = trusted(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "/ads/$uritransform=//ok/,1p",
+        "/ads/$uritransform=//ok/,3p",
+        "/ads/$uritransform=//ok/,first-party",
+        "/ads/$uritransform=//ok/,from=example.org",
+        "/ads/$uritransform=//ok/,~1p",
+        "/ads/$uritransform=//ok/,~3p",
+        "/ads/$uritransform=//ok/,~first-party",
     ] {
         let result = validate_rule(&parse(input), &options);
         assert!(

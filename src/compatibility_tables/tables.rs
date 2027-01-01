@@ -91,7 +91,9 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
     #[must_use]
     pub fn exists_any(&self, name: &str) -> bool {
         let normalized = self.normalize(name);
-        self.find_row(normalized.as_ref()).is_some() || T::consumer_exists(normalized.as_ref())
+        self.find_row(normalized.as_ref()).is_some()
+            || T::consumer_exists(name)
+            || (normalized.as_ref() != name && T::consumer_exists(normalized.as_ref()))
     }
 
     /// Returns whether a name exists on at least one platform in `platforms`.
@@ -119,7 +121,12 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
     #[must_use]
     pub fn single(&self, name: &str, platform: SpecificPlatform) -> Option<&T> {
         if T::uses_consumer_catalog(platform) {
-            return T::consumer_single(self.normalize(name).as_ref(), platform);
+            return T::consumer_single(name, platform).or_else(|| {
+                let normalized = self.normalize(name);
+                (normalized.as_ref() != name)
+                    .then(|| T::consumer_single(normalized.as_ref(), platform))
+                    .flatten()
+            });
         }
         let legacy_base = platform.legacy_base();
         self.multiple(name, platform.mask())
@@ -215,7 +222,7 @@ impl<T: CompatibilityRecord + 'static> CompatibilityTable<T> {
             for data in T::consumer_all_owned(platform) {
                 if matches
                     .iter()
-                    .all(|existing| !std::ptr::eq(*existing, data))
+                    .all(|existing| existing.metadata().name != data.metadata().name)
                 {
                     matches.push(data);
                 }
@@ -325,25 +332,12 @@ pub fn normalize_modifier_name(name: &str) -> Cow<'_, str> {
 
 /// Normalizes a redirect name for compatibility lookup.
 ///
-/// An `abp-resource:` prefix is removed and takes precedence over priority
-/// parsing, matching the AGTree normalizer. Otherwise, a trailing colon followed
-/// by an integer, including a negative integer, is treated as a priority suffix
-/// and removed. Other colons and malformed suffixes are retained.
+/// A trailing integer priority is removed first, including a signed priority
+/// after an `abp-resource:` wrapper. The wrapper is then removed. Other colons
+/// and malformed suffixes are retained.
 #[must_use]
 pub fn normalize_redirect_name(name: &str) -> Cow<'_, str> {
-    let prefix = "abp-resource:";
-    if let Some(stripped) = name.strip_prefix(prefix) {
-        return Cow::Borrowed(stripped);
-    }
-    if let Some((base, suffix)) = name.rsplit_once(':') {
-        let integer = suffix
-            .strip_prefix('-')
-            .map_or(suffix, |without_sign| without_sign);
-        if !integer.is_empty() && integer.bytes().all(|byte| byte.is_ascii_digit()) {
-            return Cow::Owned(base.to_owned());
-        }
-    }
-    Cow::Borrowed(name)
+    Cow::Borrowed(parse_redirect_name(name).name)
 }
 
 /// Parsed redirect-priority spelling.
@@ -366,36 +360,36 @@ pub struct NormalizedRedirectName<'a> {
     pub priority: Option<RedirectPriority<'a>>,
 }
 
-/// Splits redirect wrapper/prefix syntax without parsing an expression body.
+/// Splits redirect priority before wrapper/prefix syntax without parsing an
+/// expression body.
 ///
 /// Unknown behavior returns the remaining text unchanged and `priority: None`.
 #[must_use]
 pub fn parse_redirect_name(name: &str) -> NormalizedRedirectName<'_> {
-    let prefix = "abp-resource:";
-    if let Some(stripped) = name.strip_prefix(prefix) {
-        return NormalizedRedirectName {
-            name: stripped,
-            abp_resource: true,
-            priority: None,
-        };
-    }
-    if let Some((base, suffix)) = name.rsplit_once(':') {
+    let (without_priority, priority) = if let Some((base, suffix)) = name.rsplit_once(':') {
         let digits = suffix.strip_prefix('-').unwrap_or(suffix);
         if !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit()) {
-            return NormalizedRedirectName {
-                name: base,
-                abp_resource: false,
-                priority: Some(RedirectPriority {
+            (
+                base,
+                Some(RedirectPriority {
                     raw: suffix,
                     negative: suffix.starts_with('-'),
                 }),
-            };
+            )
+        } else {
+            (name, None)
         }
-    }
+    } else {
+        (name, None)
+    };
+    let prefix = "abp-resource:";
+    let (name, abp_resource) = without_priority
+        .strip_prefix(prefix)
+        .map_or((without_priority, false), |stripped| (stripped, true));
     NormalizedRedirectName {
         name,
-        abp_resource: false,
-        priority: None,
+        abp_resource,
+        priority,
     }
 }
 

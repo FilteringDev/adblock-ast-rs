@@ -1,5 +1,5 @@
 use adblock_ast::compatibility_tables::{
-    Platform, PlatformQueryError, SpecificPlatform, redirects, scriptlets,
+    Platform, PlatformRegistry, SpecificPlatform, redirects, scriptlets,
 };
 use adblock_ast::converter::{ConversionOptions, convert_rule};
 use adblock_ast::errors::{ConversionErrorKind, ValidationErrorKind};
@@ -28,11 +28,11 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"adguard-safari-advanced","index":2,"lane":"engine","api_or_adapter":"none","options":{"advanced":false}}
 {"id":"adguard-safari-advanced","index":3,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"ubo-exact-catalog","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
-{"id":"ubo-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome"},"current":{"redirect":"noop.js","scriptlet":"set-constant.js","valid":true}}
+{"id":"ubo-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome"},"current":{"redirect":"noop.js","scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}}
 {"id":"ubo-exact-catalog","index":2,"lane":"static_validation","api_or_adapter":"catalog-ledger","options":{}}
 {"id":"ubo-exact-catalog","index":3,"lane":"engine","api_or_adapter":"ubo","options":{}}
 {"id":"ubol-exact-catalog","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
-{"id":"ubol-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome_mv3"},"current":{"scriptlet":"set-constant.js","valid":true}}
+{"id":"ubol-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome_mv3"},"current":{"scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}}
 {"id":"ubol-exact-catalog","index":2,"lane":"static_validation","api_or_adapter":"catalog-ledger","options":{}}
 {"id":"ubol-exact-catalog","index":3,"lane":"engine","api_or_adapter":"ubol","options":{}}
 {"id":"ubol-gitlink","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule","options":{},"current":{"accepted":true,"kind":"comment"}}
@@ -42,15 +42,15 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"brave-pair-0-14","index":1,"lane":"engine","api_or_adapter":"version-pair-ledger","options":{},"current":{"core_version":"0.13.6","engine_version":"0.13.6"}}
 {"id":"brave-pair-0-14","index":2,"lane":"engine","api_or_adapter":"brave","options":{}}
 {"id":"brave-popup-ios","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"||admngronline.com^$popup,third-party"}}
-{"id":"brave-popup-ios","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"brave_os_ios"},"current":{"valid":false}}
+{"id":"brave-popup-ios","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"brave_os_ios"},"current":{"valid":true}}
 {"id":"brave-popup-ios","index":2,"lane":"engine","api_or_adapter":"brave-adblock-rust-0.14","options":{}}
 {"id":"brave-popup-ios","index":3,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"brave-tag-removed","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"ads$tag=reviewed"}}
-{"id":"brave-tag-removed","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"brave_os_linux"},"current":{"valid":true,"support":"Supported"}}
+{"id":"brave-tag-removed","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"brave_os_linux"},"current":{"valid":false,"error":"UnsupportedPlatform"}}
 {"id":"brave-tag-removed","index":2,"lane":"engine","api_or_adapter":"brave-adblock-rust-0.14","options":{}}
 {"id":"brave-68-resources","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
-{"id":"brave-68-resources","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets","options":{"target":"brave_os_linux"},"current":{"redirects":63,"scriptlets":63,"new_names_defined":false}}
-{"id":"brave-68-resources","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"brave_os_linux"},"current":{"accepted":false,"error":"UnsupportedScriptlet"}}
+{"id":"brave-68-resources","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets","options":{"target":"brave_os_linux"},"current":{"redirects":68,"scriptlets":68,"added":["complianz-reject-unblock.js","cookiebot-reject-unblock.js","sirdata-reject-unblock.js","sirdata-reject.js","trustcommander-reject.js"],"removed":[]}}
+{"id":"brave-68-resources","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"brave_os_linux"},"current":{"accepted":true}}
 {"id":"brave-68-resources","index":3,"lane":"engine","api_or_adapter":"brave","options":{}}
 {"id":"wblock-script-text-rmnt","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_ubo_specific_rules":true,"parse_html_filtering_bodies":true},"current":{"accepted":true,"generated":"example.org##^script:has-text(ads)"}}
 {"id":"wblock-script-text-rmnt","index":1,"lane":"static_validation","api_or_adapter":"parse_rule+validate_rule","options":{"target":"wblock_ext_safari_macos","direct_scriptlet":"example.org##+js(remove-node-text, script, ads)"},"current":{"direct_scriptlet_valid":true}}
@@ -61,7 +61,7 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"wblock-trusted-raw-js","index":3,"lane":"engine","api_or_adapter":"wblock","options":{}}
 {"id":"wblock-uri-stage","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"wblock-uri-stage","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"valid":true}}
-{"id":"wblock-uri-stage","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":false,"error":"IncompatibleModifier"}}
+{"id":"wblock-uri-stage","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":true}}
 {"id":"wblock-uri-stage","index":3,"lane":"engine","api_or_adapter":"wblock","options":{}}
 {"id":"wblock-staging-drift","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule","options":{},"current":{"accepted":true,"kind":"comment"}}
 {"id":"wblock-staging-drift","index":1,"lane":"static_validation","api_or_adapter":"provenance-ledger","options":{},"current":{"parse_network_blob":"7c7da6ba3242e43404e72ddda177490552906231","cosmetic_blob":"3b91b3cdcdd362a5b61330d725652e1f45cf87da","compile_cosmetic_blob":"d72231d85f5d7f9ec763b5f09f2d42097f9625c3","compile_network_blob":"132ce68c11934bd3be0ac11447ace1289bbe65d3","compile_mod_blob":"d83c4f89139761bfd2387a8d9508e34237505477","redirect_catalog_blob":"e1782228982ebdadf9e18247a96f78ee0992422d"}}
@@ -499,10 +499,37 @@ fn assert_ubo_representative_support(id: &'static str, target: SpecificPlatform)
         "{} redirect catalog",
         validation.label()
     );
+    assert_eq!(
+        redirects().all_for_platform(target).len(),
+        51,
+        "{} committed redirect catalog",
+        validation.label()
+    );
+    assert_eq!(
+        scriptlets().all_for_platform(target).len(),
+        100,
+        "{} committed scriptlet catalog",
+        validation.label()
+    );
+    let redirect_alias = redirects()
+        .single("google-ima3-dai", target)
+        .expect("exact redirect alias");
+    assert_eq!(redirect_alias.metadata.name, "google-ima-dai.js");
+    assert!(redirect_alias.requires_trust);
+    let scriptlet_alias = scriptlets()
+        .single("urlskip.js", target)
+        .expect("exact scriptlet alias");
+    assert_eq!(scriptlet_alias.metadata.name, "href-sanitizer.js");
+    assert!(
+        !scriptlets()
+            .single("trusted-prevent-xhr", target)
+            .expect("non-trusted exact registration")
+            .requires_trust
+    );
     let current = if target == SpecificPlatform::UboExtChrome {
-        r#"{"redirect":"noop.js","scriptlet":"set-constant.js","valid":true}"#
+        r#"{"redirect":"noop.js","scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}"#
     } else {
-        r#"{"scriptlet":"set-constant.js","valid":true}"#
+        r#"{"scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}"#
     };
     validation.assert_current(current);
 }
@@ -525,10 +552,101 @@ fn ubo_catalog_fixtures_separate_representative_support_from_head_counts() {
         gitlink_parser.label()
     );
     gitlink_parser.assert_current(r#"{"accepted":true,"kind":"comment"}"#);
+
+    for target in [
+        SpecificPlatform::UboExtChrome,
+        SpecificPlatform::UboExtChromeMv3,
+    ] {
+        for name in [
+            "transcend-reject.js",
+            "fundingchoices-reject.js",
+            "google-ima-dai.js",
+        ] {
+            assert!(redirects().single(name, target).is_some(), "{name}");
+        }
+        let unknown_contract = scriptlets()
+            .single("trusted-create-html.js", target)
+            .expect("committed uBO scriptlet");
+        assert!(!unknown_contract.parameters_known);
+        assert!(unknown_contract.parameters.is_empty());
+        assert!(unknown_contract.requires_trust);
+        let known_contract = scriptlets()
+            .single("set-constant.js", target)
+            .expect("existing uBO semantic contract");
+        assert!(known_contract.parameters_known);
+        assert!(!known_contract.parameters.is_empty());
+        let trusted = ValidationOptions::new(target)
+            .with_filter_list_trusted(true)
+            .with_trusted_resource_eligible(true);
+        let unknown = parse_rule(
+            "example.org##+js(trusted-create-html.js, arbitrary, extra, arguments)",
+            &ParserOptions::default(),
+        )
+        .expect("new committed scriptlet parses");
+        assert!(
+            validate_rule(&unknown, &trusted).is_valid(),
+            "unknown arguments must remain opaque for trusted-create-html.js on {target:?}"
+        );
+        let known = parse_rule(
+            "example.org##+js(set-constant.js)",
+            &ParserOptions::default(),
+        )
+        .expect("known committed scriptlet parses");
+        assert!(
+            validate_rule(&known, &ValidationOptions::new(target))
+                .errors
+                .iter()
+                .any(|error| error.kind() == ValidationErrorKind::InvalidValue),
+            "known set-constant.js parameter semantics must remain validated on {target:?}"
+        );
+        assert!(
+            validate_rule(
+                &parse_rule(
+                    "example.org#@#+js(prevent-clipboard-write)",
+                    &ParserOptions::default(),
+                )
+                .expect("scriptlet exception parses"),
+                &ValidationOptions::new(target),
+            )
+            .is_valid()
+        );
+        let badfilter = validate_rule(
+            &parse_rule(
+                "||example.org^$script,redirect=google-ima3-dai,badfilter",
+                &ParserOptions::default(),
+            )
+            .expect("redirect badfilter parses"),
+            &ValidationOptions::new(target),
+        );
+        assert!(
+            badfilter
+                .errors
+                .iter()
+                .all(|e| e.kind() != ValidationErrorKind::TrustRequired),
+            "{target:?}: {:?}",
+            badfilter.errors
+        );
+        let redirected = convert_rule(
+            &parse_rule(
+                "||example.org^$redirect=google-ima3-dai",
+                &ParserOptions::default(),
+            )
+            .expect("redirect alias parses"),
+            &ConversionOptions::new(target)
+                .with_filter_list_trusted(true)
+                .with_trusted_resource_eligible(true),
+        )
+        .expect("committed uBO redirect alias converts");
+        assert_eq!(
+            generated(&redirected.rules[0]),
+            "||example.org^$redirect=google-ima-dai.js",
+            "{target:?} canonical redirect output"
+        );
+    }
 }
 
 #[test]
-fn brave_head_discrepancies_keep_current_static_results_passing() {
+fn brave_head_modifier_facts_now_match_static_results() {
     let pair = fixture_check("brave-pair-0-14", 0, "parser_ast");
     pair.assert_api("parse_rule");
     pair.assert_options(r#"{}"#);
@@ -555,15 +673,15 @@ fn brave_head_discrepancies_keep_current_static_results_passing() {
     popup_validation.assert_api("validate_rule");
     popup_validation.assert_options(r#"{"target":"brave_os_ios"}"#);
     assert!(
-        !validate_rule(
+        validate_rule(
             &popup,
             &ValidationOptions::new(SpecificPlatform::BraveOsIos)
         )
         .is_valid(),
-        "{} popup is a desired-head validation mismatch",
+        "{} popup is admitted at committed Brave HEAD",
         popup_validation.label()
     );
-    popup_validation.assert_current(r#"{"valid":false}"#);
+    popup_validation.assert_current(r#"{"valid":true}"#);
 
     let tag_id = "brave-tag-removed";
     let tag_parser = fixture_check(tag_id, 0, "parser_ast");
@@ -583,20 +701,39 @@ fn brave_head_discrepancies_keep_current_static_results_passing() {
     let tag_validation = fixture_check(tag_id, 1, "static_validation");
     tag_validation.assert_api("validate_rule");
     tag_validation.assert_options(r#"{"target":"brave_os_linux"}"#);
+    let tag_result = validate_rule(
+        &tagged,
+        &ValidationOptions::new(SpecificPlatform::BraveOsLinux),
+    );
     assert!(
-        validate_rule(
-            &tagged,
-            &ValidationOptions::new(SpecificPlatform::BraveOsLinux)
-        )
-        .is_valid(),
-        "{} current pinned Brave contract accepts tag",
+        !tag_result.is_valid(),
+        "{} committed Brave HEAD removed tag",
         tag_validation.label()
     );
-    tag_validation.assert_current(r#"{"valid":true,"support":"Supported"}"#);
+    assert!(
+        tag_result
+            .errors
+            .iter()
+            .any(|error| { error.kind() == ValidationErrorKind::UnsupportedPlatform }),
+        "{} Brave tag rejection: {:?}",
+        tag_validation.label(),
+        tag_result.errors
+    );
+    tag_validation.assert_current(r#"{"valid":false,"error":"UnsupportedPlatform"}"#);
+    assert!(
+        !PlatformRegistry::builtins()
+            .concrete_support(
+                Platform::from(SpecificPlatform::BraveOsLinux),
+                adblock_ast::compatibility_tables::SyntaxFeature::network_modifier("tag"),
+            )
+            .is_ok_and(|support| support.is_supported()),
+        "{} Brave tag support was removed",
+        tag_validation.label()
+    );
 }
 
 #[test]
-fn brave_head_resource_delta_is_exact_and_currently_undefined() {
+fn brave_head_resource_delta_is_exact_and_defined() {
     let id = "brave-68-resources";
     let parser = fixture_check(id, 0, "parser_ast");
     parser.assert_api("parse_rule+generate_rule");
@@ -607,13 +744,13 @@ fn brave_head_resource_delta_is_exact_and_currently_undefined() {
     catalog.assert_options(r#"{"target":"brave_os_linux"}"#);
     assert_eq!(
         redirects().all_for_platform(target).len(),
-        63,
+        68,
         "{}",
         catalog.label()
     );
     assert_eq!(
         scriptlets().all_for_platform(target).len(),
-        63,
+        68,
         "{}",
         catalog.label()
     );
@@ -626,12 +763,12 @@ fn brave_head_resource_delta_is_exact_and_currently_undefined() {
     ];
     for name in added {
         assert!(
-            redirects().single(name, target).is_none(),
+            redirects().single(name, target).is_some(),
             "{} redirect delta {name}",
             catalog.label()
         );
         assert!(
-            scriptlets().single(name, target).is_none(),
+            scriptlets().single(name, target).is_some(),
             "{} scriptlet delta {name}",
             catalog.label()
         );
@@ -639,19 +776,21 @@ fn brave_head_resource_delta_is_exact_and_currently_undefined() {
 
     let source = parse(parser);
     parser.assert_current(r#"{"accepted":true}"#);
-    catalog.assert_current(r#"{"redirects":63,"scriptlets":63,"new_names_defined":false}"#);
+    catalog.assert_current(
+        r#"{"redirects":68,"scriptlets":68,"added":["complianz-reject-unblock.js","cookiebot-reject-unblock.js","sirdata-reject-unblock.js","sirdata-reject.js","trustcommander-reject.js"],"removed":[]}"#,
+    );
     let conversion = fixture_check(id, 2, "conversion");
     conversion.assert_api("convert_rule");
     conversion.assert_options(r#"{"target":"brave_os_linux"}"#);
-    let error = convert_rule(&source, &ConversionOptions::new(target))
-        .expect_err("new HEAD resource is not admitted by current pin");
+    let converted = convert_rule(&source, &ConversionOptions::new(target))
+        .unwrap_or_else(|error| panic!("{} conversion: {error:?}", conversion.label()));
     assert_eq!(
-        error.kind(),
-        ConversionErrorKind::UnsupportedScriptlet,
+        generated(&converted.rules[0]),
+        fixture_input(id),
         "{}",
         conversion.label()
     );
-    conversion.assert_current(r#"{"accepted":false,"error":"UnsupportedScriptlet"}"#);
+    conversion.assert_current(r#"{"accepted":true}"#);
     assert!(
         redirects().single("brave-fix.js", target).is_some(),
         "{} existing redirect",
@@ -663,14 +802,13 @@ fn brave_head_resource_delta_is_exact_and_currently_undefined() {
         catalog.label()
     );
     assert!(
-        matches!(
-            adblock_ast::compatibility_tables::PlatformRegistry::builtins().concrete_support(
+        PlatformRegistry::builtins()
+            .concrete_support(
                 Platform::from(target),
                 adblock_ast::compatibility_tables::SyntaxFeature::redirect(added[0]),
-            ),
-            Err(PlatformQueryError::UndefinedSupport { .. })
-        ),
-        "{} undefined Brave resource support",
+            )
+            .is_ok_and(|support| support.is_supported()),
+        "{} Brave resource support",
         catalog.label()
     );
 }
@@ -812,9 +950,7 @@ fn wblock_uri_transform_and_staging_are_static_ledger_contracts() {
     let validation = fixture_check(uri_id, 1, "static_validation");
     validation.assert_api("validate_rule");
     validation.assert_options(r#"{"target":"wblock_ext_safari_macos","trusted":true}"#);
-    let trusted = ValidationOptions::new(target)
-        .with_filter_list_trusted(true)
-        .with_trusted_resource_eligible(true);
+    let trusted = ValidationOptions::new(target).with_filter_list_trusted(true);
     assert!(
         validate_rule(&rule, &trusted).is_valid(),
         "{}",
@@ -824,15 +960,18 @@ fn wblock_uri_transform_and_staging_are_static_ledger_contracts() {
     let conversion = fixture_check(uri_id, 2, "conversion");
     conversion.assert_api("convert_rule");
     conversion.assert_options(r#"{"target":"wblock_ext_safari_macos","trusted":true}"#);
-    let error = convert_rule(&rule, &trusted_conversion(target))
-        .expect_err("text conversion does not model the runtime-only stage");
+    let converted = convert_rule(
+        &rule,
+        &ConversionOptions::new(target).with_filter_list_trusted(true),
+    )
+    .unwrap_or_else(|error| panic!("{} conversion: {error:?}", conversion.label()));
     assert_eq!(
-        error.kind(),
-        ConversionErrorKind::IncompatibleModifier,
+        generated(&converted.rules[0]),
+        fixture_input(uri_id),
         "{}",
         conversion.label()
     );
-    conversion.assert_current(r#"{"accepted":false,"error":"IncompatibleModifier"}"#);
+    conversion.assert_current(r#"{"accepted":true}"#);
 
     let staging_id = "wblock-staging-drift";
     let staging_parser = fixture_check(staging_id, 0, "parser_ast");

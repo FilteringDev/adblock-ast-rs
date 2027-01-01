@@ -4,7 +4,7 @@ use adblock_ast::compatibility_tables::{
 };
 
 #[test]
-fn brave_compatibility_uses_the_paired_63_name_catalog_only() {
+fn brave_compatibility_uses_the_paired_68_name_catalog_only() {
     use SpecificPlatform as S;
 
     let registry = PlatformRegistry::builtins();
@@ -15,8 +15,8 @@ fn brave_compatibility_uses_the_paired_63_name_catalog_only() {
         S::BraveOsAndroid,
         S::BraveOsIos,
     ] {
-        assert_eq!(redirects().all_for_platform(platform).len(), 63);
-        assert_eq!(scriptlets().all_for_platform(platform).len(), 63);
+        assert_eq!(redirects().all_for_platform(platform).len(), 68);
+        assert_eq!(scriptlets().all_for_platform(platform).len(), 68);
         assert_eq!(
             registry
                 .concrete_support(
@@ -42,9 +42,11 @@ fn brave_compatibility_uses_the_paired_63_name_catalog_only() {
             FeatureSupport::Unsupported
         );
         for added_name in [
-            "opencmp-reject.js",
-            "rcs-reject.js",
-            "usercentrics-reject-unblock.js",
+            "complianz-reject-unblock.js",
+            "cookiebot-reject-unblock.js",
+            "sirdata-reject-unblock.js",
+            "sirdata-reject.js",
+            "trustcommander-reject.js",
         ] {
             for feature in [
                 SyntaxFeature::redirect(added_name),
@@ -55,7 +57,7 @@ fn brave_compatibility_uses_the_paired_63_name_catalog_only() {
                         .concrete_support(platform, feature)
                         .expect("paired Brave resource"),
                     FeatureSupport::Supported,
-                    "{added_name} must be in the paired 63-name catalog"
+                    "{added_name} must be in the paired 68-name catalog"
                 );
             }
         }

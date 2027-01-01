@@ -17,6 +17,7 @@ if str(TOOLS_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIRECTORY))
 
 import generate_compatibility_tables as generator  # noqa: E402
+from reference_check_manifest import load_manifest  # noqa: E402
 
 
 class AuditedYamlTests(unittest.TestCase):
@@ -153,6 +154,26 @@ class PlatformAndAliasTests(unittest.TestCase):
 
     def test_independent_behavior_catalog_preserves_source_boundaries(self) -> None:
         tools = Path(generator.__file__).resolve().parent
+        head_sources = load_manifest(
+            tools / "committed-head-resource-sources.toml"
+        )
+        self.assertEqual(
+            {(source.repository, source.commit) for source in head_sources},
+            {
+                (
+                    "gorhill/uBlock",
+                    "c25d489eaa34bf97d1188d5cf0ac1b0de0e76452",
+                ),
+                (
+                    "brave/adblock-rust",
+                    "e164df59a751c48e598aad5dd55f31dc5235c144",
+                ),
+                (
+                    "brave/adblock-resources",
+                    "f86113be156df2728634820d8b53fbda6d7da84f",
+                ),
+            },
+        )
         (
             rows,
             manifests,
@@ -180,7 +201,7 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         outbound = by_identity["scriptlets/trusted-replace-outbound-text"]
         self.assertTrue(outbound.entries[0].data["parameters_variadic"])
-        self.assertEqual(len(resources), 10)
+        self.assertEqual(len(resources), 12)
         brave_resources = [
             resource
             for resource in resources
@@ -191,12 +212,55 @@ class PlatformAndAliasTests(unittest.TestCase):
         )
         self.assertEqual(len(brave_resources), 2)
         for resource in brave_resources:
-            self.assertEqual(len(resource.names), 63)
+            self.assertEqual(len(resource.names), 68)
             self.assertIn("brave-fix.js", resource.names)
-            self.assertIn("opencmp-reject.js", resource.names)
-            self.assertIn("rcs-reject.js", resource.names)
-            self.assertIn("usercentrics-reject-unblock.js", resource.names)
+            self.assertIn("complianz-reject-unblock.js", resource.names)
+            self.assertIn("cookiebot-reject-unblock.js", resource.names)
+            self.assertIn("sirdata-reject-unblock.js", resource.names)
+            self.assertIn("sirdata-reject.js", resource.names)
+            self.assertIn("trustcommander-reject.js", resource.names)
             self.assertNotIn("noop.js", resource.names)
+        ubo_scriptlets = next(
+            resource
+            for resource in resources
+            if resource.identity == "consumer/ubo/scriptlets"
+        )
+        ubo_redirects = next(
+            resource
+            for resource in resources
+            if resource.identity == "consumer/ubo/redirects"
+        )
+        self.assertEqual(len(ubo_scriptlets.names), 100)
+        self.assertEqual(len(ubo_redirects.names), 51)
+        scriptlet_by_name = {
+            entry.name: entry for entry in ubo_scriptlets.entries
+        }
+        redirect_by_name = {
+            entry.name: entry for entry in ubo_redirects.entries
+        }
+        self.assertEqual(
+            scriptlet_by_name["href-sanitizer.js"].aliases, ("urlskip.js",)
+        )
+        self.assertFalse(
+            scriptlet_by_name["trusted-prevent-xhr.js"].requires_trust
+        )
+        self.assertTrue(
+            scriptlet_by_name["prevent-clipboard-write.js"].requires_trust
+        )
+        self.assertEqual(
+            redirect_by_name["google-ima-dai.js"].aliases,
+            ("google-ima3-dai",),
+        )
+        self.assertTrue(redirect_by_name["google-ima-dai.js"].requires_trust)
+        admitted_paths = {
+            blob.path for blob in head_sources[0].blobs
+        }
+        self.assertTrue(
+            all(
+                entry.path in admitted_paths
+                for entry in (*ubo_scriptlets.entries, *ubo_redirects.entries)
+            )
+        )
         wblock_trust = next(
             resource
             for resource in resources
@@ -278,8 +342,25 @@ class PlatformAndAliasTests(unittest.TestCase):
                 == "consumer-modifiers/wblock/safari-dnr-redirect"
             ).names,
         )
-        self.assertEqual(len(modifier_shapes), 16)
-        self.assertEqual(len(manifests), 44)
+        self.assertEqual(len(modifier_shapes), 20)
+        popup = next(
+            shape
+            for shape in modifier_shapes
+            if shape.identity == "consumer-modifier/brave/popup"
+        )
+        self.assertTrue(popup.data["negatable"])
+        self.assertFalse(popup.data["assignable"])
+        self.assertEqual(len(manifests), 199)
+        self.assertEqual(
+            len(
+                [
+                    manifest
+                    for manifest in manifests
+                    if manifest.identity.startswith("consumer/ubo/")
+                ]
+            ),
+            151,
+        )
         generated = (
             Path(generator.__file__).resolve().parents[1]
             / "src/compatibility_tables/generated.rs"
@@ -294,6 +375,14 @@ class PlatformAndAliasTests(unittest.TestCase):
             "pub static BRAVE_SCRIPTLET_DATA: &[ScriptletData] = &[",
             generated,
         )
+        self.assertIn(
+            "pub static UBO_SCRIPTLET_DATA: &[ScriptletData] = &[",
+            generated,
+        )
+        self.assertIn(
+            "pub static UBO_REDIRECT_DATA: &[RedirectData] = &[",
+            generated,
+        )
         for name in brave_resources[0].names:
             self.assertIn(generator.indent(generator.render_brave_redirect(name), 4), generated)
         for name in brave_resources[1].names:
@@ -301,6 +390,12 @@ class PlatformAndAliasTests(unittest.TestCase):
                 generator.indent(generator.render_brave_scriptlet(name), 4),
                 generated,
             )
+        self.assertIn('aliases: &["urlskip.js"]', generated)
+        self.assertIn('aliases: &["google-ima3-dai"]', generated)
+        self.assertIn(
+            'name: "trusted-prevent-xhr.js"',
+            generated,
+        )
         self.assertIn(
             "pub static WBLOCK_REDIRECT_DATA: &[RedirectData] = &[",
             generated,

@@ -20,6 +20,12 @@ pub(super) enum ModifierScope {
     Cosmetic,
 }
 
+#[derive(Copy, Clone)]
+struct ModifierRuleContext {
+    exception: bool,
+    bypass_redirect_resource_trust: bool,
+}
+
 pub(super) fn compatibility_lookup_platform<T: CompatibilityRecord + 'static>(
     table: &CompatibilityTable<T>,
     name: &str,
@@ -82,6 +88,21 @@ pub(super) fn validate_modifiers(
     }
 
     let mut resolved = Vec::new();
+    let has_wblock_uri_transform = matches!(scope, ModifierScope::Network)
+        && options.platform.product() == AdblockProduct::WBlock
+        && !options.platform.is_wblock_content_blocker()
+        && list
+            .iter()
+            .any(|modifier| modifier.name.value == "uritransform");
+    let bypass_redirect_resource_trust = options.platform.product() == AdblockProduct::UBlockOrigin
+        && (rule_exception
+            || list
+                .iter()
+                .any(|modifier| modifier.name.value == "badfilter"));
+    let rule_context = ModifierRuleContext {
+        exception: rule_exception,
+        bypass_redirect_resource_trust,
+    };
     for modifier in list {
         let source_name = modifier.name.value.as_str();
         let table = modifiers();
@@ -166,13 +187,20 @@ pub(super) fn validate_modifiers(
             ModifierScope::Network => SyntaxFeature::network_modifier(source_name),
             ModifierScope::Cosmetic => SyntaxFeature::cosmetic_modifier(source_name),
         };
-        if !validate_registry_feature(
-            options,
-            feature,
-            ValidationErrorKind::UnsupportedPlatform,
-            modifier.name.span.or(modifier.span).or(rule_span),
-            result,
-        ) {
+        let raw_uri_option = has_wblock_uri_transform
+            && super::url_transforms::is_wblock_uri_transform_raw_option(
+                source_name,
+                modifier.exception,
+            );
+        if !raw_uri_option
+            && !validate_registry_feature(
+                options,
+                feature,
+                ValidationErrorKind::UnsupportedPlatform,
+                modifier.name.span.or(modifier.span).or(rule_span),
+                result,
+            )
+        {
             continue;
         }
         let mut lookup_name = source_name.to_owned();
@@ -257,7 +285,7 @@ pub(super) fn validate_modifiers(
             modifier,
             data,
             negation_consumed_by_alias,
-            rule_exception,
+            rule_context,
             options,
             rule_span,
             result,
@@ -441,7 +469,7 @@ fn validate_modifier_shape(
     modifier: &Modifier,
     data: &ModifierData,
     negation_consumed_by_alias: bool,
-    rule_exception: bool,
+    context: ModifierRuleContext,
     options: &ValidationOptions,
     rule_span: Option<SourceSpan>,
     result: &mut ValidationResult,
@@ -455,7 +483,7 @@ fn validate_modifier_shape(
             span,
         );
     }
-    if data.block_only && rule_exception {
+    if data.block_only && context.exception {
         push_error(
             result,
             ValidationErrorKind::InvalidValue,
@@ -463,7 +491,7 @@ fn validate_modifier_shape(
             span,
         );
     }
-    if data.exception_only && !rule_exception {
+    if data.exception_only && !context.exception {
         push_error(
             result,
             ValidationErrorKind::InvalidValue,
@@ -495,21 +523,42 @@ fn validate_modifier_shape(
                 return;
             }
             validate_modifier_value(modifier, data, value, options, result, rule_span);
-            if matches!(modifier.name.value.as_str(), "redirect" | "redirect-rule") {
-                let _ = validate_registry_feature(
+            if matches!(
+                modifier.name.value.as_str(),
+                "redirect" | "redirect-rule" | "rewrite"
+            ) {
+                let parsed = crate::compatibility_tables::parse_redirect_name(&value.value);
+                let resource = if parsed.abp_resource
+                    && options.platform.product() == AdblockProduct::UBlockOrigin
+                {
+                    std::borrow::Cow::Owned(format!("abp-resource:{}", parsed.name))
+                } else {
+                    std::borrow::Cow::Borrowed(parsed.name)
+                };
+                let supported = validate_registry_feature(
                     options,
-                    SyntaxFeature::redirect(
-                        crate::compatibility_tables::normalize_redirect_name(&value.value)
-                            .into_owned(),
-                    ),
+                    SyntaxFeature::redirect(resource.clone().into_owned()),
                     ValidationErrorKind::UnsupportedPlatform,
                     value.span.or(span),
                     result,
                 );
+                if supported
+                    && !context.bypass_redirect_resource_trust
+                    && crate::compatibility_tables::redirects()
+                        .single(resource.as_ref(), options.platform)
+                        .is_some_and(|redirect| redirect.requires_trust)
+                {
+                    validate_redirect_resource_trust(
+                        resource.as_ref(),
+                        options,
+                        value.span.or(span),
+                        result,
+                    );
+                }
             }
         }
         None => {
-            if data.assignable && !modifier_value_may_be_omitted(data, rule_exception) {
+            if data.assignable && !modifier_value_may_be_omitted(data, context.exception) {
                 push_error(
                     result,
                     ValidationErrorKind::InvalidValue,
@@ -521,6 +570,30 @@ fn validate_modifier_shape(
                 );
             }
         }
+    }
+}
+
+fn validate_redirect_resource_trust(
+    resource: &str,
+    options: &ValidationOptions,
+    span: Option<SourceSpan>,
+    result: &mut ValidationResult,
+) {
+    if !options.filter_list_trusted {
+        push_error(
+            result,
+            ValidationErrorKind::TrustRequired,
+            format!("redirect resource {resource:?} requires a trusted filter-list context"),
+            span,
+        );
+    }
+    if !options.trusted_resource_eligible {
+        push_error(
+            result,
+            ValidationErrorKind::TrustRequired,
+            format!("redirect resource {resource:?} requires trusted-resource eligibility"),
+            span,
+        );
     }
 }
 

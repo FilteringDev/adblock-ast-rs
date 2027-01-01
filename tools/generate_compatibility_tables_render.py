@@ -26,6 +26,8 @@ __all__ = [
     'render_brave_redirect',
     'render_consumer_redirect',
     'render_brave_scriptlet',
+    'render_consumer_scriptlet',
+    'consumer_source_data',
     'render_consumer_modifier_set',
     'render_consumer_modifier_shape',
     'render_scriptlet_value_contract',
@@ -129,6 +131,9 @@ def render_redirect(data: dict[str, Any]) -> str:
             indent("metadata: " + render_metadata(data) + ","),
             f'    is_blocking: {str(data["is_blocking"]).lower()},',
             f"    resource_types: &[{resources}],",
+            f'    requires_trust: {str(data.get("requires_trust", False)).lower()},',
+            "    trust_provenance: "
+            "ProvenanceKind::IndependentlyAuthoredFactualMetadata,",
             "}",
         ]
     )
@@ -303,12 +308,18 @@ def render_brave_redirect(name: str) -> str:
     return render_consumer_redirect(name, ("script",))
 
 
-def render_consumer_redirect(name: str, resource_types: Sequence[str]) -> str:
+def render_consumer_redirect(
+    name: str,
+    resource_types: Sequence[str],
+    aliases: Sequence[str] = (),
+    requires_trust: bool = False,
+    source_data: dict[str, Any] | None = None,
+) -> str:
     """Render one name-only consumer redirect with its default request types."""
 
     data = {
         "name": name,
-        "aliases": [],
+        "aliases": list(aliases),
         "description": None,
         "docs": None,
         "version_added": None,
@@ -319,16 +330,33 @@ def render_consumer_redirect(name: str, resource_types: Sequence[str]) -> str:
         "removal_message": None,
         "is_blocking": False,
         "resource_types": list(resource_types),
+        "requires_trust": requires_trust,
     }
+    if source_data is not None:
+        data = dict(source_data)
+        data["name"] = name
+        data["aliases"] = list(aliases)
+        data["requires_trust"] = requires_trust
     return render_redirect(data)
 
 
 def render_brave_scriptlet(name: str) -> str:
     """Render one name-only injectable resource with an unknown argument contract."""
 
+    return render_consumer_scriptlet(name)
+
+
+def render_consumer_scriptlet(
+    name: str,
+    requires_trust: bool = False,
+    aliases: Sequence[str] = (),
+    source_data: dict[str, Any] | None = None,
+) -> str:
+    """Render one name-only consumer scriptlet without inventing an argument role."""
+
     data = {
         "name": name,
-        "aliases": [],
+        "aliases": list(aliases),
         "description": None,
         "docs": None,
         "version_added": None,
@@ -340,9 +368,32 @@ def render_brave_scriptlet(name: str) -> str:
         "parameters": [],
         "parameters_known": False,
         "parameters_variadic": False,
-        "requires_trust": False,
+        "requires_trust": requires_trust,
     }
+    if source_data is not None:
+        data = dict(source_data)
+        data["name"] = name
+        data["aliases"] = list(aliases)
+        data["requires_trust"] = requires_trust
     return render_scriptlet(data, 1 << 10)
+
+
+def consumer_source_data(
+    rows: dict[str, list[Row]],
+    group: str,
+    name: str,
+    aliases: Sequence[str],
+) -> dict[str, Any] | None:
+    """Return the uBO semantic variant when committed registration retains it."""
+
+    spellings = {name, *aliases}
+    for row in rows[group]:
+        if not spellings.intersection(row.names):
+            continue
+        for platform_data in row.entries:
+            if platform_data.platforms & GENERIC_PLATFORMS["ubo_any"]:
+                return platform_data.data
+    return None
 
 
 def render_scriptlet_value_contract(contract: ScriptletValueContract) -> str:
@@ -470,8 +521,8 @@ def generate_source(
                     "",
                     "pub static BRAVE_REDIRECT_DATA: &[RedirectData] = &[\n"
                     + ",\n".join(
-                        indent(render_brave_redirect(name), 4)
-                        for name in resource_catalog.names
+                        indent(render_brave_redirect(entry.name), 4)
+                        for entry in resource_catalog.entries
                     )
                     + "\n];",
                 ]
@@ -485,8 +536,8 @@ def generate_source(
                     "",
                     "pub static BRAVE_SCRIPTLET_DATA: &[ScriptletData] = &[\n"
                     + ",\n".join(
-                        indent(render_brave_scriptlet(name), 4)
-                        for name in resource_catalog.names
+                        indent(render_brave_scriptlet(entry.name), 4)
+                        for entry in resource_catalog.entries
                     )
                     + "\n];",
                 ]
@@ -504,6 +555,71 @@ def generate_source(
                 ]
             )
         elif (
+            resource_catalog.identity == "consumer/ubo/scriptlets"
+            and resource_catalog.category == "Scriptlet"
+        ):
+            lines.extend(
+                [
+                    "",
+                    "pub static UBO_SCRIPTLET_DATA: &[ScriptletData] = &[\n"
+                    + ",\n".join(
+                    indent(
+                        render_consumer_scriptlet(
+                            entry.name,
+                            entry.requires_trust,
+                            entry.aliases,
+                            consumer_source_data(
+                                rows,
+                                "scriptlets",
+                                entry.name,
+                                entry.aliases,
+                            ),
+                        ),
+                        4,
+                    )
+                    for entry in resource_catalog.entries
+                    )
+                    + "\n];",
+                ]
+            )
+        elif (
+            resource_catalog.identity == "consumer/ubo/redirects"
+            and resource_catalog.category == "Redirect"
+        ):
+            lines.extend(
+                [
+                    "",
+                    "pub static UBO_REDIRECT_DATA: &[RedirectData] = &[\n"
+                    + ",\n".join(
+                    indent(
+                        render_consumer_redirect(
+                            entry.name,
+                            (
+                                consumer_source_data(
+                                    rows,
+                                    "redirects",
+                                    entry.name,
+                                    entry.aliases,
+                                )
+                                or {"resource_types": []}
+                            )["resource_types"],
+                            entry.aliases,
+                            entry.requires_trust,
+                            consumer_source_data(
+                                rows,
+                                "redirects",
+                                entry.name,
+                                entry.aliases,
+                            ),
+                        ),
+                        4,
+                    )
+                    for entry in resource_catalog.entries
+                    )
+                    + "\n];",
+                ]
+            )
+        elif (
             resource_catalog.identity == "consumer/wblock/ubo-scriptlets"
             and resource_catalog.category == "Scriptlet"
         ):
@@ -516,18 +632,18 @@ def generate_source(
                     "",
                     "pub static WBLOCK_SCRIPTLET_DATA: &[ScriptletData] = &[\n"
                     + ",\n".join(
-                        indent(render_brave_scriptlet(name), 4)
-                        for name in resource_catalog.names
+                        indent(render_brave_scriptlet(entry.name), 4)
+                        for entry in resource_catalog.entries
                     )
                     + "\n];",
                 ]
             )
     wblock_redirects = sorted(
-        (name, catalog.resource_types)
+        (entry.name, catalog.resource_types)
         for catalog in resource_catalogs
         if catalog.identity.startswith("consumer/wblock/redirects/")
         and catalog.category == "Redirect"
-        for name in catalog.names
+        for entry in catalog.entries
     )
     if wblock_redirects:
         lines.extend(
