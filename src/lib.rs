@@ -16,9 +16,13 @@
 //! The parser/generator/converter/validator flow is synchronous. With the
 //! default `tokio-pipeline` feature, the separate `pipeline` module also
 //! processes filter lists over bounded asynchronous input and output.
-//! Extended-CSS runtime evaluation only returns host-owned action and
-//! observation plans. The crate and its optional oracle adapters do not run
-//! WebKit, Chromium, Gecko, or another browser/platform installation.
+//! Extended-CSS runtime evaluation and the Safari/wBlock runtime-handoff APIs
+//! only return typed, host-owned plans. Optional external adapters may observe
+//! exact parser, compiler, translator, matcher, or simulator stages, but none
+//! of those results is browser execution. The 2027-01-01 committed-HEAD
+//! closeout therefore keeps parser, static, engine, host, and browser evidence
+//! separate. Exact uBOL child-Gitlink execution and Safari, Brave, and WebKit
+//! browser/platform execution remain unavailable.
 //!
 //! See [`CONTRIBUTING.md`](https://github.com/FilteringDev/adblock-ast-rs/blob/main/CONTRIBUTING.md)
 //! for development requirements, `docs/architecture.md` for the

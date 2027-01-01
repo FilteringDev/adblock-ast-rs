@@ -18,10 +18,13 @@ protected tag is pushed.
   redirects through its pinned 112-name resource catalog instead of the
   AGTree/uBO/AdGuard/ABP union. Resource payloads remain outside the crate.
 
-- Refresh the exact Brave pair to Core `ee3f455...`, its vendored adblock-rust
-  0.14.0 commit `c69c8156...`, and the 68-name `adblock-resources` manifest at
-  `f86113be...` after focused parser, match, resource lookup, and Apple
-  content-blocking translation observations. Resource payloads,
+- Refresh the exact Brave pair to Core
+  `ee3f4559181dc725b552a1b95bb40cbac80e1eb7`, its vendored adblock-rust 0.14.0
+  commit `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9`, and the 68-name
+  `adblock-resources` manifest
+  `f86113be156df2728634820d8b53fbda6d7da84f` after focused parser, match,
+  resource lookup, and Apple content-blocking translation observations.
+  Resource payloads,
   per-scriptlet argument contracts, and browser/iOS execution remain outside
   the generated facts.
 
@@ -81,8 +84,9 @@ protected tag is pushed.
   selector/CSS-rule corpus for aliases, actions, canonicalization, and invalid
   action placement without DOM query or application.
 - Add exact uBlock/uBOL parser/compiler and runtime-map observations, including
-  native-`:has` normalization and the uBOL `content()` runtime boundary, with
-  an exact verified uBOL Gitlink.
+  native-`:has` normalization and the uBOL `content()` runtime boundary. The
+  reviewed uBOL parent pin is retained, while unavailable exact child-Gitlink
+  execution remains explicitly unclaimed.
 - Add separate ABP admission/runtime parser and Brave typed-model oracle
   corpora, exact ABP/Brave source pins, GitLab runner-temp staging, and an
   isolated temporary Rust worker for Brave.
@@ -154,12 +158,16 @@ protected tag is pushed.
 
 ### Changed
 
-- Reconcile the 2026-12-22 conformance closeout across the README, architecture
-  and reference audit, contributor checks, changelog, public rustdoc, and oracle
-  workflow path contracts. The documentation now distinguishes exact
-  source/consumer stages, records the 68-name Brave resource catalog and
-  manifest evidence dates, and keeps `$reason`, unadmitted AGTree gaps, and
-  unsupported WebKit/Chromium/Gecko/browser execution explicit.
+- Reconcile the 2027-01-01 committed-HEAD conformance closeout across the
+  README, architecture and reference audit, contributor checks, changelog,
+  public rustdoc, fixture contracts, and oracle workflow path contracts. The
+  closeout records all six stacked PR #132 layers, 40 cached entries and seven
+  Gitlinks, 18 cases and 56 parser/static/engine/host/browser checks, the exact
+  Brave 0.14 pair and 68-name bundle, uBO/uBOL's 100 scriptlets/51 redirects,
+  typed host handoffs, and wBlock DNR trust/conflict boundaries. It keeps exact
+  uBOL child execution, Safari/Brave/WebKit browser execution, post-pin wBlock
+  cosmetic/compiler drift, corpus normativity, `$reason`, and unadmitted AGTree
+  gaps explicit.
 - **BREAKING:** expose `FilterList::children`, `RawSource`, semantic
   `RawRule`, and the curated v5-style crate-root API.
 - **BREAKING:** conversion and validation accept registry-aware platform

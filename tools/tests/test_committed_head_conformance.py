@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date
 import hashlib
 import json
@@ -72,6 +73,7 @@ LANES = {
     "static_validation",
     "conversion",
     "engine",
+    "host",
     "browser",
 }
 DISPOSITIONS = {"pass", "xfail", "ledger", "unavailable"}
@@ -274,6 +276,31 @@ class CommittedHeadConformanceTest(unittest.TestCase):
         rust = RUST_TEST.read_text(encoding="utf-8")
         self.assertNotIn("#[ignore", rust)
 
+    def test_closeout_dispositions_match_reviewed_evidence(self) -> None:
+        lanes = Counter(
+            check["lane"] for row in self.rows for check in row["checks"]
+        )
+        dispositions = Counter(
+            check["disposition"] for row in self.rows for check in row["checks"]
+        )
+        self.assertEqual(len(self.rows), 18)
+        self.assertEqual(sum(lanes.values()), 56)
+        self.assertEqual(
+            lanes,
+            {
+                "parser_ast": 17,
+                "static_validation": 13,
+                "conversion": 7,
+                "engine": 11,
+                "host": 4,
+                "browser": 4,
+            },
+        )
+        self.assertEqual(
+            dispositions,
+            {"pass": 43, "xfail": 2, "ledger": 3, "unavailable": 8},
+        )
+
     def test_each_product_has_parser_and_execution_boundaries(self) -> None:
         for product in sorted(PRODUCTS):
             rows = [row for row in self.rows if row["product"] == product]
@@ -297,23 +324,22 @@ class CommittedHeadConformanceTest(unittest.TestCase):
                     product,
                 )
 
-    def test_catalog_ledger_counts_and_deltas_are_exact(self) -> None:
-        ubo = self.by_id["ubo-exact-catalog"]["checks"]
-        ubol = self.by_id["ubol-exact-catalog"]["checks"]
-        self.assertTrue(
-            any(
-                check["expected"].get("desired_head")
-                == {"redirects": 51, "scriptlets": 100}
-                for check in ubo
+    def test_catalog_counts_and_deltas_are_exact(self) -> None:
+        for identifier in ("ubo-exact-catalog", "ubol-exact-catalog"):
+            counts = next(
+                check
+                for check in self.by_id[identifier]["checks"]
+                if check["api_or_adapter"] == "catalog-counts"
             )
-        )
-        self.assertTrue(
-            any(
-                check["expected"].get("desired_head")
-                == {"redirects": 51, "scriptlets": 100}
-                for check in ubol
+            self.assertEqual(counts["disposition"], "pass")
+            self.assertEqual(
+                counts["expected"]["current"],
+                {"redirects": 51, "scriptlets": 100},
             )
-        )
+            self.assertEqual(
+                counts["expected"]["desired_head"],
+                {"redirects": 51, "scriptlets": 100},
+            )
         brave = self.by_id["brave-68-resources"]["checks"]
         catalog = next(
             check
@@ -337,7 +363,7 @@ class CommittedHeadConformanceTest(unittest.TestCase):
         self.assertEqual(catalog["expected"]["desired_head"]["redirects"], 68)
         self.assertEqual(catalog["expected"]["desired_head"]["scriptlets"], 68)
 
-    def test_exact_brave_engine_ledgers_are_adapter_observations(self) -> None:
+    def test_exact_brave_engine_contracts_are_adapter_observations(self) -> None:
         for identifier in (
             "brave-pair-0-14",
             "brave-popup-ios",
@@ -470,7 +496,7 @@ class CommittedHeadConformanceTest(unittest.TestCase):
                 else:
                     self.assertEqual(source["relation"], "gitlink")
 
-    def test_catalog_and_staging_ledgers_link_every_backing_source(self) -> None:
+    def test_catalog_and_staging_evidence_links_every_backing_source(self) -> None:
         expected_paths = {
             "ubol-exact-catalog": {
                 "chromium/js/resources/scriptlets.js",
@@ -491,13 +517,21 @@ class CommittedHeadConformanceTest(unittest.TestCase):
                 paths,
             )
 
-        ubol_ledger = next(
+        ubol_counts = next(
             check
             for check in self.by_id["ubol-exact-catalog"]["checks"]
-            if check["disposition"] == "ledger"
+            if check["api_or_adapter"] == "catalog-counts"
         )
         self.assertEqual(
-            ubol_ledger["expected"]["desired_head"],
+            ubol_counts["disposition"],
+            "pass",
+        )
+        self.assertEqual(
+            ubol_counts["expected"]["current"],
+            {"redirects": 51, "scriptlets": 100},
+        )
+        self.assertEqual(
+            ubol_counts["expected"]["desired_head"],
             {"redirects": 51, "scriptlets": 100},
         )
         staging = next(

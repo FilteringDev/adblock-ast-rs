@@ -8,7 +8,7 @@ use super::{fixture_check, fixture_input, generated, json_string};
 
 #[test]
 fn committed_head_safari_affinity_uses_the_public_plan() {
-    let check = fixture_check("adguard-safari-affinity", 1, "engine");
+    let check = fixture_check("adguard-safari-affinity", 1, "host");
     check.assert_api("plan_safari_filter_list");
     check.assert_options(r#"{"preprocessed":true}"#);
     let list = parse_filter_list(
@@ -49,7 +49,7 @@ fn committed_head_safari_advanced_rows_use_the_public_plan() {
         (true, 1, 1, "||advanced.example^", SafariRuleLane::Advanced),
         (false, 2, 3, "||classic.example^", SafariRuleLane::Native),
     ] {
-        let check = fixture_check("adguard-safari-advanced", check_index, "engine");
+        let check = fixture_check("adguard-safari-advanced", check_index, "host");
         check.assert_api("plan_safari_filter_list");
         check.assert_options(&format!(r#"{{"advanced":{advanced},"preprocessed":true}}"#));
         let list = parse_filter_list(

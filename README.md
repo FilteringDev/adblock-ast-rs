@@ -37,21 +37,26 @@ project is not currently published to crates.io. Development checkouts retain
 The conformance contract keeps five outcomes separate: Rust parse and
 normalization, generated static compatibility, external headless-engine
 observation, dependency-free host-runtime planning, and actual browser or
-platform execution. Only the first three are represented by the parser,
-compatibility, and optional oracle tooling; the fourth is a host-owned
-`ExtendedCssDomAdapter` contract. Browser and platform execution remain
-outside this crate. The final evidence and pin audit is in
+platform execution. The parser, generated compatibility data, optional oracle
+tooling, and typed host plans cover the first four only; browser and platform
+execution remain outside this crate. The final evidence and pin audit is in
 [the architecture contract](docs/architecture.md#conformance-evidence-and-pin-audit).
-The closeout reviewed on 2026-12-22 reconciles all ten preceding conformance
-implementation layers; source-specific snapshot dates and unresolved evidence
-remain recorded in [the cached reference audit](docs/reference-audit.md).
+The committed-HEAD closeout reviewed on 2027-01-01 reconciles all six stacked
+layers in PR #132: the hardened 40-entry/seven-Gitlink cache inventory, the
+18-case/56-check contract matrix, HTML and wBlock cosmetic fixes, exact
+engine-resource contracts, typed host-owned runtime handoffs, and the Brave
+0.14 Core/vendored-engine pair. Source-specific snapshot dates and unresolved
+evidence remain in [the cached reference audit](docs/reference-audit.md).
 
 The closeout keeps these conservative deferrals explicit:
 
 | Topic | Current public boundary |
 | --- | --- |
 | `$reason` | Generic lexical retention and exact consumer spelling-stage evidence do not establish a generic semantic, compatibility, or conversion contract |
-| Browser/platform execution | The crate executes neither WebKit nor Chromium, Gecko, Safari, Firefox, Brave, or another installed browser/platform; static, simulator, and headless observations remain distinct |
+| uBOL engine child | The parent checkout and parent blobs are reviewed, but the exact nested child Gitlink checkout is unavailable; the crate does not claim uBOL engine execution |
+| Browser/platform execution | Safari, Brave, WebKit, Chromium, Gecko, Firefox, and other installed browser/platform execution remain unavailable; serializer, simulator, headless, and host-plan observations remain distinct |
+| wBlock post-pin drift | Cosmetic/compiler blob movement after the reviewed pin is deferred for focused review; the exact redirect catalog and independently fixed Rust behavior are not promoted by cache ancestry |
+| Corpus evidence | Local corpus audits are parser/generator/validator aggregates only and are never normative compatibility or browser evidence |
 | AGTree parity | Constructs without an admitted Rust fixture and reviewed evidence remain unsupported or unclaimed, even when a TypeScript symbol or current upstream description exists |
 
 ## Public API quick start
@@ -147,6 +152,12 @@ Public catalog groups are `adg_ext_chromium_mv3`, `adg_ext_mv3`,
 `all_available_builtins`, and `all_known_builtins`. They never include an
 unavailable member unless the group is specifically the all-known catalog.
 
+The reviewed committed `uBlock` source records are represented by exactly 100
+scriptlets and 51 redirects for uBlock Origin, and the same owned 100/51
+resource surface is carried into uBlock Origin Lite. That is static catalog
+identity, validation, and conversion evidence: neither count claims execution,
+and the unavailable exact uBOL child Gitlink remains a separate engine boundary.
+
 wBlock has the distinct `AdblockProduct::WBlock` identity while accepting
 Common, AdGuard, uBlock Origin, and Adblock Plus source syntax and producing
 uBlock Origin output syntax. A legacy base is only a generated compatibility
@@ -173,10 +184,10 @@ claims that this crate executes Brave. Redirect support is limited to names
 independently recorded from the pinned Brave `adblock-resources` manifest;
 unrelated uBO or Adblock Plus resources are unsupported, and names outside
 that evidence remain unknown. The pinned manifest has no scriptlet templates,
-so Brave does not inherit another product's scriptlet semantics. It does admit
-the 63 exact JavaScript resource identities for `+js(...)` injection, plus
-Brave's runtime `.js` completion for scriptlet lookup, with variadic arguments
-except for a single object-syntax argument and no trust requirement. Brave
+so Brave does not inherit another product's scriptlet semantics. It admits the
+68 exact JavaScript resource identities as both redirect and `+js(...)`
+injection lookups, plus Brave's runtime `.js` completion, with variadic
+arguments except for a single object-syntax argument and no trust requirement. Brave
 HTML filtering is unsupported. Brave procedural `remove-attr`/`remove-class`
 actions reject arguments beginning directly with a quote or slash, and `style`
 rejects `image-set()`,
@@ -383,12 +394,15 @@ bounds. It deliberately distinguishes structurally accepted `a{,}` and
 shape-dependent negative lookahead from later WebKit/runtime rejection.
 Simulator acceptance is not an actual macOS WebKit compilation claim.
 
-The Brave corpus requires Brave Core, the exact adblock-rust 0.14.0 commit
-vendored by that consumer, and the 68-name `adblock-resources` bundle as one
-composite source.
+The Brave corpus requires the exact consumer pair: Brave Core
+`ee3f4559181dc725b552a1b95bb40cbac80e1eb7`, its vendored adblock-rust 0.14.0
+commit `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9`, and the 68-name
+`adblock-resources` bundle
+`f86113be156df2728634820d8b53fbda6d7da84f` as one composite source.
 The adapter observes native parser/match behavior and resource-backed redirects
 and scriptlets, then records the paired `adblock-rust` Apple serializer
-separately; Brave Core's iOS bridge remains source-reviewed only. It does not
+separately; Brave Core's iOS bridge remains source-reviewed only and Brave
+browser execution is unavailable. It does not
 promote a descendant upstream checkout or a Firefox fork into Brave behavior
 when the committed consumer vendors another exact object.
 
