@@ -101,15 +101,15 @@ checkout = "https://github.com/brave/brave-core"
 environment = "ADBLOCK_AST_EXTCSS_BRAVE_CORE_ROOT"
 adapter = "brave-extended-css"
 group = "brave-extended-css"
-commit = "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064"
-snapshot = "2026-12-11"
+commit = "ee3f4559181dc725b552a1b95bb40cbac80e1eb7"
+snapshot = "2027-01-01"
 license = "MPL-2.0"
 admitted_use = "behavior-only"
-authority = "Pinned Brave consumer version and vendored adblock-rust cosmetic parser/iOS bridge"
+authority = "Pinned Brave consumer version and vendored adblock-rust 0.14.0 cosmetic parser/iOS bridge"
 blobs = [
     { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
-    { kind = "manifest", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_13/Cargo.toml", sha = "b4b19b7a945cee7e4f92896703a49aa4be0015cf" },
-    { kind = "code-entry", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_13/src/filters/cosmetic.rs", sha = "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0" },
+    { kind = "manifest", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_14/Cargo.toml", sha = "57518d2391cb6b3876e72d879ec879fc4cb476d4" },
+    { kind = "code-entry", path = "third_party/rust/chromium_crates_io/vendor/adblock-v0_14/src/filters/cosmetic.rs", sha = "f865acc76c5a9596ce1fcac032f678b86b21ef4e" },
     { kind = "code-entry", path = "ios/browser/api/brave_shields/adblock_engine.mm", sha = "97fa31d63ed301de69f1fadb09fe956129d6c94a" },
 ]
 
@@ -121,17 +121,17 @@ checkout = "https://github.com/brave/adblock-rust"
 environment = "ADBLOCK_AST_EXTCSS_BRAVE_ROOT"
 adapter = "brave-extended-css"
 group = "brave-extended-css"
-commit = "1108c61472dd5a29ae56388ee936048c4fe5a69f"
-snapshot = "2026-12-11"
+commit = "c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9"
+snapshot = "2027-01-01"
 runtime = "rust"
 runtime_version = "1.100.1"
 license = "MPL-2.0"
 admitted_use = "behavior-only"
-authority = "Pinned adblock-rust 0.13.6 typed cosmetic parser used by the admitted Brave Core consumer"
+authority = "Pinned adblock-rust 0.14.0 typed cosmetic parser vendored by the admitted Brave Core consumer"
 blobs = [
     { kind = "license", path = "LICENSE", sha = "d0a1fa1482eea82e19510e7920cbe3a03e41f691" },
-    { kind = "manifest", path = "Cargo.toml", sha = "015a23b7552c0a8d9ccc3a105fb8690e028d67c4" },
-    { kind = "code-entry", path = "src/filters/cosmetic.rs", sha = "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0" },
+    { kind = "manifest", path = "Cargo.toml", sha = "b0d271407c3006bdca5b91053e19cccfef903c58" },
+    { kind = "code-entry", path = "src/filters/cosmetic.rs", sha = "f865acc76c5a9596ce1fcac032f678b86b21ef4e" },
 ]
 
 [[source]]

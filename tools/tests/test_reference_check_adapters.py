@@ -75,7 +75,7 @@ class OracleAdapterCheckTests(unittest.TestCase):
             adapter = adapters / "brave.py"
             adapter.write_text(
                 adapter.read_text(encoding="utf-8").replace(
-                    "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0",
+                    "f865acc76c5a9596ce1fcac032f678b86b21ef4e",
                     "8" * 40,
                 ),
                 encoding="utf-8",

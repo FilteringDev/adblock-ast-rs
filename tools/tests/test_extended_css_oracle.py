@@ -301,8 +301,8 @@ class ExtendedCssOracleTest(unittest.TestCase):
         self.assertEqual(
             {source.commit for source in brave_sources},
             {
-                "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064",
-                "1108c61472dd5a29ae56388ee936048c4fe5a69f",
+                "ee3f4559181dc725b552a1b95bb40cbac80e1eb7",
+                "c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9",
             },
         )
         self.assertIn('destination="$RUNNER_TEMP/adblock-ast-extended-css-oracles"', workflow)

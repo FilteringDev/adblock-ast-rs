@@ -18,10 +18,12 @@ protected tag is pushed.
   redirects through its pinned 112-name resource catalog instead of the
   AGTree/uBO/AdGuard/ABP union. Resource payloads remain outside the crate.
 
-- Refresh the exact Brave `adblock-resources` pin to the independently proven
-  63-name manifest after focused redirect and scriptlet lookup observations
-  against the reviewed Brave Core/adblock-rust pair. Resource payloads and
-  per-scriptlet argument contracts remain outside the generated facts.
+- Refresh the exact Brave pair to Core `ee3f455...`, its vendored adblock-rust
+  0.14.0 commit `c69c8156...`, and the 68-name `adblock-resources` manifest at
+  `f86113be...` after focused parser, match, resource lookup, and Apple
+  content-blocking translation observations. Resource payloads,
+  per-scriptlet argument contracts, and browser/iOS execution remain outside
+  the generated facts.
 
 - Enforce exact consumer hosts-file cardinality after IP addresses: the owned
   parser and generator retain multiple hostname aliases, Brave and wBlock
@@ -155,7 +157,7 @@ protected tag is pushed.
 - Reconcile the 2026-12-22 conformance closeout across the README, architecture
   and reference audit, contributor checks, changelog, public rustdoc, and oracle
   workflow path contracts. The documentation now distinguishes exact
-  source/consumer stages, records the 63-name Brave resource catalog and
+  source/consumer stages, records the 68-name Brave resource catalog and
   manifest evidence dates, and keeps `$reason`, unadmitted AGTree gaps, and
   unsupported WebKit/Chromium/Gecko/browser execution explicit.
 - **BREAKING:** expose `FilterList::children`, `RawSource`, semantic

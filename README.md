@@ -341,12 +341,14 @@ tests need neither roots nor a network connection.
 
 Only `match` permits a non-empty `subjects` array and expects Boolean
 `matches`. Other stages expect `{"accepted":true}` or
-`{"accepted":false,"reason":"..."}`. A missing root or adapter executable is an
-**unavailable** test, while an accepted/rejected protocol response is an
-engine observation; `accepted: false` means that stage is **unsupported** for
-that adapter and case. These observations are never presented as universal
-engine results. The checked-in fixture corpus exercises protocol behavior with
-`fixture-self`, not a product implementation.
+`{"accepted":false,"reason":"..."}`. An exact Brave translation may add one
+sanitized `rules` entry with complete `action`, `url_filter`, `load_type`, and
+`resource_type` fields; unexpected rules or fields are rejected. A missing root
+or adapter executable is an **unavailable** test, while an accepted/rejected
+protocol response is an engine observation; `accepted: false` means that stage
+is **unsupported** for that adapter and case. These observations are never
+presented as universal engine results. The checked-in fixture corpus exercises
+protocol behavior with `fixture-self`, not a product implementation.
 
 The separate uBO corpus exercises original adapters against the pinned
 checkouts only. `ubo` covers MV2 parsing, compilation, request/domain/header
@@ -381,13 +383,14 @@ bounds. It deliberately distinguishes structurally accepted `a{,}` and
 shape-dependent negative lookahead from later WebKit/runtime rejection.
 Simulator acceptance is not an actual macOS WebKit compilation claim.
 
-The Brave corpus requires Brave Core, the exact adblock-rust 0.13.6 tag
-vendored by that consumer, and `adblock-resources` as one composite source.
+The Brave corpus requires Brave Core, the exact adblock-rust 0.14.0 commit
+vendored by that consumer, and the 68-name `adblock-resources` bundle as one
+composite source.
 The adapter observes native parser/match behavior and resource-backed redirects
 and scriptlets, then records the paired `adblock-rust` Apple serializer
-separately; Brave Core's iOS bridge remains source-reviewed only. It
-does not promote the newer upstream adblock-rust 0.13.7 checkout or a Firefox
-fork into Brave behavior when Brave Core still records 0.13.6.
+separately; Brave Core's iOS bridge remains source-reviewed only. It does not
+promote a descendant upstream checkout or a Firefox fork into Brave behavior
+when the committed consumer vendors another exact object.
 
 The Firefox corpus builds the in-tree `etp_engine` fork with Rust 1.95.0 and
 uses the same preparsed request boundary as its Content Classifier wrapper. It
@@ -446,12 +449,12 @@ its adapter runs.
 ABP and Brave evidence is intentionally split. ABP first observes filter
 admission and separately invokes the `ElemHideEmulation` runtime parser, so an
 accepted `#?#` rule can still become a runtime-invalid selector. Brave uses an
-isolated temporary Rust helper linked to the exact `adblock-rust` 0.13.6 path
+isolated temporary Rust helper linked to the exact `adblock-rust` 0.14.0 path
 after verifying the same cosmetic blob and package version in the admitted
 Brave Core vendor tree. It reports typed cosmetic operator/action observations,
-not canonical selector text. Brave Core's separate iOS content-blocking
+not canonical selector text. Brave Core's separate Apple content-blocking
 conversion is retained as a translation boundary; it does not erase the
-native iOS engine's cosmetic-resource path or prove WebKit execution. Generic
+native cosmetic-resource path or prove WebKit/browser/iOS execution. Generic
 procedural rules, ABP aliases, inline actions, and unsupported uBO operators
 remain adapter-specific observations rather than a common success bit.
 

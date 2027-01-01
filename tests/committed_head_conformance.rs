@@ -43,19 +43,19 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"ubol-gitlink","index":1,"lane":"engine","api_or_adapter":"gitlink-ledger","options":{},"current":{"child_checkout":"25949b66a46f"}}
 {"id":"ubol-gitlink","index":2,"lane":"engine","api_or_adapter":"ubol","options":{}}
 {"id":"brave-pair-0-14","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule","options":{},"current":{"accepted":true,"kind":"comment"}}
-{"id":"brave-pair-0-14","index":1,"lane":"engine","api_or_adapter":"version-pair-ledger","options":{},"current":{"core_version":"0.13.6","engine_version":"0.13.6"}}
-{"id":"brave-pair-0-14","index":2,"lane":"engine","api_or_adapter":"brave","options":{}}
+{"id":"brave-pair-0-14","index":1,"lane":"engine","api_or_adapter":"version-pair-ledger","options":{},"current":{"core_version":"0.14.0","engine_version":"0.14.0"}}
+{"id":"brave-pair-0-14","index":2,"lane":"engine","api_or_adapter":"brave","options":{},"current":{"adapter_available":true}}
 {"id":"brave-popup-ios","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"||admngronline.com^$popup,third-party"}}
 {"id":"brave-popup-ios","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"brave_os_ios"},"current":{"valid":true}}
-{"id":"brave-popup-ios","index":2,"lane":"engine","api_or_adapter":"brave-adblock-rust-0.14","options":{}}
+{"id":"brave-popup-ios","index":2,"lane":"engine","api_or_adapter":"brave-adblock-rust-0.14","options":{},"current":{"accepted":true,"rules":[{"action":"block","url_filter":"^[^:]+:(//)?([^/]+\\.)?admngronline\\.com","load_type":["third-party"],"resource_type":["popup"]}]}}
 {"id":"brave-popup-ios","index":3,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"brave-tag-removed","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"ads$tag=reviewed"}}
 {"id":"brave-tag-removed","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"brave_os_linux"},"current":{"valid":false,"error":"UnsupportedPlatform"}}
-{"id":"brave-tag-removed","index":2,"lane":"engine","api_or_adapter":"brave-adblock-rust-0.14","options":{}}
+{"id":"brave-tag-removed","index":2,"lane":"engine","api_or_adapter":"brave","options":{},"current":{"accepted":false,"reason":"syntax-error"}}
 {"id":"brave-68-resources","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"brave-68-resources","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets","options":{"target":"brave_os_linux"},"current":{"redirects":68,"scriptlets":68,"added":["complianz-reject-unblock.js","cookiebot-reject-unblock.js","sirdata-reject-unblock.js","sirdata-reject.js","trustcommander-reject.js"],"removed":[]}}
 {"id":"brave-68-resources","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"brave_os_linux"},"current":{"accepted":true}}
-{"id":"brave-68-resources","index":3,"lane":"engine","api_or_adapter":"brave","options":{}}
+{"id":"brave-68-resources","index":3,"lane":"engine","api_or_adapter":"brave","options":{},"current":{"paired_resource_lookup":true}}
 {"id":"wblock-script-text-rmnt","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{"parse_ubo_specific_rules":true,"parse_html_filtering_bodies":true},"current":{"accepted":true,"generated":"example.org##^script:has-text(ads)"}}
 {"id":"wblock-script-text-rmnt","index":1,"lane":"static_validation","api_or_adapter":"parse_rule+validate_rule","options":{"target":"wblock_ext_safari_macos","direct_scriptlet":"example.org##+js(remove-node-text, script, ads)"},"current":{"direct_scriptlet_valid":true}}
 {"id":"wblock-script-text-rmnt","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos"},"current":{"generated":"example.org##+js(remove-node-text, script, ads)"}}

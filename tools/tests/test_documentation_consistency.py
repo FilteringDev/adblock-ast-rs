@@ -10,6 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 AUDIT_DATE = "2026-12-22"
+BRAVE_RESOURCE_SNAPSHOT_DATE = "2027-01-01"
 
 
 def read(relative: str) -> str:
@@ -57,19 +58,22 @@ class DocumentationConsistencyTests(unittest.TestCase):
             )
         }
         for name, text in documents.items():
-            self.assertIn("63", text, name)
+            self.assertIn("68", text, name)
             self.assertNotRegex(text, re.compile(r"\b(?:exact\s+)?60(?:-name|\s+names?)\b"))
         self.assertIn(AUDIT_DATE, documents["docs/architecture.md"])
         self.assertIn(AUDIT_DATE, documents["docs/reference-audit.md"])
 
         regex_sources = manifest_sources("tools/regex-oracle-sources.toml")
-        self.assertEqual(regex_sources["adblock-resources"]["snapshot"], AUDIT_DATE)
+        self.assertEqual(
+            regex_sources["adblock-resources"]["snapshot"],
+            BRAVE_RESOURCE_SNAPSHOT_DATE,
+        )
 
     def test_source_snapshot_dates_match_the_evidence_tables(self) -> None:
         expected = {
             "knowledge-base": "2026-12-09",
             "scriptlets": "2026-12-10",
-            "adblock-resources": "2026-12-22",
+            "adblock-resources": BRAVE_RESOURCE_SNAPSHOT_DATE,
         }
         reference_sources = manifest_sources("tools/reference-sources.toml")
         reference_sources.update(manifest_sources("tools/regex-oracle-sources.toml"))

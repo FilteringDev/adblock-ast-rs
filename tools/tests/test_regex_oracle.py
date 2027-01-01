@@ -393,8 +393,8 @@ class RegexOracleTest(unittest.TestCase):
             for fixture in regex_oracle.load_fixtures(corpus)
         ]
 
-        self.assertEqual(len(fixtures), 205)
-        self.assertEqual(len({fixture.id for fixture in fixtures}), 205)
+        self.assertEqual(len(fixtures), 208)
+        self.assertEqual(len({fixture.id for fixture in fixtures}), 208)
         self.assertEqual(
             {fixture.adapter for fixture in fixtures},
             {
@@ -598,6 +598,57 @@ class RegexOracleTest(unittest.TestCase):
                 path = self.write_fixture([value], name=f"observation-{index}.jsonl")
                 with self.assertRaisesRegex(regex_oracle.RegexOracleError, message):
                     regex_oracle.load_fixtures(path)
+
+    def test_translated_rule_observations_are_exact_and_bounded(self) -> None:
+        rule = {
+            "action": "block",
+            "url_filter": r"^https://example\.test/",
+            "load_type": ["third-party"],
+            "resource_type": ["popup"],
+        }
+        valid = self.fixture_value(
+            stage="translate",
+            expected={"accepted": True, "rules": [rule]},
+        )
+        fixture = regex_oracle.load_fixtures(
+            self.write_fixture([valid], name="translated-valid.jsonl")
+        )[0]
+        self.assertEqual(fixture.expected, valid["expected"])
+
+        invalid_rules = [
+            [],
+            [rule, rule],
+            [{**rule, "unexpected": True}],
+            [{**rule, "load_type": ["third-party", "first-party"]}],
+            [{**rule, "resource_type": ["popup", "popup"]}],
+        ]
+        for index, rules in enumerate(invalid_rules):
+            with self.subTest(index=index):
+                value = self.fixture_value(
+                    stage="translate",
+                    expected={"accepted": True, "rules": rules},
+                )
+                path = self.write_fixture(
+                    [value],
+                    name=f"translated-invalid-{index}.jsonl",
+                )
+                with self.assertRaises(regex_oracle.RegexOracleError):
+                    regex_oracle.load_fixtures(path)
+
+        unexpected_stage = self.fixture_value(
+            stage="compile",
+            expected={"accepted": True, "rules": [rule]},
+        )
+        with self.assertRaisesRegex(
+            regex_oracle.RegexOracleError,
+            "translated rules require",
+        ):
+            regex_oracle.load_fixtures(
+                self.write_fixture(
+                    [unexpected_stage],
+                    name="translated-wrong-stage.jsonl",
+                )
+            )
 
     def test_fixture_rejects_blank_control_utf8_nul_and_size_violations(
         self,

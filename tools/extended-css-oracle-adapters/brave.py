@@ -14,17 +14,21 @@ import tempfile
 import tomllib
 
 
-BRAVE_CORE_COMMIT = "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064"
-ADBLOCK_RUST_COMMIT = "1108c61472dd5a29ae56388ee936048c4fe5a69f"
-EXPECTED_COSMETIC_BLOB = "a4e6237ec3e62c4f59cb0c21f58991d1dab3a7b0"
-EXPECTED_ADBLOCK_VERSION = "0.13.6"
+BRAVE_CORE_COMMIT = "ee3f4559181dc725b552a1b95bb40cbac80e1eb7"
+ADBLOCK_RUST_COMMIT = "c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9"
+EXPECTED_CORE_MANIFEST_BLOB = "57518d2391cb6b3876e72d879ec879fc4cb476d4"
+EXPECTED_UPSTREAM_MANIFEST_BLOB = (
+    "b0d271407c3006bdca5b91053e19cccfef903c58"
+)
+EXPECTED_COSMETIC_BLOB = "f865acc76c5a9596ce1fcac032f678b86b21ef4e"
+EXPECTED_ADBLOCK_VERSION = "0.14.0"
 EXPECTED_RUST = "1.100.1"
 VENDORED_ADBLOCK_PATH = (
     Path("third_party")
     / "rust"
     / "chromium_crates_io"
     / "vendor"
-    / "adblock-v0_13"
+    / "adblock-v0_14"
 )
 
 
@@ -76,13 +80,13 @@ def manifest_version(path: Path) -> str:
     return version
 
 
-def verify_blob(root: Path, path: Path) -> None:
+def verify_blob(root: Path, path: Path, expected: str) -> None:
     git = shutil.which("git")
     assert git is not None
     blob = command_result(
         [git, "-C", str(root), "rev-parse", f"HEAD:{path.as_posix()}"]
     )
-    if blob.returncode != 0 or blob.stdout.strip() != EXPECTED_COSMETIC_BLOB:
+    if blob.returncode != 0 or blob.stdout.strip() != expected:
         raise SystemExit("Brave consumer and engine cosmetic blobs do not match")
 
 
@@ -96,8 +100,18 @@ if (
     or manifest_version(root / "Cargo.toml") != EXPECTED_ADBLOCK_VERSION
 ):
     raise SystemExit("Brave consumer and adblock-rust versions do not match")
-verify_blob(brave_core, VENDORED_ADBLOCK_PATH / "src/filters/cosmetic.rs")
-verify_blob(root, Path("src/filters/cosmetic.rs"))
+verify_blob(
+    brave_core,
+    VENDORED_ADBLOCK_PATH / "Cargo.toml",
+    EXPECTED_CORE_MANIFEST_BLOB,
+)
+verify_blob(root, Path("Cargo.toml"), EXPECTED_UPSTREAM_MANIFEST_BLOB)
+verify_blob(
+    brave_core,
+    VENDORED_ADBLOCK_PATH / "src/filters/cosmetic.rs",
+    EXPECTED_COSMETIC_BLOB,
+)
+verify_blob(root, Path("src/filters/cosmetic.rs"), EXPECTED_COSMETIC_BLOB)
 rustc = shutil.which("rustc")
 if rustc is None:
     raise SystemExit("Brave adapter requires rustc")

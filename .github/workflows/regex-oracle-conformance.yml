@@ -129,7 +129,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: brave/brave-core
-          ref: 205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064
+          ref: ee3f4559181dc725b552a1b95bb40cbac80e1eb7
           path: reference-stage/brave-core
           persist-credentials: false
           submodules: false
@@ -138,7 +138,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: brave/adblock-rust
-          ref: 1108c61472dd5a29ae56388ee936048c4fe5a69f
+          ref: c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9
           path: reference-stage/adblock-rust
           persist-credentials: false
           submodules: false
@@ -147,7 +147,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: brave/adblock-resources
-          ref: 70528df4d81c381d5b8073eabe52f3a9ef64489c
+          ref: f86113be156df2728634820d8b53fbda6d7da84f
           path: reference-stage/adblock-resources
           persist-credentials: false
           submodules: false
@@ -252,7 +252,7 @@ jobs:
         shell: bash
         run: rustup toolchain install 1.95.0 --profile minimal --no-self-update
 
-      - name: Run pinned Brave engine, resource, and iOS conversion observations
+      - name: Run pinned Brave engine, resource, and content-blocking observations
         working-directory: project
         run: python3 tools/regex_oracle.py run --fixtures tools/fixtures/regex-oracles-brave.jsonl --startup-timeout 300 --case-timeout 20 --adapter brave=tools/regex-oracle-adapters/brave.py --report "$RUNNER_TEMP/regex-oracle-brave.jsonl"
 

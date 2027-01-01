@@ -337,6 +337,62 @@ class CommittedHeadConformanceTest(unittest.TestCase):
         self.assertEqual(catalog["expected"]["desired_head"]["redirects"], 68)
         self.assertEqual(catalog["expected"]["desired_head"]["scriptlets"], 68)
 
+    def test_exact_brave_engine_ledgers_are_adapter_observations(self) -> None:
+        for identifier in (
+            "brave-pair-0-14",
+            "brave-popup-ios",
+            "brave-tag-removed",
+            "brave-68-resources",
+        ):
+            engine_checks = [
+                check
+                for check in self.by_id[identifier]["checks"]
+                if check["lane"] == "engine"
+            ]
+            self.assertTrue(engine_checks, identifier)
+            self.assertTrue(
+                all(check["disposition"] == "pass" for check in engine_checks),
+                identifier,
+            )
+            self.assertTrue(
+                all("current" in check["expected"] for check in engine_checks),
+                identifier,
+            )
+        pair = self.by_id["brave-pair-0-14"]
+        self.assertEqual(
+            pair["checks"][1]["expected"]["current"],
+            {"core_version": "0.14.0", "engine_version": "0.14.0"},
+        )
+        self.assertEqual(
+            pair["checks"][2]["expected"]["current"],
+            {"adapter_available": True},
+        )
+        popup = self.by_id["brave-popup-ios"]["checks"][2]
+        translated = popup["expected"]["current"]
+        self.assertTrue(translated["accepted"])
+        self.assertEqual(len(translated["rules"]), 1)
+        self.assertEqual(
+            translated["rules"][0],
+            {
+                "action": "block",
+                "url_filter": (
+                    r"^[^:]+:(//)?([^/]+\.)?admngronline\.com"
+                ),
+                "load_type": ["third-party"],
+                "resource_type": ["popup"],
+            },
+        )
+        tag = self.by_id["brave-tag-removed"]["checks"][2]
+        self.assertEqual(
+            tag["expected"]["current"],
+            {"accepted": False, "reason": "syntax-error"},
+        )
+        self.assertTrue(
+            self.by_id["brave-68-resources"]["checks"][3]["expected"]["current"][
+                "paired_resource_lookup"
+            ]
+        )
+
     def test_baseline_manifest_paths_and_renames_are_accurate(self) -> None:
         for identifier in (
             "adg-html-adg-length",
@@ -370,13 +426,16 @@ class CommittedHeadConformanceTest(unittest.TestCase):
         )
         self.assertEqual(safari["relation"], "unadmitted_path")
         core = self.by_id["brave-pair-0-14"]["provenance"][0]
-        self.assertEqual(core["relation"], "renamed")
-        self.assertIsNone(core["baseline_blob_sha"])
+        self.assertEqual(core["relation"], "exact")
         self.assertEqual(
-            core["baseline_path"],
-            "third_party/rust/chromium_crates_io/vendor/adblock-v0_13/Cargo.toml",
+            core["baseline_commit"],
+            "ee3f4559181dc725b552a1b95bb40cbac80e1eb7",
         )
         self.assertIn("v0_14", core["path"])
+        self.assertEqual(
+            self.by_id["brave-pair-0-14"]["provenance"][1]["baseline_commit"],
+            "c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9",
+        )
 
     def test_provenance_relations_match_manifest_selected_paths(self) -> None:
         manifests: dict[str, dict[tuple[str, str], set[str]]] = {}

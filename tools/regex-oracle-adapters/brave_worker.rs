@@ -69,7 +69,7 @@ fn request_for(url: &str, options: &Value) -> Request {
         .get("request_type")
         .and_then(Value::as_str)
         .unwrap_or("script");
-    Request::preparsed(
+    Request::new_preparsed(
         url,
         &hostname(url),
         &hostname(source),
@@ -111,10 +111,88 @@ fn translate(input: &str) -> Value {
     let mut filters = FilterSet::new(true);
     filters.add_filter_list(input.to_owned(), ParseOptions::default());
     match filters.into_content_blocking() {
-        Ok((rules, used)) if !rules.is_empty() && used.len() == 1 => accepted(),
+        Ok((rules, used))
+            if (rules.len() == 1 || rules.len() == 2) && used.len() == 1 =>
+        {
+            if rules.len() == 2 {
+                let Ok(extra) = serde_json::to_value(&rules[1]) else {
+                    return rejected("not-represented");
+                };
+                if extra
+                    != json!({
+                        "action": {"type": "ignore-previous-rules"},
+                        "trigger": {
+                            "url-filter": ".*",
+                            "resource-type": ["document"],
+                            "load-type": ["first-party"],
+                        },
+                    })
+                {
+                    return rejected("not-represented");
+                }
+            }
+            let Ok(serialized) = serde_json::to_value(&rules[0]) else {
+                return rejected("not-represented");
+            };
+            let Some(rule) = serialized.as_object() else {
+                return rejected("not-represented");
+            };
+            let Some(action) = rule.get("action").and_then(Value::as_object) else {
+                return rejected("not-represented");
+            };
+            let Some(trigger) = rule.get("trigger").and_then(Value::as_object) else {
+                return rejected("not-represented");
+            };
+            if rule.len() != 2
+                || action.len() != 1
+                || action.keys().next().map(String::as_str) != Some("type")
+                || trigger.len() != 3
+                || !trigger.contains_key("url-filter")
+                || !trigger.contains_key("load-type")
+                || !trigger.contains_key("resource-type")
+            {
+                return rejected("not-represented");
+            }
+            let Some(action) = action.get("type").and_then(Value::as_str) else {
+                return rejected("not-represented");
+            };
+            let Some(url_filter) = trigger.get("url-filter").and_then(Value::as_str) else {
+                return rejected("not-represented");
+            };
+            let Some(mut load_type) = string_array(trigger.get("load-type")) else {
+                return rejected("not-represented");
+            };
+            let Some(mut resource_type) = string_array(trigger.get("resource-type")) else {
+                return rejected("not-represented");
+            };
+            load_type.sort_unstable();
+            resource_type.sort_unstable();
+            if load_type.windows(2).any(|pair| pair[0] == pair[1])
+                || resource_type.windows(2).any(|pair| pair[0] == pair[1])
+            {
+                return rejected("not-represented");
+            }
+            json!({
+                "accepted": true,
+                "rules": [{
+                    "action": action,
+                    "url_filter": url_filter,
+                    "load_type": load_type,
+                    "resource_type": resource_type,
+                }],
+            })
+        }
         Ok(_) => rejected("not-represented"),
         Err(()) => rejected("not-represented"),
     }
+}
+
+fn string_array(value: Option<&Value>) -> Option<Vec<String>> {
+    value?
+        .as_array()?
+        .iter()
+        .map(|item| item.as_str().map(str::to_owned))
+        .collect()
 }
 
 fn observe(request: &Value) -> Value {
