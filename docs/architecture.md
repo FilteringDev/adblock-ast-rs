@@ -77,7 +77,7 @@ The implemented stack supports five distinct contracts:
 | Parse/normalize | The owned Rust AST parses, retains, validates, and generates admitted syntax; optional oracle adapters report product parser or normalizer facts | Engine installation, execution, or matching |
 | Static compatibility | Generated and independently authored catalog rows answer product/platform and feature queries | A runtime or browser result |
 | Engine observation | A bounded optional adapter observes one exact headless parser, compiler, translator, matcher, or simulator stage | The behavior of another engine or distribution stage |
-| Host runtime | `extended_css_runtime` evaluates typed operations through caller-supplied DOM capabilities and returns bounded action/observation plans | That a browser performed the plan |
+| Host runtime | `extended_css_runtime` evaluates typed operations through caller-supplied DOM capabilities and `runtime_handoff` returns typed wBlock/Safari delivery plans | That a browser performed the plan, or that a handoff is executable by itself |
 | Browser/platform execution | Not implemented by this crate or its oracle tooling | Passing syntax, simulation, or host-planning stages cannot fill this gap |
 
 The ten conformance implementation layers reconcile to the public surface as
@@ -89,7 +89,7 @@ follows:
 | 2. Procedural syntax | Source-aware extended-CSS parser and owned procedural AST | Recognition and normalization, not DOM support |
 | 3. Product validation | Exact dialect/operator/action validation through the registry | Static support diagnostics, not engine invocation |
 | 4. HTML conversion | Proven uBO/AdGuard text-selector bridges with fail-closed lossy cases | Only the documented target transforms |
-| 5. Host runtime semantics | Product profiles and explicit host-owned extended-CSS action plans | In-process host planning, not embedded browser execution |
+| 5. Host runtime semantics | Product profiles, explicit host-owned extended-CSS action plans, wBlock raw-JavaScript handoffs, and AdGuard Safari list plans | In-process host planning, not embedded browser execution, JSON, or fake filter syntax |
 | 6. Resource provenance | Exact independently authored resource-name and argument-role records beside copied MIT metadata | No GPL/MPL implementation or payload import; unknown Brave resources fail closed |
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
 | 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or names absent from the reviewed catalog |
@@ -623,11 +623,15 @@ The reviewed wBlock parser contributes a separate uBlock-syntax value
 contract for non-trusted cookie and local/session-storage scriptlets. It uses
 the exact ASCII folding, `emptyArr`/`emptyObj`, storage-only empty/remove
 values, and signed bounded-integer facts from the pinned parser. Raw
-JavaScript and wBlock's trusted-only scriptlets require both trusted-list
-provenance and eligible trusted-resource execution; AdGuard-style
-`set-attr`/`prevent-innerHTML` gates are not inherited by the corresponding
-uBlock-style spelling. Conversion still rejects raw JavaScript when no proven
-output serialization exists.
+JavaScript in wBlock's reviewed parser uses the one list-level `trusted` bit:
+raw `#%#` and trusted-only scriptlets are removed from untrusted input before
+runtime delivery. The public raw-JavaScript handoff therefore requires trusted
+filter-list provenance, but not resource eligibility; there is no text
+serialization and native content blockers reject it. wBlock trusted-only
+scriptlets retain the crate's separate resource-eligibility requirement.
+AdGuard-style `set-attr`/`prevent-innerHTML` gates are not inherited by the
+corresponding uBlock-style spelling. Ordinary conversion still rejects raw
+JavaScript when no proven filter-text output exists.
 
 AdGuard raw JavaScript and scriptlet-injection rules have the same two trust
 permissions at validation time, independently of a scriptlet's individual
@@ -635,6 +639,14 @@ metadata. AdGuard exception rules remain non-executing and do not acquire that
 requirement. Hosts-format rules are admitted only for the reviewed Brave and
 wBlock consumers; the owned parser and AST may retain multiple hostnames, while
 those consumers enforce their one-host boundary.
+
+The committed-head AdGuard Safari affinity planner is a separate public
+boundary over the existing preprocessor AST. It uses a batch-local stack for
+`safari_cb_affinity`, treats extra closes as no-ops, isolates ignored blocks,
+and applies `safari_advanced` only to the current call's host setting. Plans
+clone retained source rules in source order with typed slot and lane facts.
+They do not mutate/filter-list conversion, generate Safari JSON, install DNR
+rules, or claim browser execution.
 
 wBlock's uBlock-style scriptlet vocabulary is an exact 150-spelling consumer
 catalog rather than a union of AGTree, uBO, AdGuard, and ABP data. The validator

@@ -8,6 +8,11 @@ protected tag is pushed.
 
 ### Added
 
+- Add bounded host-owned runtime handoffs: trusted wBlock Safari raw
+  `#%#` JavaScript retains exact source facts without manufacturing uBO text,
+  and AdGuard Safari affinity/advanced directives produce a typed, source-
+  ordered list plan without JSON or browser execution.
+
 - Admit wBlock Safari-extension `$uritransform` for trusted lists with the
   exact regex-pattern and `//replacement/flags` contract, and resolve wBlock
   redirects through its pinned 112-name resource catalog instead of the

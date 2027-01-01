@@ -738,6 +738,48 @@ explicit, bounded, and non-transactional.
 `content()` is supported by uBlock Origin targets and rejected by every
 uBlock Origin Lite MV3 target during static validation and conversion.
 
+## Host-owned runtime handoffs
+
+Syntax that has a proven consumer runtime lane but no safe cross-filter
+serialization is exposed as an owned typed handoff instead of fake uBlock or
+AdGuard text:
+
+```rust
+use adblock_ast::{
+    compatibility_tables::SpecificPlatform, converter::ConversionOptions,
+    parser::{ParserOptions, parse_rule}, plan_wblock_raw_javascript,
+};
+
+let source = parse_rule(
+    "example.org#%#globalThis.ads = false",
+    &ParserOptions::default(),
+)?;
+let options = ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos)
+    .with_filter_list_trusted(true);
+let handoff = plan_wblock_raw_javascript(&source, &options)?;
+assert_eq!(handoff.body(), "globalThis.ads = false");
+assert_eq!(handoff.domains.children.len(), 1);
+```
+
+The wBlock handoff is available only for the four Safari-extension targets. It
+retains the exact body, domains, exception state, and complete source AST.
+Current wBlock evidence uses one `ListInput.trusted` provenance bit for raw
+AdGuard JavaScript, so resource eligibility is not additionally required.
+Trusted scriptlet resources retain their separate two-permission contract.
+Native wBlock content blockers reject the handoff, and no rule text or
+JavaScript execution is produced by this crate.
+
+`plan_safari_filter_list` separately interprets the typed
+`!#safari_cb_affinity(...)` and `!#safari_advanced(...)` comments already parsed
+from an AdGuard list. Each retained `SafariFilterListRulePlan` carries its
+source rule, source index, effective slot scope, and native/advanced lane in
+source order. Affinity closes and state are local to each plan call. Callers
+must explicitly establish that the input was preprocessed; the planner rejects
+any retained unresolved `!#if`, `!#else`, `!#endif`, or `!#include` directive
+before producing a result. It is bounded, leaves comments and ordinary
+converter/list generation unchanged, and emits neither browser JSON nor an
+executable payload.
+
 ## Comment parsing and generation
 
 ```rust

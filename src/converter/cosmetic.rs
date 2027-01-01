@@ -27,11 +27,11 @@ pub(super) fn convert_cosmetic(
             if options.target.product() == AdblockProduct::WBlock
                 && !options.target.is_wblock_content_blocker()
                 && !rule.exception
-                && (!options.filter_list_trusted || !options.trusted_resource_eligible)
+                && !options.filter_list_trusted
             {
                 return Err(error_at(
                     ConversionErrorKind::InvalidConfiguration,
-                    "wBlock raw JavaScript conversion requires trusted filter-list and trusted-resource eligibility",
+                    "wBlock raw JavaScript conversion requires trusted filter-list provenance",
                     rule.metadata.span,
                 ));
             }
