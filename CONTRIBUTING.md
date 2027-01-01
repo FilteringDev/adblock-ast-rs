@@ -172,12 +172,16 @@ outcomes are not interchangeable. Required Cargo/package/`check.yml` jobs never
 require an external root; the scheduled or manual reference workflows isolate
 exact roots in runner temporary storage. See the
 [conformance evidence and pin audit](docs/architecture.md#conformance-evidence-and-pin-audit).
-The 2026-12-22 closeout reconciles the ten preceding implementation layers.
-Keep that contract synchronized across `README.md`, `docs/architecture.md`,
-`docs/reference-audit.md`, `CHANGELOG.md`, public rustdoc, and the oracle
-workflow path filters. Manifest snapshot dates describe source evidence, while
-the audit date describes the sanitized review snapshot; neither date implies
-browser execution or an AGTree-equivalence claim.
+The 2027-01-01 closeout reconciles all six stacked PR #132 layers and records
+the exact 40-entry cache inventory, seven committed Gitlinks, 18 committed-HEAD
+fixtures, and 56 parser/static/engine/host/browser checks. Keep that contract
+synchronized across `README.md`, `docs/architecture.md`,
+`docs/reference-audit.md`, `CHANGELOG.md`, public rustdoc, committed-HEAD
+fixture tests, and the oracle workflow path filters. Manifest snapshot dates
+and selected pins are the review authority for source evidence. The audit date
+describes the sanitized committed-object snapshot, and moving cached `HEAD`,
+corpus, or ancestry evidence never refreshes a pin or implies browser
+execution or an AGTree-equivalence claim.
 
 Use `tools/reference-sources.toml` for public repository URLs, exact 40-character
 commits, selected blob hashes, licenses, admitted use, and authority. GPL and

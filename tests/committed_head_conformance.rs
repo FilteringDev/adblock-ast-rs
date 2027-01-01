@@ -25,19 +25,19 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"adguard-safari-empty-exception","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true,"generated":"example.org#@%#//scriptlet('')"}}
 {"id":"adguard-safari-empty-exception","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"adg_ext_chrome","trusted":true},"current":{"valid":false}}
 {"id":"adguard-safari-affinity","index":0,"lane":"parser_ast","api_or_adapter":"parse_filter_list+generate_filter_list","options":{},"current":{"children":9}}
-{"id":"adguard-safari-affinity","index":1,"lane":"engine","api_or_adapter":"plan_safari_filter_list","options":{"preprocessed":true},"current":{"outer_scope":["general"],"inner_scope":["general","privacy"],"extra_close_noop":true,"batch_state_leak":false}}
+{"id":"adguard-safari-affinity","index":1,"lane":"host","api_or_adapter":"plan_safari_filter_list","options":{"preprocessed":true},"current":{"outer_scope":["general"],"inner_scope":["general","privacy"],"extra_close_noop":true,"batch_state_leak":false}}
 {"id":"adguard-safari-affinity","index":2,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"adguard-safari-advanced","index":0,"lane":"parser_ast","api_or_adapter":"parse_filter_list+generate_filter_list","options":{},"current":{"children":5}}
-{"id":"adguard-safari-advanced","index":1,"lane":"engine","api_or_adapter":"plan_safari_filter_list","options":{"advanced":true,"preprocessed":true},"current":{"retained":["||advanced.example^"]}}
-{"id":"adguard-safari-advanced","index":2,"lane":"engine","api_or_adapter":"plan_safari_filter_list","options":{"advanced":false,"preprocessed":true},"current":{"retained":["||classic.example^"]}}
+{"id":"adguard-safari-advanced","index":1,"lane":"host","api_or_adapter":"plan_safari_filter_list","options":{"advanced":true,"preprocessed":true},"current":{"retained":["||advanced.example^"]}}
+{"id":"adguard-safari-advanced","index":2,"lane":"host","api_or_adapter":"plan_safari_filter_list","options":{"advanced":false,"preprocessed":true},"current":{"retained":["||classic.example^"]}}
 {"id":"adguard-safari-advanced","index":3,"lane":"browser","api_or_adapter":"none","options":{}}
 {"id":"ubo-exact-catalog","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"ubo-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome"},"current":{"redirect":"noop.js","scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}}
-{"id":"ubo-exact-catalog","index":2,"lane":"static_validation","api_or_adapter":"catalog-ledger","options":{}}
+{"id":"ubo-exact-catalog","index":2,"lane":"static_validation","api_or_adapter":"catalog-counts","options":{},"current":{"redirects":51,"scriptlets":100}}
 {"id":"ubo-exact-catalog","index":3,"lane":"engine","api_or_adapter":"ubo","options":{}}
 {"id":"ubol-exact-catalog","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"ubol-exact-catalog","index":1,"lane":"static_validation","api_or_adapter":"redirects+scriptlets+validate_rule","options":{"target":"ubo_ext_chrome_mv3"},"current":{"scriptlet":"set-constant.js","valid":true,"redirect_alias":"google-ima3-dai","redirect_canonical":"google-ima-dai.js","redirect_requires_trust":true,"scriptlet_alias":"urlskip.js","scriptlet_canonical":"href-sanitizer.js","trusted_prevent_xhr":false,"redirect_alias_exact":true,"redirect_extensionless":false,"redirect_abp_priority":20,"exception_trust_bypass":true,"badfilter_trust_bypass":true}}
-{"id":"ubol-exact-catalog","index":2,"lane":"static_validation","api_or_adapter":"catalog-ledger","options":{}}
+{"id":"ubol-exact-catalog","index":2,"lane":"static_validation","api_or_adapter":"catalog-counts","options":{},"current":{"redirects":51,"scriptlets":100}}
 {"id":"ubol-exact-catalog","index":3,"lane":"engine","api_or_adapter":"ubol","options":{}}
 {"id":"ubol-gitlink","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule","options":{},"current":{"accepted":true,"kind":"comment"}}
 {"id":"ubol-gitlink","index":1,"lane":"engine","api_or_adapter":"gitlink-ledger","options":{},"current":{"child_checkout":"25949b66a46f"}}
@@ -61,7 +61,7 @@ const CHECK_CONTRACTS: &str = r###"
 {"id":"wblock-script-text-rmnt","index":2,"lane":"conversion","api_or_adapter":"convert_rule","options":{"target":"wblock_ext_safari_macos"},"current":{"generated":"example.org##+js(remove-node-text, script, ads)"}}
 {"id":"wblock-trusted-raw-js","index":0,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":false},"current":{"valid":false,"errors":["TrustRequired"]}}
 {"id":"wblock-trusted-raw-js","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"valid":true}}
-{"id":"wblock-trusted-raw-js","index":2,"lane":"conversion","api_or_adapter":"plan_wblock_raw_javascript","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":true,"lane":"host_runtime_handoff","body":"globalThis.ads = false","domains":["example.org"],"exception":false}}
+{"id":"wblock-trusted-raw-js","index":2,"lane":"host","api_or_adapter":"plan_wblock_raw_javascript","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"accepted":true,"lane":"host_runtime_handoff","body":"globalThis.ads = false","domains":["example.org"],"exception":false}}
 {"id":"wblock-trusted-raw-js","index":3,"lane":"engine","api_or_adapter":"wblock","options":{}}
 {"id":"wblock-uri-stage","index":0,"lane":"parser_ast","api_or_adapter":"parse_rule+generate_rule","options":{},"current":{"accepted":true}}
 {"id":"wblock-uri-stage","index":1,"lane":"static_validation","api_or_adapter":"validate_rule","options":{"target":"wblock_ext_safari_macos","trusted":true},"current":{"valid":true}}
@@ -912,7 +912,7 @@ fn wblock_raw_javascript_keeps_trust_and_text_conversion_boundaries() {
     );
     trusted_check.assert_current(r#"{"valid":true}"#);
 
-    let conversion = fixture_check(id, 2, "conversion");
+    let conversion = fixture_check(id, 2, "host");
     conversion.assert_api("plan_wblock_raw_javascript");
     conversion.assert_options(r#"{"target":"wblock_ext_safari_macos","trusted":true}"#);
     let handoff = plan_wblock_raw_javascript(

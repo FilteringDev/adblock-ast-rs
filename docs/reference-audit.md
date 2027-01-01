@@ -14,6 +14,15 @@ manifests:
 - `tools/regex-oracle-sources.toml`
 - `tools/extended-css-oracle-sources.toml`
 
+These exact manifests and their selected-object identities are the authority
+for reviewed pins and generated support claims. The 2027-01-01 cache audit is
+only a sanitized committed-`HEAD` and Gitlink snapshot: a descendant checkout,
+ancestry relation, unreviewed selected blob, or moving corpus never changes an
+admitted pin. `tools/committed-head-resource-sources.toml` and
+`tools/fixtures/committed-head-conformance.jsonl` are the bounded provenance and
+contract ledgers for the reviewed resource/engine snapshot, not replacement
+manifest authority.
+
 Run `python3 tools/reference_audit.py` to reproduce the inventory against
 another explicit cache. Manifest and Gitlink comparisons use committed
 `HEAD`, tree, blob, ancestry, and Gitlink object reads. Cleanliness is reported
@@ -92,11 +101,44 @@ than substituting index or working-tree data. “Dirty” is independent from
 committed object identity; neither dirty state, ancestry, missing objects, nor
 selected-blob drift alone is a parser or compatibility failure.
 
+## Committed-`HEAD` closeout
+
+The final fixture closes 18 cases over eight exact committed source heads and
+five products with 56 checks:
+
+| Evidence lane | Checks | Meaning |
+| --- | ---: | --- |
+| Parser/AST | 17 | Owned parse, AST, and generate behavior at the public Rust surface |
+| Static | 13 | Exact catalog, validation, trust, stage, and provenance facts |
+| Engine | 11 | Separately observed parser/compiler/translator/matcher results or explicit engine unavailability |
+| Host | 4 | Typed Safari list plans and wBlock raw-JavaScript handoffs owned by the caller |
+| Browser | 4 | Explicitly unavailable Safari/Brave/WebKit browser or platform execution |
+
+Forty-three checks pass against owned code or separately observed engine
+contracts. Two checks remain explicit semantic xfails for the unsupported
+AdGuard maximum-length drop and quoted-empty all-scriptlet exception. Three are
+source/provenance ledgers only: the unavailable exact uBOL child checkout, the
+external wBlock DNR-only URI-transform stage, and post-pin wBlock
+cosmetic/compiler drift. Eight engine/browser checks are unavailable. No
+ledger or unavailable result is represented as parser, compatibility, host, or
+browser success.
+
+The fixed owned/static closeout includes the exact uBO/uBOL 100-scriptlet and
+51-redirect catalogs, Brave's exact 68 redirect/scriptlet names, wBlock's
+150-scriptlet and 112-redirect catalogs, consumer hosts cardinality, exact
+modifier/delivery stages, typed wBlock/Safari host handoffs, and wBlock DNR
+trust gates and whole-action/type conflicts. The exact Brave pair is Core
+`ee3f4559181dc725b552a1b95bb40cbac80e1eb7`, vendored adblock-rust 0.14.0
+`c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9`, and resources
+`f86113be156df2728634820d8b53fbda6d7da84f`.
+
 ## Reviewed evidence admitted across the closeout
 
 | Area | Manifest snapshot | Exact reviewed evidence | Decision and boundary |
 | --- | --- | --- | --- |
 | Safari affinity/advanced gates | 2026-12-18 | Commit `aad394473df70a18e92c6ade5bb90e6cc8af4df6`; selected `AffinityRulesGrouper.swift` blob `d03fde871825173c311cdc23c4c579accf9a7f2c`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit the grouper as behavior-only evidence for bare affinity closes and current `!#safari_advanced` gating. This does not add generated support or browser execution claims. |
+| uBO/uBOL committed resource surfaces | 2027-01-01 | uBO `c25d489eaa34bf97d1188d5cf0ac1b0de0e76452` committed registrations and uBOL parent `5705e9eec17ee113608b48526857cb5f2dc73bca` selected blobs | Admit exactly 100 scriptlet and 51 redirect identities for both owned static target surfaces after focused representative alias, trust, and exception/badfilter checks. The exact uBOL child checkout is not available for engine execution. |
+| Typed host handoffs | 2026-12-18 | Reviewed wBlock raw-`#%#` list-trust facts and Safari affinity/advanced selected blobs at the admitted pins above | Admit source-ordered, typed host-owned plans for wBlock raw JavaScript and AdGuard Safari filtering. They emit neither executable JavaScript, DNR/browser JSON, installation, nor browser behavior. |
 | AdGuard shared limited values | 2026-12-10 | Commit `f7bbcc42553d8398e6a8780ef885848172f70dd5`; selected `src/helpers/limited-value-utils.ts` blob `eb01179cb6b250af0d2c17c5c9a63dde25935999`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit independently authored shared cookie/storage facts into the generated compatibility model after focused review. No GPL implementation text or payload is copied. |
 | Brave/wBlock hosts cardinality | 2027-01-01 / 2026-12-18 | Brave `adblock-rust` commit `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9`, selected `src/lists.rs` blob `e9ec880adaea6b69450efa9e6e2881aa31999d21`; wBlock commit `f00169f643a6b550c411697a0708e7f1cb0370b8`, selected `parse/network.rs` blob `7c7da6ba3242e43404e72ddda177490552906231` | Admit only the independently checked fact that each consumer accepts at most one hostname after the IP in hosts mode. The owned AST remains multi-host, Firefox remains unsupported, and no MPL/GPL parser implementation is copied. |
 | Brave resource pairing | 2027-01-01 | `adblock-resources` commit `f86113be156df2728634820d8b53fbda6d7da84f`, MPL-2.0 license blob `a612ad9813b006ce81d1ee438dd784da99a54007`, `metadata.json` blob `3d51c8a40d79b93bd9f6e26739ba88d1e48a0e50`, and generated `dist/resources.json` blob `bd7bd229875e61ebd3e05129c12eb88ed5a11a38`, paired with Brave Core `ee3f4559181dc725b552a1b95bb40cbac80e1eb7` and its exact vendored `adblock-rust` `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9` | Admit a 68-name catalog after focused parser, redirect, scriptlet, and Apple content-blocking observations pass through the exact 0.14.0 pair. Argument contracts remain unknown, and no MPL payload or implementation enters generated compatibility data. |
@@ -142,6 +184,8 @@ or match.
 | Knowledge Base chronology | The cache moved past the reviewed documentation commit and is dirty | The selected document remains exact at `HEAD`; later translations or repository movement do not broaden its authority |
 | uBOL nested child | The cached nested `uBlock` checkout is an ancestor of the declared child pins, while the parent selected blobs remain exact | The nested checkout is not an exact admitted child; require a matching Gitlink checkout before child execution |
 | Other selected drift | AdGuard ExtendedCss, tsurlfilter behavior evidence, uBO network code, and wBlock differ at refreshed `HEAD` in one or more selected objects | Keep the reviewed pins pending focused behavior review; ancestry does not refresh selected evidence |
+| wBlock post-pin cosmetic/compiler drift | `56af0e46...` moves selected cosmetic/compiler blobs while retaining the exact network parser and redirect catalog blobs from the reviewed pin | Keep the new blobs deferred for focused review; fixed owned DNR trust/conflict behavior is not claimed as head or browser execution |
+| Local corpus audits | Available corpora move independently and are not admitted source pins | Keep their parse/generate/validate aggregates descriptive and non-normative; never use them as a compatibility catalog or engine/browser result |
 | `$reason` | The refreshed product document describes product-specific support and limitations | Keep generic lexical retention and independently admitted consumer spelling-stage facts; defer a generic value semantic, cross-product compatibility, semantic validation, and conversion contract. A consumer stage row is not a generic AGTree or AdGuard contract. |
 
 ## Non-actions
@@ -157,6 +201,8 @@ This closeout does not:
 - generalize an adapter stage across engines;
 - equate parser acceptance, static support, matching, conversion, or host
   planning with browser execution;
+- execute an unavailable exact uBOL child Gitlink, or claim its engine result
+  from parent-tree evidence;
 - execute or install WebKit, Chromium, Gecko, Safari, Firefox, Brave, or any
   other browser/platform runtime;
 - admit unreviewed TypeScript AGTree behavior merely because an upstream symbol

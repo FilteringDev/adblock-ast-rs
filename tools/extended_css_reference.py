@@ -28,6 +28,8 @@ PULL_REQUEST_PATHS = {
     "CHANGELOG.md",
     "docs/architecture.md",
     "docs/reference-audit.md",
+    "src/lib.rs",
+    "tests/committed_head_conformance.rs",
 }
 
 

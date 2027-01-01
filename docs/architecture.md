@@ -80,8 +80,8 @@ The implemented stack supports five distinct contracts:
 | Host runtime | `extended_css_runtime` evaluates typed operations through caller-supplied DOM capabilities and `runtime_handoff` returns typed wBlock/Safari delivery plans | That a browser performed the plan, or that a handoff is executable by itself |
 | Browser/platform execution | Not implemented by this crate or its oracle tooling | Passing syntax, simulation, or host-planning stages cannot fill this gap |
 
-The ten conformance implementation layers reconcile to the public surface as
-follows:
+The preceding ten conformance implementation layers reconcile to the public
+surface as follows:
 
 | Layer | Implemented correction | Final public boundary |
 | --- | --- | --- |
@@ -96,10 +96,24 @@ follows:
 | 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host; Brave rejects localhost/single-label names and wBlock applies its lowercase redirect/name grammar | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
 | 10. Brave resource pairing | Exact 68-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
 
-The 2026-12-22 closeout reviewed all ten layers above. Its cached-reference
-inventory compared 33 Git worktrees' `HEAD`, exact pins, selected blobs, and
-required Gitlinks. It did not infer equivalence from a commit alone. The
-complete sanitized classification and manifest snapshot dates are in
+The 2027-01-01 stacked closeout closes every layer ending at PR #132's
+`4e86aa9`:
+
+| PR layer | Fixed closeout behavior | Evidence boundary |
+| --- | --- | --- |
+| 1. Hardened cache audit | Inventories 40 repositories/worktrees/bare caches/Gitlinks and observes seven committed Gitlinks without following worktree metadata | Committed objects only; dirty or moving `HEAD` state does not change a pin |
+| 2. Committed-HEAD contracts | Covers 18 cases and 56 checks across eight exact source `HEAD`s and five products | Parser, static, engine, typed host, and browser outcomes are independently labeled |
+| 3. Conversion alignment | Keeps exact AdGuard length bridges and lossy no-ops, and lowers the exact wBlock domain-scoped script text shape to `remove-node-text` | Owned parser/converter behavior; still-unfixed semantic xfails remain explicit |
+| 4. Engine resource alignment | Fixes uBO/uBOL 100 scriptlet and 51 redirect facts, Brave 68 redirect/scriptlet names, wBlock 150 scriptlets/112 redirects, consumer hosts cardinality, exact modifier stages, and wBlock DNR trust/conflict rejection | Static catalog/validation/conversion; no engine or browser promotion |
+| 5. Typed runtime handoffs | Returns source-aware wBlock raw-JavaScript handoffs and typed AdGuard Safari affinity/advanced list plans | Host-owned data only; no JSON manufacture, DNR installation, or JavaScript/browser execution |
+| 6. Brave 0.14 pair refresh | Requires Brave Core `ee3f4559181dc725b552a1b95bb40cbac80e1eb7`, vendored `adblock-rust` `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9`, and resources `f86113be156df2728634820d8b53fbda6d7da84f` together | Headless engine/serializer observations only; descendant upstream and Brave browser/iOS execution are unavailable |
+
+The committed-HEAD fixture has 43 passing checks, two explicit semantic xfails,
+three source/provenance ledgers, and eight unavailable engine/browser checks.
+The remaining ledgers are limited to the unavailable exact uBOL child,
+wBlock's separately observed DNR-only URI-transform stage, and post-pin wBlock
+cosmetic/compiler drift. They are not pending claims of owned Rust behavior.
+The complete sanitized classification and manifest snapshot dates are in
 [the cached reference audit](reference-audit.md). The reviewed public source
 refreshes and remaining product-specific deferrals are:
 
@@ -107,6 +121,8 @@ refreshes and remaining product-specific deferrals are:
 | --- | --- | --- | --- | --- |
 | Brave `adblock-resources` | `f86113be156df2728634820d8b53fbda6d7da84f` | 2027-01-01 | Exact MPL-2.0, `metadata.json`, and generated `dist/resources.json` blobs add five JavaScript names; focused redirect and scriptlet lookups run through the exact 0.14.0 pair | Admit only the 68 independent name facts. Do not import payloads/MPL implementation or infer argument contracts. |
 | Brave `adblock-rust` | `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9` | 2027-01-01 | Brave Core `ee3f4559181dc725b552a1b95bb40cbac80e1eb7` vendors this exact commit at `v0_14`; selected source blobs, parser/match behavior, and content-blocking translation are reviewed together | Use this exact pair; a descendant upstream checkout is not substituted for the vendored consumer object. |
+| uBO/uBOL resources | uBO `c25d489eaa34bf97d1188d5cf0ac1b0de0e76452`; uBOL parent `5705e9eec17ee113608b48526857cb5f2dc73bca` | 2027-01-01 | The reviewed committed registrations produce 100 scriptlet and 51 redirect names for both static target surfaces | Fix those owned catalog counts and representative aliases/trust facts; the exact uBOL child checkout remains unavailable for engine execution. |
+| Typed host handoffs | wBlock `f00169f643a6b550c411697a0708e7f1cb0370b8`; Safari `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | 2026-12-18 | wBlock's list-trust raw JavaScript and Safari affinity/advanced source-stage facts are covered by focused Rust plans | Expose typed host-owned data only; do not serialize DNR/browser JSON or execute JavaScript, WebKit, or Safari. |
 | uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | 2026-12-18 | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
 | AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | 2026-12-18 | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
 | AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | 2026-12-10 | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit independently authored shared limited-value facts through the generated compatibility source model. |
@@ -124,9 +140,11 @@ Conservative deferrals are explicit:
 | `$reason` | Generic network lexical retention and some exact consumer spelling-stage rows can identify the modifier | No generic value semantic, cross-product compatibility, semantic validation, or conversion contract; product-specific source rows do not broaden that boundary |
 | MV3 `$removeparam` | AdGuard/uBOL and ABP MV3 regex contexts fail closed; wBlock Safari extensions remain a separate non-MV3 source/Rust/opaque path with a WBE DNR-drop observation | No generic MV3 support or host-browser application claim |
 | Safari version | Admitted SafariConverterLib observations configure the Safari 26 target with the exact source and Swift runtime; the wBlock CLI explicitly names its `18.0` translation target | Adapter target options do not prove a host Safari/WebKit version, installation, or execution result |
+| uBOL child | The parent repository and selected parent blobs are reviewed; the owned 100-scriptlet/51-redirect catalog is fixed | The exact nested child Gitlink checkout is unavailable, so this closeout does not claim uBOL engine execution |
+| wBlock post-pin drift | The owned Rust lane split, trust gates, DNR action conflicts, 150 scriptlets, and 112 redirects are fixed | Cosmetic/compiler blobs changed after the reviewed pin and remain deferred until their exact behavior is reviewed; cache ancestry does not lift the pin |
 | Browser/platform evidence | DNR installation, `WKContentRuleListStore`, WebKit, Chromium, Gecko, Safari, Firefox, Brave, and other browser/platform execution remain unimplemented and unavailable | No headless compile, simulator, static profile, adapter observation, or host action plan is promoted to browser/platform execution |
 | AGTree gaps | The owned AST, parser, generator, converter, validator, and adapters cover only focused admitted fixtures | Any TypeScript behavior without an independently reviewed Rust contract remains unsupported or unclaimed; upstream presence is not parity evidence |
-| Local corpus workflow | Explicit clean roots, read-only drift comparison, bounded aggregate reports, and optional user-local pins | Not a reference oracle, compatibility catalog, or engine-matching test; absent roots are unavailable |
+| Local corpus workflow | Explicit clean roots, read-only drift comparison, bounded aggregate reports, and optional user-local pins | Not normative compatibility/browser evidence, a reference oracle, or an engine-matching test; absent roots are unavailable |
 
 The public API follows the conceptual AGTree v5 split:
 

@@ -9,8 +9,11 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-AUDIT_DATE = "2026-12-22"
+AUDIT_DATE = "2027-01-01"
 BRAVE_RESOURCE_SNAPSHOT_DATE = "2027-01-01"
+BRAVE_CORE_COMMIT = "ee3f4559181dc725b552a1b95bb40cbac80e1eb7"
+BRAVE_ENGINE_COMMIT = "c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9"
+BRAVE_RESOURCES_COMMIT = "f86113be156df2728634820d8b53fbda6d7da84f"
 
 
 def read(relative: str) -> str:
@@ -47,7 +50,7 @@ class DocumentationConsistencyTests(unittest.TestCase):
         self.assertIn("reviewed design-only snapshot", architecture)
         self.assertIn("not silently change copied metadata", architecture)
 
-    def test_closeout_date_and_brave_count_are_consistent(self) -> None:
+    def test_closeout_date_counts_and_brave_pair_are_consistent(self) -> None:
         documents = {
             name: read(name)
             for name in (
@@ -60,8 +63,18 @@ class DocumentationConsistencyTests(unittest.TestCase):
         for name, text in documents.items():
             self.assertIn("68", text, name)
             self.assertNotRegex(text, re.compile(r"\b(?:exact\s+)?60(?:-name|\s+names?)\b"))
-        self.assertIn(AUDIT_DATE, documents["docs/architecture.md"])
-        self.assertIn(AUDIT_DATE, documents["docs/reference-audit.md"])
+            self.assertIn(AUDIT_DATE, text, name)
+        closeout = documents["docs/architecture.md"] + documents[
+            "docs/reference-audit.md"
+        ]
+        for token in ("40", "seven", "18 cases", "56 checks", "100", "51"):
+            self.assertIn(token, closeout)
+        for commit in (
+            BRAVE_CORE_COMMIT,
+            BRAVE_ENGINE_COMMIT,
+            BRAVE_RESOURCES_COMMIT,
+        ):
+            self.assertIn(commit, closeout)
 
         regex_sources = manifest_sources("tools/regex-oracle-sources.toml")
         self.assertEqual(
@@ -121,6 +134,17 @@ class DocumentationConsistencyTests(unittest.TestCase):
         )
         for spelling in ("$reason", "WebKit", "Chromium", "Gecko"):
             self.assertIn(spelling, user_docs)
+        for deferral in (
+            "uBOL child",
+            "Safari",
+            "Brave",
+            "corpus",
+            "post-pin wBlock",
+        ):
+            self.assertRegex(
+                user_docs,
+                re.compile(re.escape(deferral), re.IGNORECASE),
+            )
         self.assertRegex(user_docs, re.compile(r"(?i)full AGTree parity.*not|not.*AGTree parity"))
 
     def test_oracle_workflows_trigger_on_reference_audit_changes(self) -> None:
@@ -128,7 +152,17 @@ class DocumentationConsistencyTests(unittest.TestCase):
             ".github/workflows/regex-oracle-conformance.yml",
             ".github/workflows/extended-css-oracle-conformance.yml",
         ):
-            self.assertIn('"docs/reference-audit.md"', read(workflow), workflow)
+            text = read(workflow)
+            for path in (
+                '"README.md"',
+                '"CONTRIBUTING.md"',
+                '"CHANGELOG.md"',
+                '"docs/architecture.md"',
+                '"docs/reference-audit.md"',
+                '"src/lib.rs"',
+                '"tests/committed_head_conformance.rs"',
+            ):
+                self.assertIn(path, text, f"{workflow}: {path}")
 
 
 if __name__ == "__main__":
