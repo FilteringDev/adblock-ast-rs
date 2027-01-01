@@ -40,7 +40,7 @@ ABP retains two facts: `Filter.fromText` admission and
 `ElemHideEmulation.parseSelector` runtime validation. Its `recognize` adapter
 stage observes only the former; later stages invoke the latter, and derived
 operator lists do not claim to serialize canonical ABP text. Brave's adapter
-instead verifies the exact Brave Core/adblock-rust 0.13.6 consumer pair,
+instead verifies the exact Brave Core/adblock-rust 0.14.0 consumer pair,
 including the identical vendored cosmetic blob, then builds a temporary
 worker and reports typed `CosmeticFilterOperator`/action enums without claiming
 canonical text. Brave iOS's content-blocking conversion remains separate from
@@ -94,7 +94,7 @@ follows:
 | 7. Regex boundaries | Context-specific, ordered consumer/stage profiles with availability diagnostics | Static classification only; external stages and browser application stay distinct |
 | 8. Brave consumer constraints | Exact paired parser/resource boundaries, including HTML/action rejection, style safety, and scriptlet/redirect lookup | No MPL implementation or payload import, browser execution, or names absent from the reviewed catalog |
 | 9. Consumer hosts cardinality | Source-reviewed Brave/wBlock one-host admission after IP at validation/conversion boundaries while the owned AST remains multi-host; Brave rejects localhost/single-label names and wBlock applies its lowercase redirect/name grammar | No parser restriction, copied consumer implementation, Firefox hosts admission, or browser execution claim |
-| 10. Brave resource pairing | Exact 63-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
+| 10. Brave resource pairing | Exact 68-name `adblock-resources` manifest paired with reviewed Brave Core and `adblock-rust` through focused redirect/scriptlet name lookups | Independent name-only facts only; payloads and per-scriptlet argument contracts remain unknown |
 
 The 2026-12-22 closeout reviewed all ten layers above. Its cached-reference
 inventory compared 33 Git worktrees' `HEAD`, exact pins, selected blobs, and
@@ -105,8 +105,8 @@ refreshes and remaining product-specific deferrals are:
 
 | Source | Admitted commit | Manifest snapshot | `HEAD` review | Decision |
 | --- | --- | --- | --- | --- |
-| Brave `adblock-resources` | `70528df4d81c381d5b8073eabe52f3a9ef64489c` | 2026-12-22 | Exact MPL-2.0, `metadata.json`, and generated `dist/resources.json` blobs add three JavaScript names; all three resolve in focused redirect and scriptlet lookups through the reviewed Brave Core/adblock-rust pair | Admit only the 63 independent name facts. Do not import payloads/MPL implementation or infer argument contracts. |
-| Brave `adblock-rust` | `1108c61472dd5a29ae56388ee936048c4fe5a69f` | 2026-12-11 | `f14703e3ceaadf340c6e7f5cbe2c4630f2d48de3` changes the selected Cargo manifest and engine blob while the selected cosmetic blob remains exact | Keep the reviewed pin until focused consumer and matching behavior is reviewed. |
+| Brave `adblock-resources` | `f86113be156df2728634820d8b53fbda6d7da84f` | 2027-01-01 | Exact MPL-2.0, `metadata.json`, and generated `dist/resources.json` blobs add five JavaScript names; focused redirect and scriptlet lookups run through the exact 0.14.0 pair | Admit only the 68 independent name facts. Do not import payloads/MPL implementation or infer argument contracts. |
+| Brave `adblock-rust` | `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9` | 2027-01-01 | Brave Core `ee3f4559181dc725b552a1b95bb40cbac80e1eb7` vendors this exact commit at `v0_14`; selected source blobs, parser/match behavior, and content-blocking translation are reviewed together | Use this exact pair; a descendant upstream checkout is not substituted for the vendored consumer object. |
 | uBlock network | `092e026a64b2e35afddd4c44bb02c65800e242b7` | 2026-12-18 | `2025c1699cb1dbdc317713e44b942db64af60143` changes the selected `static-net-filtering.js` blob while selected procedural parser/runtime blobs remain exact | Keep the admitted regex/network pin until matching and DNR behavior is reviewed; do not infer drift from cache movement alone. |
 | AdGuard Safari extended CSS | `aad394473df70a18e92c6ade5bb90e6cc8af4df6` | 2026-12-18 | The exact selected grouper blob covers bare affinity closes and current `!#safari_advanced` gating | Admit behavior-only evidence; generated compatibility and browser execution claims remain unchanged. |
 | AdGuard Scriptlets | `f7bbcc42553d8398e6a8780ef885848172f70dd5` | 2026-12-10 | The exact selected helper shared by non-trusted cookie/storage scriptlets is covered by focused cases at that object | Admit independently authored shared limited-value facts through the generated compatibility source model. |
@@ -715,18 +715,19 @@ before applying the 16-alternative translation cap. Anchored non-overlapping
 classes remain admissible.
 
 Brave is admitted as a consumer pair rather than an isolated library claim.
-The pinned Brave Core source proves its 0.13.6 vendor/runtime wiring and
-`resources.json` loading, the 0.13.6 upstream checkout is the executable Rust
-engine, and `adblock-resources` supplies the exact MIME/redirect manifest
-admitted for compatibility queries. The pinned manifest contains no
+The pinned Brave Core source proves its 0.14.0 vendor/runtime wiring and
+`resources.json` loading, the exact vendored `c69c8156...` upstream checkout is
+the executable Rust engine, and `adblock-resources` supplies the exact
+MIME/redirect manifest admitted for compatibility queries. The pinned manifest
+contains no
 scriptlet-template entries, so compatibility does not inherit uBO, ABP, or
-AdGuard scriptlet parameters or aliases. It admits the exact 63 JavaScript
+AdGuard scriptlet parameters or aliases. It admits the exact 68 JavaScript
 resource names as injectable Brave identities and redirect lookups with unknown
 argument contracts. Native request and resource observations are separate from
 the `adblock-rust` Apple serializer. Brave Core's iOS bridge is source-reviewed
-only, so a positive serializer observation is not a positive iOS consumer-path
-observation. A newer adblock-rust release or a Firefox fork cannot substitute
-for this Brave consumer pin.
+only, so a positive serializer observation is not browser, iOS, WebKit, or
+consumer-path execution evidence. A newer adblock-rust release or a Firefox
+fork cannot substitute for this Brave consumer pin.
 
 Brave rejects generic scriptlet injections and generic procedural/action
 filters, and a procedural selector list must contain one branch. wBlock also
@@ -763,8 +764,11 @@ supplies `schema`, `id`, `case`, `adapter`, `stage`, `context`, `input`,
 `subjects`, `options`, and `expected`; requests add `v` and remove only fixture
 metadata, while one response line carries `v`, `id`, and an `observation`.
 `recognize`, `compile`, and `translate` report `accepted` plus an optional
-rejection `reason`; `match` reports Boolean results aligned to `subjects`.
-Unavailable root/executable state is an execution error, not syntax evidence.
+rejection `reason`; exact Brave translation may additionally carry one
+sanitized rule with complete action, URL-filter, load-type, and resource-type
+fields. `match` reports Boolean results aligned to `subjects`. Unexpected
+translated rules or fields are protocol errors. Unavailable root/executable
+state is an execution error, not syntax evidence.
 Unsupported is the narrower adapter observation that a recognized case cannot
 be handled at a declared stage. Expected values remain adapter-specific and
 the checked-in base corpus uses an original self-test adapter, so observations

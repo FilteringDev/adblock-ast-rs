@@ -22,12 +22,39 @@ from python_protocol import (
 )
 
 
-BRAVE_CORE_COMMIT = "205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064"
-ADBLOCK_RUST_COMMIT = "1108c61472dd5a29ae56388ee936048c4fe5a69f"
-ADBLOCK_RESOURCES_COMMIT = "70528df4d81c381d5b8073eabe52f3a9ef64489c"
+BRAVE_CORE_COMMIT = "ee3f4559181dc725b552a1b95bb40cbac80e1eb7"
+ADBLOCK_RUST_COMMIT = "c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9"
+ADBLOCK_RESOURCES_COMMIT = "f86113be156df2728634820d8b53fbda6d7da84f"
 EXPECTED_RUST = "1.100.1"
 EXPECTED_NODE = "v26.14.0"
-EXPECTED_ADBLOCK_VERSION = "0.13.6"
+EXPECTED_ADBLOCK_VERSION = "0.14.0"
+EXPECTED_CORE_MANIFEST_BLOB = "57518d2391cb6b3876e72d879ec879fc4cb476d4"
+EXPECTED_UPSTREAM_MANIFEST_BLOB = (
+    "b0d271407c3006bdca5b91053e19cccfef903c58"
+)
+CONTENT_BLOCKING_BLOB = "ac593b1d47cb1c75b6b2d78aa236dc88388d1128"
+ENGINE_BLOB = "af1326dd45f40907f91e1b15ed6e513fd60a52a0"
+ABSTRACT_NETWORK_BLOB = "c3fe5aee506583f3b4316b30071430bafd6993d8"
+NETWORK_BLOB = "598d70e35b99be27431b242c417bf7f489fafe5b"
+LISTS_BLOB = "e9ec880adaea6b69450efa9e6e2881aa31999d21"
+REGEX_MANAGER_BLOB = "40ba9492640295ade31703e2135ba8ccec8cfebe"
+REQUEST_BLOB = "383b045ff6ffe94347aba44c694fca2c8d2cba2e"
+PAIRED_SOURCE_BLOBS = {
+    "src/content_blocking.rs": CONTENT_BLOCKING_BLOB,
+    "src/engine.rs": ENGINE_BLOB,
+    "src/filters/abstract_network.rs": ABSTRACT_NETWORK_BLOB,
+    "src/filters/network.rs": NETWORK_BLOB,
+    "src/lists.rs": LISTS_BLOB,
+    "src/regex_manager.rs": REGEX_MANAGER_BLOB,
+    "src/request.rs": REQUEST_BLOB,
+}
+VENDORED_ADBLOCK_PATH = (
+    Path("third_party")
+    / "rust"
+    / "chromium_crates_io"
+    / "vendor"
+    / "adblock-v0_14"
+)
 WORKER = Path(__file__).with_name("brave_worker.rs")
 
 
@@ -57,13 +84,31 @@ def run_checked(
     return result
 
 
+def require_clean_checkout(root: Path, commit: str) -> None:
+    require_head(root, commit)
+    status = run_checked(
+        [
+            "git",
+            "-C",
+            str(root),
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--ignore-submodules=all",
+        ],
+        text=True,
+    )
+    if status.stdout.strip():
+        raise AdapterUnavailableError("Brave oracle checkout is not clean")
+
+
 def require_roots() -> tuple[Path, Path, Path]:
-    brave_core = require_root("ADBLOCK_AST_BRAVE_CORE_ROOT")
-    adblock_rust = require_root("ADBLOCK_AST_ADBLOCK_RUST_ROOT")
-    resources = require_root("ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT")
-    require_head(brave_core, BRAVE_CORE_COMMIT)
-    require_head(adblock_rust, ADBLOCK_RUST_COMMIT)
-    require_head(resources, ADBLOCK_RESOURCES_COMMIT)
+    brave_core = require_root("ADBLOCK_AST_BRAVE_CORE_ROOT").resolve()
+    adblock_rust = require_root("ADBLOCK_AST_ADBLOCK_RUST_ROOT").resolve()
+    resources = require_root("ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT").resolve()
+    require_clean_checkout(brave_core, BRAVE_CORE_COMMIT)
+    require_clean_checkout(adblock_rust, ADBLOCK_RUST_COMMIT)
+    require_clean_checkout(resources, ADBLOCK_RESOURCES_COMMIT)
     return brave_core, adblock_rust, resources
 
 
@@ -80,22 +125,38 @@ def manifest_version(path: Path) -> str:
 
 
 def verify_pair(brave_core: Path, adblock_rust: Path) -> None:
-    vendored = (
-        brave_core
-        / "third_party"
-        / "rust"
-        / "chromium_crates_io"
-        / "vendor"
-        / "adblock-v0_13"
-        / "Cargo.toml"
-    )
-    upstream = adblock_rust / "Cargo.toml"
+    vendored = brave_core / VENDORED_ADBLOCK_PATH
+    upstream = adblock_rust
     if (
-        manifest_version(vendored) != EXPECTED_ADBLOCK_VERSION
-        or manifest_version(upstream) != EXPECTED_ADBLOCK_VERSION
+        manifest_version(vendored / "Cargo.toml") != EXPECTED_ADBLOCK_VERSION
+        or manifest_version(upstream / "Cargo.toml") != EXPECTED_ADBLOCK_VERSION
     ):
         raise AdapterUnavailableError(
             "Brave Core and adblock-rust versions do not match the pinned pair"
+        )
+    verify_blob(
+        brave_core,
+        VENDORED_ADBLOCK_PATH / "Cargo.toml",
+        EXPECTED_CORE_MANIFEST_BLOB,
+    )
+    verify_blob(
+        adblock_rust,
+        Path("Cargo.toml"),
+        EXPECTED_UPSTREAM_MANIFEST_BLOB,
+    )
+    for path, expected in PAIRED_SOURCE_BLOBS.items():
+        verify_blob(brave_core, VENDORED_ADBLOCK_PATH / path, expected)
+        verify_blob(adblock_rust, Path(path), expected)
+
+
+def verify_blob(root: Path, path: Path, expected: str) -> None:
+    result = run_checked(
+        ["git", "-C", str(root), "rev-parse", f"HEAD:{path.as_posix()}"],
+        text=True,
+    )
+    if result.stdout.strip() != expected:
+        raise AdapterUnavailableError(
+            "Brave Core and adblock-rust selected blobs do not match"
         )
 
 

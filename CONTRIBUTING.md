@@ -412,10 +412,10 @@ python3 tools/extended_css_oracle.py \
   --adapter brave-extended-css=tools/extended-css-oracle-adapters/brave.py
 ```
 
-The Brave adapter first verifies that exact Brave Core vendored `adblock`
-0.13.6 code matches the paired `adblock-rust` commit, then builds a temporary
-helper under `RUNNER_TEMP`; it never writes the Cargo manifest or worker into
-an admitted checkout. The GitLab ABP
+The Brave adapter first verifies that Brave Core's exact vendored `adblock`
+0.14.0 manifest and selected code blobs match the paired `adblock-rust` commit,
+then builds a temporary helper under `RUNNER_TEMP`; it never writes the Cargo
+manifest or worker into an admitted checkout. The GitLab ABP
 source remains an exact clean, shallow-free checkout moved into `RUNNER_TEMP`
 before its path variable is exposed. ABP's `recognize` stage observes only
 `Filter.fromText` admission; `parse`, `normalize`, and `analyze` separately
@@ -463,10 +463,12 @@ Every fixture has exactly `schema`, `id`, `case`, `adapter`, `stage`, `context`,
 `input`, `subjects`, `options`, and `expected`. Stage is `recognize`, `compile`,
 `translate`, or `match`; only `match` accepts a non-empty subject array and
 expects a Boolean `matches` array. Other stages expect `accepted` and, when
-false, `reason`. Fixture expectations are adapter-specific protocol results,
-not universal engine outcomes. Requests remove `schema`, `case`, and `expected`
-and add `v:1`; responses are one JSON line containing `v`, `id`, and
-`observation`.
+false, `reason`. A successful exact Brave `translate` observation may include
+one sanitized rule with complete `action`, `url_filter`, `load_type`, and
+`resource_type` fields; unexpected rules or fields are protocol errors.
+Fixture expectations are adapter-specific protocol results, not universal
+engine outcomes. Requests remove `schema`, `case`, and `expected` and add
+`v:1`; responses are one JSON line containing `v`, `id`, and `observation`.
 
 Run both source contracts through `check-repository` and `check-package`; they
 do not require oracle roots. `regex-oracle-conformance.yml` has a bounded pull-request smoke job and a
@@ -580,14 +582,15 @@ python3 tools/regex_oracle.py run \
 ```
 
 Brave is one composite oracle, not three interchangeable engines. The adapter
-requires exact Brave Core, adblock-rust 0.13.6, and `adblock-resources`
-checkouts. Brave Core's vendored version must agree with the upstream pin, the
-resource loader must reproduce `dist/resources.json`, and native and iOS
-content-blocking observations remain separate:
+requires exact Brave Core, its exact vendored adblock-rust 0.14.0 commit, and
+`adblock-resources` checkouts. Brave Core's vendored version and selected blobs
+must agree with the upstream pin, the resource loader must reproduce
+`dist/resources.json`, and native and Apple content-blocking observations
+remain separate:
 
 ```sh
 ADBLOCK_AST_BRAVE_CORE_ROOT=/path/to/brave-core \
-ADBLOCK_AST_ADBLOCK_RUST_ROOT=/path/to/adblock-rust-0.13.6 \
+ADBLOCK_AST_ADBLOCK_RUST_ROOT=/path/to/adblock-rust-0.14.0 \
 ADBLOCK_AST_ADBLOCK_RESOURCES_ROOT=/path/to/adblock-resources \
 python3 tools/regex_oracle.py run \
   --fixtures tools/fixtures/regex-oracles-brave.jsonl \

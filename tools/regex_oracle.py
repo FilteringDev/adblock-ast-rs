@@ -19,6 +19,11 @@ import threading
 import time
 from typing import Any, Mapping, Sequence
 
+if __package__:
+    from .regex_oracle_observation import validate_observation
+else:
+    from regex_oracle_observation import validate_observation
+
 
 PROTOCOL_VERSION = 1
 MAX_LINE_BYTES = 64 * 1024
@@ -209,47 +214,16 @@ def _validate_observation(
     subject_count: int,
     context: str,
 ) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise RegexOracleError(f"{context}: observation must be an object")
-    if stage == "match":
-        if set(value) != {"matches"}:
-            raise RegexOracleError(
-                f"{context}: match observation must contain only 'matches'"
-            )
-        matches = value["matches"]
-        if (
-            not isinstance(matches, list)
-            or len(matches) != subject_count
-            or any(type(match) is not bool for match in matches)
-        ):
-            raise RegexOracleError(
-                f"{context}: matches must align with subjects and contain booleans"
-            )
-        return {"matches": list(matches)}
-
-    fields = set(value)
-    if fields not in ({"accepted"}, {"accepted", "reason"}):
-        raise RegexOracleError(
-            f"{context}: observation must contain accepted and optional reason"
-        )
-    accepted = value["accepted"]
-    if type(accepted) is not bool:
-        raise RegexOracleError(f"{context}: accepted must be a boolean")
-    reason = value.get("reason")
-    if accepted:
-        if reason is not None:
-            raise RegexOracleError(
-                f"{context}: an accepted observation must not include reason"
-            )
-        return {"accepted": True}
-    if reason is None:
-        raise RegexOracleError(
-            f"{context}: a rejected observation must include reason"
-        )
-    return {
-        "accepted": False,
-        "reason": _require_text(reason, "reason", context, maximum=MAX_CASE_LENGTH),
-    }
+    return validate_observation(
+        value,
+        stage,
+        subject_count,
+        context,
+        error=RegexOracleError,
+        require_text=_require_text,
+        max_case_length=MAX_CASE_LENGTH,
+        max_string_bytes=MAX_STRING_BYTES,
+    )
 
 
 def validate_fixture(value: object, context: str = "fixture") -> FixtureCase:

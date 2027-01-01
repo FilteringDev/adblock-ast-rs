@@ -59,9 +59,9 @@ bounded status inspection could not complete.
 | AdGuard/tsurlfilter | Worktree | `696239691571` | Dirty | AGTree and AdGuard JS/DNR reference | Both pins ancestors; AGTree blobs exact; AdGuard selected-blob drift at `HEAD` |
 | AdGuard/urlfilter | Worktree | `61be1fa2c0cd` | Dirty | AdGuard Go network/regex reference | Pin ancestor; selected blobs exact |
 | brave/adblock-lists | Worktree | `6a7d61fdc806` | Dirty | Moving filter corpus | Not pinned by design |
-| brave/adblock-resources | Worktree | `f86113be156d` | Dirty | Resource and generated metadata reference | Pin ancestor; selected-blob drift at `HEAD` |
-| brave/adblock-rust | Worktree | `e164df59a751` | Dirty | Brave typed cosmetic and Rust network engine | Pins ancestors; selected-blob drift at `HEAD` |
-| brave/brave-core | Worktree | `ee3f4559181d` | Unavailable | Brave consumer wiring reference | Pins ancestors; selected-blob drift or unavailable evidence at `HEAD` |
+| brave/adblock-resources | Worktree | `f86113be156d` | Dirty | Resource and generated metadata reference | Exact pin and selected blobs; dirty working state is not used |
+| brave/adblock-rust | Worktree | `e164df59a751` | Dirty | Brave typed cosmetic and Rust network engine | Exact 0.14 pin is the Core-vendored ancestor; the selected engine blob drifts at `HEAD`, so the descendant is not substituted |
+| brave/brave-core | Worktree | `ee3f4559181d` | Unavailable | Brave consumer wiring reference | Exact pin and selected blobs; bounded cleanliness remains unavailable |
 | easylist | Worktree | `fb7c319661a9` | Dirty | Moving ABP filter corpus | Not pinned by design |
 | Eyeo/abp2dnr | Worktree | `fc7f9306c505` | Clean | ABP DNR/RE2 reference | Exact pin and selected blobs; required Gitlinks exact |
 | Eyeo/abp2dnr/abseil-cpp | Gitlink checkout | `8028a87c96d` | Clean | Required native dependency Gitlink | Exact submodule pin |
@@ -84,7 +84,7 @@ The 40 entries comprise 30 worktrees, three bare package caches, three
 initialized Gitlink worktrees, and four Gitlinks without a checkout. Nineteen
 entries have one or more admitted-manifest matches, 21 are unmatched, 27
 worktrees are dirty, five are clean, one bounded cleanliness inspection is
-unavailable, and seven entries have no applicable worktree cleanliness. Sixteen
+unavailable, and seven entries have no applicable worktree cleanliness. Fourteen
 matched entries have pin or selected-blob drift. Seven committed Gitlinks were
 observed. Five repository tree scans were incomplete because a recursive
 committed object was unavailable; the report records that limitation rather
@@ -98,8 +98,8 @@ selected-blob drift alone is a parser or compatibility failure.
 | --- | --- | --- | --- |
 | Safari affinity/advanced gates | 2026-12-18 | Commit `aad394473df70a18e92c6ade5bb90e6cc8af4df6`; selected `AffinityRulesGrouper.swift` blob `d03fde871825173c311cdc23c4c579accf9a7f2c`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit the grouper as behavior-only evidence for bare affinity closes and current `!#safari_advanced` gating. This does not add generated support or browser execution claims. |
 | AdGuard shared limited values | 2026-12-10 | Commit `f7bbcc42553d8398e6a8780ef885848172f70dd5`; selected `src/helpers/limited-value-utils.ts` blob `eb01179cb6b250af0d2c17c5c9a63dde25935999`; GPL-3.0 license blob `e72bfddabc15be5718a7cc061ac10e47741d8219` | Admit independently authored shared cookie/storage facts into the generated compatibility model after focused review. No GPL implementation text or payload is copied. |
-| Brave/wBlock hosts cardinality | 2026-12-11 / 2026-12-18 | Brave `adblock-rust` commit `1108c61472dd5a29ae56388ee936048c4fe5a69f`, selected `src/lists.rs` blob `9b502959d2461c4b3ef1f76d442c90032009f267`; wBlock commit `f00169f643a6b550c411697a0708e7f1cb0370b8`, selected `parse/network.rs` blob `7c7da6ba3242e43404e72ddda177490552906231` | Admit only the independently checked fact that each consumer accepts at most one hostname after the IP in hosts mode. The owned AST remains multi-host, Firefox remains unsupported, and no MPL/GPL parser implementation is copied. |
-| Brave resource pairing | 2026-12-22 | `adblock-resources` commit `70528df4d81c381d5b8073eabe52f3a9ef64489c`, MPL-2.0 license blob `a612ad9813b006ce81d1ee438dd784da99a54007`, `metadata.json` blob `557a4ae991632af9407aba030595c68fdebadfdb`, and generated `dist/resources.json` blob `4ebcae8d087fd3cefa5c685a6224c50c932827a7`, paired with Brave Core `205f36d6a4f3a7894682e7b5c4a0df6dcdd3c064` and `adblock-rust` `1108c61472dd5a29ae56388ee936048c4fe5a69f` | Admit a 63-name catalog after the three added JavaScript resource names resolve in all six focused redirect/scriptlet lookups. Argument contracts remain unknown, and no MPL payload or implementation enters generated compatibility data. |
+| Brave/wBlock hosts cardinality | 2027-01-01 / 2026-12-18 | Brave `adblock-rust` commit `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9`, selected `src/lists.rs` blob `e9ec880adaea6b69450efa9e6e2881aa31999d21`; wBlock commit `f00169f643a6b550c411697a0708e7f1cb0370b8`, selected `parse/network.rs` blob `7c7da6ba3242e43404e72ddda177490552906231` | Admit only the independently checked fact that each consumer accepts at most one hostname after the IP in hosts mode. The owned AST remains multi-host, Firefox remains unsupported, and no MPL/GPL parser implementation is copied. |
+| Brave resource pairing | 2027-01-01 | `adblock-resources` commit `f86113be156df2728634820d8b53fbda6d7da84f`, MPL-2.0 license blob `a612ad9813b006ce81d1ee438dd784da99a54007`, `metadata.json` blob `3d51c8a40d79b93bd9f6e26739ba88d1e48a0e50`, and generated `dist/resources.json` blob `bd7bd229875e61ebd3e05129c12eb88ed5a11a38`, paired with Brave Core `ee3f4559181dc725b552a1b95bb40cbac80e1eb7` and its exact vendored `adblock-rust` `c69c8156e8eaa3bdf66545127e3c1915fe7dd7a9` | Admit a 68-name catalog after focused parser, redirect, scriptlet, and Apple content-blocking observations pass through the exact 0.14.0 pair. Argument contracts remain unknown, and no MPL payload or implementation enters generated compatibility data. |
 | wBlock delivery and trust lanes | 2026-12-18 | Commit `f00169f643a6b550c411697a0708e7f1cb0370b8`; selected `parse/cosmetic.rs` blob `3b91b3cdcdd362a5b61330d725652e1f45cf87da`, `compile/mod.rs` blob `d83c4f89139761bfd2387a8d9508e34237505477`, `RemoveParamDNRRuleGenerator.swift` blob `2e33673f934717f3d8e6012f913b27b9f20cac3e`, `RedirectDNRRules.swift` blob `e0c0ffc4b384e9c7936dd2db77223bf137ee3aa0`, and `RedirectResourceCatalog.swift` blob `e1782228982ebdadf9e18247a96f78ee0992422d`; GPL-3.0-or-later license blob `f288702d2fa16d3cdf0035b15a9fcbc552cd88e7` | Admit independently authored facts only: native WebKit versus extension-runtime/drop boundaries, trusted-list and limited-value gating, and Safari DNR redirect/removeparam/uritransform handling with its 112 redirect names. `redirect-rule` depends on whole-list context and is not admitted for a single rule. No GPL implementation or payload is copied. |
 | AdGuard product documentation | 2026-12-09 | Commit `d02b3373b231fbe2ac34e967d1d8b5278d3d63bc`; selected documentation blob `afaa10b183012a23f72d332774ebd65b4aad5931`; `UNDECLARED-REFERENCE-ONLY` | Refresh the exact documentation source after review of the changed `$reason`, exception-precedence, MV3 `$removeparam`, and `!#include` descriptions. Documentation remains product evidence, not a generic semantic or conversion contract. |
 
@@ -120,8 +120,9 @@ reviewed.
 - `abp2dnr` and its required RE2 and Abseil Gitlinks remain exact pins.
 - Firefox's selected ETP engine and Content Classifier wrapper blobs remain
   exact despite unrelated top-level movement and dirty cache state.
-- Brave Core's refreshed `HEAD` does not establish the reviewed selected
-  objects, and its bounded cleanliness result remains unavailable.
+- Brave Core's refreshed `HEAD` is the reviewed exact consumer pin. Its vendor
+  objects match the exact upstream 0.14.0 commit, while bounded cache
+  cleanliness remains unavailable and is not a source of evidence.
 - uBO's selected procedural parser and MV2 runtime remain exact for the
   extended-CSS pin. The separate regex/network pin still detects the selected
   `static-net-filtering.js` drift.
@@ -135,12 +136,12 @@ or match.
 
 | Area | Exact observation | Current contract decision |
 | --- | --- | --- |
-| Brave engine and resources | Refreshed committed `HEAD`s change selected `adblock-rust` and resource objects, while the parent repository remains dirty | Keep the reviewed pins; require separate focused consumer, storage, and matching evidence before refresh |
+| Brave engine and resources | The refreshed Core pin vendors `adblock-rust` `c69c8156...`, while `adblock-resources` `f86113be...` supplies 68 names | Use the exact committed pair and exact resource bundle; do not substitute descendant upstream `adblock-rust`, infer browser/iOS execution, or treat dirty cache state as evidence |
 | Eyeo chronology | The refreshed `eyeo/extensions` `HEAD` is dirty and selected parser/cosmetic/DNR evidence differs; its `abp2dnr` parent and required Gitlinks remain exact | Do not promote the extensions cache `HEAD`; preserve the exact native dependency evidence |
 | Scriptlets chronology | The cache moved past the reviewed shared-value commit and is dirty | The selected reviewed blobs remain exact at `HEAD`, but later unrelated movement is not a pin change |
 | Knowledge Base chronology | The cache moved past the reviewed documentation commit and is dirty | The selected document remains exact at `HEAD`; later translations or repository movement do not broaden its authority |
 | uBOL nested child | The cached nested `uBlock` checkout is an ancestor of the declared child pins, while the parent selected blobs remain exact | The nested checkout is not an exact admitted child; require a matching Gitlink checkout before child execution |
-| Other selected drift | AdGuard ExtendedCss, tsurlfilter behavior evidence, uBO network code, Brave Core, and wBlock differ at refreshed `HEAD` in one or more selected objects | Keep the reviewed pins pending focused behavior review; ancestry does not refresh selected evidence |
+| Other selected drift | AdGuard ExtendedCss, tsurlfilter behavior evidence, uBO network code, and wBlock differ at refreshed `HEAD` in one or more selected objects | Keep the reviewed pins pending focused behavior review; ancestry does not refresh selected evidence |
 | `$reason` | The refreshed product document describes product-specific support and limitations | Keep generic lexical retention and independently admitted consumer spelling-stage facts; defer a generic value semantic, cross-product compatibility, semantic validation, and conversion contract. A consumer stage row is not a generic AGTree or AdGuard contract. |
 
 ## Non-actions
