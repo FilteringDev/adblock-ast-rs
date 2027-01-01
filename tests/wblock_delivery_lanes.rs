@@ -2,6 +2,7 @@ use adblock_ast::compatibility_tables::{ResourceType, SpecificPlatform, redirect
 use adblock_ast::converter::{ConversionOptions, convert_rule};
 use adblock_ast::errors::{ConversionErrorKind, ValidationErrorKind};
 use adblock_ast::generator::generate_rule;
+use adblock_ast::nodes::{CosmeticRule, Parameter, PseudoClassArgument, Rule, SimpleSelector};
 use adblock_ast::parser::{ParserOptions, parse_rule};
 use adblock_ast::validator::{ValidationOptions, validate_rule};
 
@@ -141,6 +142,196 @@ fn scriptlet_conversion_emits_only_admitted_ubo_spellings() {
             error.kind(),
             ConversionErrorKind::UnsupportedScriptlet,
             "{input}: {error:?}"
+        );
+    }
+}
+
+#[test]
+fn exact_domain_scoped_script_text_html_lowers_through_scriptlet_conversion() {
+    for (input, output, semantic_text) in [
+        (
+            "example.org##^script:has-text(ads)",
+            "example.org##+js(remove-node-text, script, ads)",
+            "ads",
+        ),
+        (
+            "example.org##^script:has-text(/ads/)",
+            "example.org##+js(remove-node-text, script, /ads/)",
+            "/ads/",
+        ),
+        (
+            r#"example.org##^script:has-text("/ads/")"#,
+            r"example.org##+js(remove-node-text, script, \/ads\/)",
+            r"\/ads\/",
+        ),
+        (
+            r#"example.org##^script:has-text("a.b[0]+$")"#,
+            r"example.org##+js(remove-node-text, script, a\.b\[0\]\+\$)",
+            r"a\.b\[0\]\+\$",
+        ),
+        (
+            "example.org##^script:has-text(' foo ')",
+            "example.org##+js(remove-node-text, script, ' foo ')",
+            " foo ",
+        ),
+        (
+            "example.org##^script:has-text( ads )",
+            "example.org##+js(remove-node-text, script, ads)",
+            "ads",
+        ),
+        (
+            r#"example.org##^script:has-text(" /ads/ ")"#,
+            r"example.org##+js(remove-node-text, script, ' \/ads\/ ')",
+            " \\/ads\\/ ",
+        ),
+    ] {
+        let rule = parse_rule(
+            input,
+            &ParserOptions {
+                parse_html_filtering_bodies: true,
+                ..ParserOptions::default()
+            },
+        )
+        .expect("structured wBlock HTML input");
+        let result = convert_rule(
+            &rule,
+            &ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos),
+        )
+        .unwrap_or_else(|error| panic!("{input}: {error:?}"));
+        assert!(result.converted);
+        assert_eq!(result.rules.len(), 1);
+        assert_eq!(
+            generate_rule(&result.rules[0]).expect("generated scriptlet"),
+            output,
+            "{input}"
+        );
+
+        let reparsed = parse_rule(output, &ParserOptions::default())
+            .unwrap_or_else(|error| panic!("{output}: {error:?}"));
+        let Rule::Cosmetic(CosmeticRule::Scriptlet(scriptlet)) = reparsed else {
+            panic!("{output} must parse as a scriptlet")
+        };
+        let Some(Parameter::Value(text_match)) = scriptlet
+            .body
+            .children
+            .first()
+            .and_then(|call| call.children.get(2))
+        else {
+            panic!("{output} must contain a text-match argument")
+        };
+        assert_eq!(text_match.value, semantic_text, "{input}");
+    }
+}
+
+#[test]
+fn wblock_html_lowering_rejects_non_exact_shapes_and_values() {
+    let options = ConversionOptions::new(SpecificPlatform::WblockExtSafariMacos);
+    for input in [
+        "##^script:has-text(ads)",
+        "~example.org##^script:has-text(ads)",
+        "example.*##^script:has-text(ads)",
+        "example.org#@#^script:has-text(ads)",
+        "example.org##^div:has-text(ads)",
+        "example.org##^script:contains(ads)",
+        r"example.org##^scr\ipt:has-text(ads)",
+        r"example.org##^script:has\-text(ads)",
+        "example.org##^script:has-text(foo,bar)",
+        "example.org##^script.foo:has-text(ads)",
+        "example.org##^script:has-text(ads):hover",
+        "example.org##^script:has-text(ads) > div",
+        "example.org##^script:has-text(ads),script:has-text(other)",
+        "example.org##^div",
+        "example.org$$div.ad",
+    ] {
+        let parser = ParserOptions {
+            parse_html_filtering_bodies: true,
+            ..ParserOptions::default()
+        };
+        let parsed = parse_rule(input, &parser).unwrap_or_else(|error| {
+            panic!("{input} should parse before fail-closed conversion: {error:?}")
+        });
+        let error = match convert_rule(&parsed, &options) {
+            Ok(result) => panic!("{input}: unexpectedly {result:?}"),
+            Err(error) => error,
+        };
+        assert_eq!(
+            error.kind(),
+            ConversionErrorKind::UnsupportedSyntax,
+            "{input}: {error:?}"
+        );
+    }
+
+    for input in [
+        "example.org##^script:has-text()",
+        r#"example.org##^script:has-text("ads""#,
+        "example.org##^script:has-text(ads):remove()",
+        "example.org##^script:has-text(/[/)",
+    ] {
+        assert!(
+            parse_rule(
+                input,
+                &ParserOptions {
+                    parse_html_filtering_bodies: true,
+                    ..ParserOptions::default()
+                },
+            )
+            .is_err(),
+            "{input} must fail closed during structured parsing"
+        );
+    }
+    let invalid_regex = "example.org##^script:has-text(/ads/z)";
+    let source = parse_rule(
+        invalid_regex,
+        &ParserOptions {
+            parse_html_filtering_bodies: true,
+            ..ParserOptions::default()
+        },
+    )
+    .expect("unsupported regex must still parse as source HTML");
+    let error = convert_rule(&source, &options).expect_err("target must reject regex flags");
+    assert_eq!(error.kind(), ConversionErrorKind::InvalidRule);
+}
+
+#[test]
+fn wblock_source_html_preserves_literal_versus_regex_has_text_typing() {
+    for (input, is_regex) in [
+        ("example.org##^script:has-text(/ads/)", true),
+        (r#"example.org##^script:has-text("/ads/")"#, false),
+    ] {
+        let source = parse_rule(
+            input,
+            &ParserOptions {
+                parse_html_filtering_bodies: true,
+                ..ParserOptions::default()
+            },
+        )
+        .expect("structured source");
+        let Rule::Cosmetic(CosmeticRule::HtmlFiltering(html)) = source else {
+            panic!("{input} must be HTML filtering")
+        };
+        let Some(SimpleSelector::PseudoClass(pseudo)) = html
+            .body
+            .parsed_selector
+            .as_ref()
+            .and_then(|selector| selector.children.first())
+            .and_then(|complex| complex.compounds.first())
+            .and_then(|compound| compound.children.last())
+        else {
+            panic!("{input} must end in has-text")
+        };
+        assert_eq!(
+            matches!(
+                &pseudo.argument,
+                Some(PseudoClassArgument::Raw(argument))
+                    if !adblock_ast::validator::regex::analyze_regex(
+                        argument.value.as_str(),
+                        adblock_ast::regex::RegexContext::ProceduralSelector,
+                        adblock_ast::regex::RegexProfile::ecmascript_legacy(),
+                    )
+                    .is_present()
+            ),
+            !is_regex,
+            "{input}"
         );
     }
 }

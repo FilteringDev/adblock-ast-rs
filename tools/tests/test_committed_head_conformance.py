@@ -269,7 +269,7 @@ class CommittedHeadConformanceTest(unittest.TestCase):
                     self.assertIn("reason", check["expected"])
                 if check["disposition"] == "ledger":
                     self.assertIn("desired_head", check["expected"])
-        self.assertGreaterEqual(xfail_count, 10)
+        self.assertGreaterEqual(xfail_count, 8)
         self.assertGreaterEqual(unavailable_count, 7)
         rust = RUST_TEST.read_text(encoding="utf-8")
         self.assertNotIn("#[ignore", rust)
