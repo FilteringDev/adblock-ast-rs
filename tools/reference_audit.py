@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Inventory cached Git references and compare them with admitted manifests."""
-
 from __future__ import annotations
-
 import argparse
 from dataclasses import dataclass
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import selectors
 import subprocess
@@ -15,20 +13,22 @@ import sys
 import time
 from typing import Any, Sequence
 from urllib.parse import urlsplit
-
 if __package__:
     from .reference_check_common import ManifestError, SourceSpec, OracleSourceSpec
     from .reference_check_manifest import load_manifest, load_oracle_manifest
 else:
     from reference_check_common import ManifestError, SourceSpec, OracleSourceSpec
     from reference_check_manifest import load_manifest, load_oracle_manifest
-
-
 SCHEMA_VERSION = 1
 MAX_REPORT_BYTES = 4 * 1024 * 1024
 MAX_REPOSITORIES = 256
 MAX_TRAVERSAL_ENTRIES = 1_000_000
 MAX_GIT_OUTPUT_BYTES = 256 * 1024
+MAX_GIT_TREE_OUTPUT_BYTES = 128 * 1024 * 1024
+MAX_GIT_TREE_ENTRIES = 1_000_000
+MAX_GITLINKS = 16_384
+MAX_ALTERNATES_BYTES = 256 * 1024
+MAX_METADATA_ENTRIES = 250_000
 DEFAULT_GIT_TIMEOUT = 30.0
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}\Z")
 DEFAULT_MANIFESTS = (
@@ -36,44 +36,25 @@ DEFAULT_MANIFESTS = (
     Path("tools/regex-oracle-sources.toml"),
     Path("tools/extended-css-oracle-sources.toml"),
 )
-
-
-class ReferenceAuditError(Exception):
-    """An invalid input or bounded audit failure."""
-
-
+class ReferenceAuditError(Exception): """An invalid input or bounded audit failure."""
 @dataclass(frozen=True)
-class AuditSubmodule:
-    path: str
-    repository: str
-    checkout: str
-    commit: str
-
-
+class AuditSubmodule: path: str; repository: str; checkout: str; commit: str
 @dataclass(frozen=True)
-class AuditBlob:
-    path: str
-    sha: str
-
-
+class AuditBlob: path: str; sha: str
 @dataclass(frozen=True)
 class AuditSource:
-    manifest: str
-    key: str
-    repository: str
-    checkout: str
-    commit: str
-    blobs: tuple[AuditBlob, ...]
-    submodules: tuple[AuditSubmodule, ...]
-
-
+    manifest: str; key: str; repository: str; checkout: str; commit: str
+    blobs: tuple[AuditBlob, ...]; submodules: tuple[AuditSubmodule, ...]
 @dataclass(frozen=True)
-class _GitResult:
-    returncode: int
-    stdout: bytes
-    reason: str | None
-
-
+class _GitResult: returncode: int; stdout: bytes; reason: str | None
+@dataclass(frozen=True)
+class _Repository: relative: str; root: Path
+@dataclass
+class _GitInventory: output_bytes: int = 0; entries: int = 0; gitlinks: int = 0
+@dataclass(frozen=True)
+class _Gitlink:
+    parent_relative: str; parent_sources: tuple[AuditSource, ...]
+    path: str; commit: str; repository: str | None
 def _stop_process(process: subprocess.Popen[bytes]) -> None:
     if process.poll() is None:
         process.kill()
@@ -81,8 +62,22 @@ def _stop_process(process: subprocess.Popen[bytes]) -> None:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired as error:
         raise ReferenceAuditError("git process could not be stopped") from error
-
-
+def _git_environment() -> dict[str, str]:
+    environment = os.environ.copy()
+    for name in tuple(environment):
+        if name.startswith("GIT_"):
+            environment.pop(name)
+    environment.update(GIT_NO_REPLACE_OBJECTS="1", GIT_NO_LAZY_FETCH="1",
+                       GIT_GRAFT_FILE=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                       GIT_CONFIG_GLOBAL=os.devnull, GIT_OPTIONAL_LOCKS="0",
+                       GIT_TERMINAL_PROMPT="0")
+    return environment
+def _git_process(root: Path, arguments: Sequence[str]) -> subprocess.Popen[bytes]:
+    command = ["git", "-c", "safe.bareRepository=all",
+               "-c", "core.fsmonitor=false", "-C", os.fspath(root), *arguments]
+    return subprocess.Popen(command, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            env=_git_environment())
 def _bounded_git(
     root: Path,
     arguments: Sequence[str],
@@ -90,12 +85,7 @@ def _bounded_git(
     timeout: float = DEFAULT_GIT_TIMEOUT,
 ) -> _GitResult:
     try:
-        process = subprocess.Popen(
-            ["git", "-C", os.fspath(root), *arguments],
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
-        )
+        process = _git_process(root, arguments)
     except (OSError, ValueError) as error:
         raise ReferenceAuditError("git command could not be started") from error
     assert process.stdout is not None
@@ -137,8 +127,6 @@ def _bounded_git(
         if process.poll() is None:
             _stop_process(process)
     return _GitResult(process.returncode or 0, bytes(output), reason)
-
-
 def _decode(result: _GitResult) -> str | None:
     if result.reason is not None or result.returncode != 0:
         return None
@@ -146,15 +134,135 @@ def _decode(result: _GitResult) -> str | None:
         value = result.stdout.decode("utf-8", errors="strict").strip()
     except UnicodeDecodeError:
         return None
-    if any(ord(character) < 0x20 or ord(character) == 0x7F for character in value):
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in value):
         return None
     return value
-
-
-def _git_text(root: Path, *arguments: str) -> str | None:
-    return _decode(_bounded_git(root, arguments))
-
-
+def _git_text(root: Path, *arguments: str) -> str | None: return _decode(_bounded_git(root, arguments))
+def _gitlinks(
+    root: Path, inventory: _GitInventory,
+) -> tuple[tuple[tuple[str, str], ...], bool]:
+    try:
+        process = _git_process(
+            root,
+            ["ls-tree", "-r", "-z", "--full-tree", "HEAD"],
+        )
+    except (OSError, ValueError) as error:
+        raise ReferenceAuditError("git command could not be started") from error
+    assert process.stdout is not None
+    selector = selectors.DefaultSelector()
+    pending = bytearray()
+    links: list[tuple[str, str]] = []
+    reason: str | None = None
+    deadline = time.monotonic() + DEFAULT_GIT_TIMEOUT
+    try:
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                reason = "timeout"
+                break
+            events = selector.select(min(remaining, 0.2))
+            if events:
+                chunk = process.stdout.read1(4096)
+                if chunk:
+                    inventory.output_bytes += len(chunk)
+                    pending.extend(chunk)
+                    if inventory.output_bytes > MAX_GIT_TREE_OUTPUT_BYTES:
+                        reason = "output_limit"
+                        break
+                    while b"\0" in pending:
+                        raw, _, remainder = pending.partition(b"\0")
+                        pending = bytearray(remainder)
+                        inventory.entries += 1
+                        if inventory.entries > MAX_GIT_TREE_ENTRIES:
+                            reason = "entry_limit"
+                            break
+                        if not raw.startswith(b"160000 commit "):
+                            continue
+                        metadata, separator, path_bytes = raw.partition(b"\t")
+                        fields = metadata.split(b" ")
+                        if separator != b"\t" or len(fields) != 3:
+                            raise ReferenceAuditError("git returned an invalid tree record")
+                        try:
+                            commit = fields[2].decode("ascii", errors="strict")
+                            path = path_bytes.decode("utf-8", errors="strict")
+                        except UnicodeDecodeError as error:
+                            raise ReferenceAuditError(
+                                "git returned a non-UTF-8 Gitlink"
+                            ) from error
+                        if not SHA_PATTERN.fullmatch(commit):
+                            raise ReferenceAuditError("git returned an invalid Gitlink")
+                        inventory.gitlinks += 1
+                        if inventory.gitlinks > MAX_GITLINKS:
+                            raise ReferenceAuditError(
+                                "Gitlink inventory exceeded the aggregate link bound"
+                            )
+                        links.append((path, commit))
+                    if reason is not None:
+                        break
+                elif process.poll() is not None:
+                    break
+            elif process.poll() is not None:
+                break
+        if reason is not None:
+            _stop_process(process)
+        else:
+            try:
+                process.wait(timeout=max(0.001, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                reason = "timeout"
+                _stop_process(process)
+    finally:
+        selector.close()
+        process.stdout.close()
+        if process.poll() is None:
+            _stop_process(process)
+    if reason is not None:
+        raise ReferenceAuditError("Gitlink inventory exceeded a bound")
+    if pending:
+        raise ReferenceAuditError("git returned an unterminated tree record")
+    return tuple(links), process.returncode == 0
+def _committed_gitmodules(root: Path) -> dict[str, str]:
+    result = _bounded_git(
+        root,
+        [
+            "config",
+            "-z",
+            "--blob",
+            "HEAD:.gitmodules",
+            "--get-regexp",
+            r"^submodule\..*\.(path|url)$",
+        ],
+    )
+    if result.returncode == 1 and result.stdout == b"":
+        return {}
+    if result.reason is not None or result.returncode != 0:
+        return {}
+    entries: dict[str, dict[str, str]] = {}
+    for raw in result.stdout.split(b"\0"):
+        if not raw:
+            continue
+        key_bytes, separator, value_bytes = raw.partition(b"\n")
+        if not separator:
+            continue
+        try:
+            key = key_bytes.decode("utf-8", errors="strict")
+            value = value_bytes.decode("utf-8", errors="strict")
+        except UnicodeDecodeError:
+            continue
+        if key.endswith(".path"):
+            entries.setdefault(key.removesuffix(".path"), {})["path"] = value
+        elif key.endswith(".url"):
+            entries.setdefault(key.removesuffix(".url"), {})["url"] = value
+    repositories: dict[str, str] = {}
+    for values in entries.values():
+        path = values.get("path")
+        url = values.get("url")
+        if path is not None and url is not None:
+            checkout = _normalize_checkout(url)
+            if checkout is not None:
+                repositories[path] = checkout
+    return repositories
 def _normalize_checkout(value: str) -> str | None:
     raw = value.strip()
     if raw.startswith("git@") and ":" in raw:
@@ -176,15 +284,11 @@ def _normalize_checkout(value: str) -> str | None:
     ):
         return None
     return f"{host.casefold()}/{path.casefold()}"
-
-
 def _manifest_label(path: Path, project_root: Path) -> str:
     try:
         return path.resolve().relative_to(project_root).as_posix()
     except (OSError, RuntimeError, ValueError):
         return path.name
-
-
 def _standard_source(manifest: str, source: SourceSpec) -> AuditSource:
     return AuditSource(
         manifest=manifest,
@@ -195,8 +299,6 @@ def _standard_source(manifest: str, source: SourceSpec) -> AuditSource:
         blobs=tuple(AuditBlob(blob.path, blob.sha) for blob in source.blobs),
         submodules=(),
     )
-
-
 def _oracle_source(manifest: str, source: OracleSourceSpec) -> AuditSource:
     return AuditSource(
         manifest=manifest,
@@ -215,8 +317,6 @@ def _oracle_source(manifest: str, source: OracleSourceSpec) -> AuditSource:
             for item in source.submodules
         ),
     )
-
-
 def _load_sources(
     manifest_paths: Sequence[Path],
     project_root: Path,
@@ -238,8 +338,6 @@ def _load_sources(
     if len(manifest_paths) != len(set(map(os.fspath, manifest_paths))):
         raise ReferenceAuditError("manifest paths must be unique")
     return tuple(sources)
-
-
 def _resolved_external_root(value: Path, project_root: Path) -> Path:
     try:
         root = value.expanduser().resolve()
@@ -255,38 +353,193 @@ def _resolved_external_root(value: Path, project_root: Path) -> Path:
     ):
         raise ReferenceAuditError("audit root must exist outside the project")
     return root
-
-
-def _discover_repositories(root: Path) -> tuple[tuple[str, Path], ...]:
-    discovered: list[tuple[str, Path]] = []
+def _contained(path: Path, root: Path) -> Path:
+    try:
+        resolved = path.resolve(strict=True)
+    except (OSError, RuntimeError) as error:
+        raise ReferenceAuditError("Git metadata could not be resolved") from error
+    if resolved != root and root not in resolved.parents:
+        raise ReferenceAuditError("Git metadata must remain inside the audit root")
+    return resolved
+def _git_path_file(path: Path, root: Path) -> Path:
+    try:
+        value = _contained(path, root).read_bytes()
+        text = value.decode("utf-8", errors="strict").removesuffix("\n")
+    except (OSError, UnicodeDecodeError) as error:
+        raise ReferenceAuditError("Git path metadata could not be read") from error
+    if len(value) > 4096 or not text or any(c in text for c in "\n\r\0"):
+        raise ReferenceAuditError("Git path metadata is invalid")
+    return Path(text)
+def _validate_tree(path: Path, root: Path, seen: set[Path], counter: list[int]) -> None:
+    pending = [_contained(path, root)]
+    while pending:
+        current = _contained(pending.pop(), root)
+        if current in seen:
+            continue
+        seen.add(current)
+        counter[0] += 1
+        if counter[0] > MAX_METADATA_ENTRIES:
+            raise ReferenceAuditError("Git metadata exceeded the entry bound")
+        if not current.is_dir():
+            continue
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    counter[0] += 1
+                    if counter[0] > MAX_METADATA_ENTRIES:
+                        raise ReferenceAuditError("Git metadata exceeded the entry bound")
+                    pending.append(_contained(Path(entry.path), root))
+        except OSError as error:
+            raise ReferenceAuditError("Git metadata could not be traversed") from error
+def _config_paths(config: Path, base: Path, root: Path) -> None:
+    if not config.exists() and not config.is_symlink(): return
+    try:
+        value = _contained(config, root).read_bytes()
+        text = value.decode("utf-8", errors="strict")
+    except (OSError, UnicodeDecodeError) as error:
+        raise ReferenceAuditError("Git config could not be validated") from error
+    if len(value) > MAX_GIT_OUTPUT_BYTES:
+        raise ReferenceAuditError("Git config exceeded its byte bound")
+    if any(
+        line.lstrip().startswith(("#", ";"))
+        or line.rstrip().endswith("\\")
+        or "#" in line
+        or ";" in line
+        for line in text.splitlines()
+    ):
+        raise ReferenceAuditError("Git config contains unsupported syntax")
+    section = ""
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("["):
+            match = re.match(r"\[\s*([A-Za-z0-9_.-]+)", stripped)
+            section = match.group(1).casefold() if match else ""
+            continue
+        match = re.match(r"([A-Za-z0-9_.-]+)\s*(?:=\s*(.*))?", stripped)
+        if not match:
+            continue
+        key, raw = match.group(1).casefold(), (match.group(2) or "").strip()
+        if section.startswith("include"):
+            raise ReferenceAuditError("Git config includes are not allowed")
+        if section != "core" or key != "worktree":
+            continue
+        if raw.startswith('"'):
+            try:
+                decoded = json.loads(raw)
+            except (json.JSONDecodeError, ValueError) as error:
+                raise ReferenceAuditError("Git core.worktree is invalid") from error
+            raw = decoded if isinstance(decoded, str) else ""
+        if not raw or "\0" in raw:
+            raise ReferenceAuditError("Git core.worktree is invalid")
+        if raw.startswith("~") or "%(" in raw or "\\" in raw:
+            raise ReferenceAuditError("Git core.worktree expansion is not supported")
+        _contained(Path(raw) if Path(raw).is_absolute() else base / raw, root)
+def _validate_repository_layout(
+    repository: Path, root: Path,
+    *,
+    bare: bool,
+    seen: set[Path],
+    counter: list[int],
+) -> None:
+    if bare:
+        git_directory = repository
+    else:
+        dot_git = repository / ".git"
+        if dot_git.is_dir():
+            git_directory = dot_git
+        else:
+            git_file = _git_path_file(dot_git, root).as_posix()
+            if not git_file.startswith("gitdir: "):
+                raise ReferenceAuditError("Git file is invalid")
+            git_directory = repository / git_file.removeprefix("gitdir: ")
+    git_directory = _contained(git_directory, root)
+    common_file = git_directory / "commondir"
+    common = (
+        git_directory / _git_path_file(common_file, root)
+        if common_file.exists() or common_file.is_symlink()
+        else git_directory
+    )
+    common = _contained(common, root)
+    _contained(repository, root)
+    for path in (git_directory, common, common / "objects"):
+        _validate_tree(path, root, seen, counter)
+    for config in (common / "config", git_directory / "config.worktree"):
+        _config_paths(config, git_directory, root)
+    worktrees = common / "worktrees"
+    if worktrees.exists():
+        for entry in worktrees.iterdir():
+            pointer = entry / "gitdir"
+            if pointer.exists() or pointer.is_symlink():
+                gitfile = _git_path_file(pointer, root)
+                _contained(gitfile if gitfile.is_absolute() else entry / gitfile, root)
+    pending = [_contained(common / "objects", root)]
+    alternate_seen: set[Path] = set()
+    alternate_bytes = 0
+    while pending:
+        objects = pending.pop()
+        if objects in alternate_seen:
+            continue
+        alternate_seen.add(objects)
+        alternate_file = objects / "info" / "alternates"
+        if not alternate_file.exists() and not alternate_file.is_symlink():
+            continue
+        alternate_file = _contained(alternate_file, root)
+        try:
+            data = alternate_file.read_bytes()
+            lines = data.decode("utf-8", errors="strict").splitlines()
+        except (OSError, UnicodeDecodeError) as error:
+            raise ReferenceAuditError("Git alternates could not be read") from error
+        alternate_bytes += len(data)
+        if alternate_bytes > MAX_ALTERNATES_BYTES:
+            raise ReferenceAuditError("Git alternates exceeded their bound")
+        for line in lines:
+            if not line or "\0" in line:
+                raise ReferenceAuditError("Git alternates are invalid")
+            alternate = objects / line
+            alternate = _contained(alternate, root)
+            _validate_tree(alternate, root, seen, counter)
+            pending.append(alternate)
+def _discover_repositories(root: Path) -> tuple[_Repository, ...]:
+    discovered: list[_Repository] = []
     traversed = 0
-
+    metadata_seen: set[Path] = set()
+    metadata_counter = [0]
     def onerror(error: OSError) -> None:
         raise ReferenceAuditError("repository traversal could not be completed") from error
-
     for current, directories, files in os.walk(root, followlinks=False, onerror=onerror):
         traversed += len(directories) + len(files)
         if traversed > MAX_TRAVERSAL_ENTRIES:
             raise ReferenceAuditError("repository traversal exceeded the entry bound")
         directories[:] = [
-            name
-            for name in directories
-            if name != ".git"
-            and not (Path(current) / name).is_symlink()
+            name for name in directories
+            if name != ".git" and not (Path(current) / name).is_symlink()
         ]
         git_entry = Path(current) / ".git"
-        if git_entry.is_dir() or git_entry.is_file():
-            if git_entry.is_symlink():
-                raise ReferenceAuditError("nested .git symlink is not allowed")
+        current_path = Path(current)
+        is_bare_candidate = ((current_path / "HEAD").is_file()
+                             and (current_path / "objects").exists()
+                             and ((current_path / "refs").is_dir()
+                                  or (current_path / "packed-refs").is_file()))
+        is_repository = git_entry.is_dir() or git_entry.is_file()
+        if is_repository and git_entry.is_symlink():
+            raise ReferenceAuditError("nested .git symlink is not allowed")
+        if is_bare_candidate:
+            directories[:] = []
+        if is_repository or is_bare_candidate:
             relative = Path(current).resolve().relative_to(root).as_posix()
             if relative == ".":
                 relative = ""
-            discovered.append((relative, Path(current)))
+            _validate_repository_layout(
+                Path(current),
+                root,
+                bare=is_bare_candidate and not is_repository,
+                seen=metadata_seen,
+                counter=metadata_counter,
+            )
+            discovered.append(_Repository(relative, Path(current)))
             if len(discovered) > MAX_REPOSITORIES:
                 raise ReferenceAuditError("repository count exceeded the bound")
-    return tuple(sorted(discovered))
-
-
+    return tuple(sorted(discovered, key=lambda item: item.relative))
 def _blob_state(root: Path, revision: str, blobs: Sequence[AuditBlob]) -> dict[str, Any]:
     exact = 0
     drifted = 0
@@ -324,8 +577,6 @@ def _blob_state(root: Path, revision: str, blobs: Sequence[AuditBlob]) -> dict[s
         "unavailable": unavailable,
         "items": items,
     }
-
-
 def _pin_relation(root: Path, pin: str, head: str) -> str:
     if pin == head:
         return "exact"
@@ -346,18 +597,31 @@ def _pin_relation(root: Path, pin: str, head: str) -> str:
     ):
         return "unrelated"
     return "unavailable"
-
-
+def _matching_sources(
+    root: Path, identity: str | None,
+    sources: Sequence[AuditSource],
+) -> tuple[AuditSource, ...]:
+    matching: list[AuditSource] = []
+    for source in sources:
+        object_result = None
+        if identity != _normalize_checkout(source.checkout):
+            object_result = _bounded_git(
+                root,
+                ["cat-file", "-e", f"{source.commit}^{{commit}}"],
+            )
+        if identity == _normalize_checkout(source.checkout) or (
+            object_result is not None
+            and object_result.reason is None
+            and object_result.returncode == 0
+        ):
+            matching.append(source)
+    return tuple(matching)
 def _direct_matches(
-    root: Path,
-    identity: str | None,
-    head: str | None,
+    root: Path | None, head: str | None,
     sources: Sequence[AuditSource],
 ) -> tuple[dict[str, Any], ...]:
     matches: list[dict[str, Any]] = []
     for source in sources:
-        if identity != _normalize_checkout(source.checkout):
-            continue
         item: dict[str, Any] = {
             "kind": "source",
             "manifest": source.manifest,
@@ -365,42 +629,44 @@ def _direct_matches(
             "pin": source.commit,
             "head_relation": (
                 _pin_relation(root, source.commit, head)
-                if head is not None
+                if root is not None and head is not None
                 else "head_unavailable"
             ),
-            "selected_blobs_at_pin": _blob_state(root, source.commit, source.blobs),
+            "selected_blobs_at_pin": (
+                _blob_state(root, source.commit, source.blobs)
+                if root is not None
+                else {
+                    "status": "unavailable",
+                    "matched": 0,
+                    "drifted": 0,
+                    "unavailable": len(source.blobs),
+                    "items": [
+                        {
+                            "path": blob.path,
+                            "expected": blob.sha,
+                            "actual": None,
+                            "status": "unavailable",
+                        }
+                        for blob in source.blobs
+                    ],
+                }
+            ),
             "selected_blobs_at_head": (
                 _blob_state(root, head, source.blobs)
-                if head is not None
+                if root is not None and head is not None
                 else None
             ),
         }
         matches.append(item)
     return tuple(matches)
-
-
 def _submodule_matches(
-    root: Path,
-    head: str | None,
-    sources_by_checkout: dict[str, tuple[AuditSource, ...]],
+    root: Path | None, head: str | None,
+    gitlink: _Gitlink,
 ) -> tuple[dict[str, Any], ...]:
-    superproject_text = _git_text(root, "rev-parse", "--show-superproject-working-tree")
-    if not superproject_text:
-        return ()
-    try:
-        superproject = Path(superproject_text).resolve()
-        relative = root.resolve().relative_to(superproject)
-    except (OSError, RuntimeError, ValueError):
-        return ()
-    parent_remote = _git_text(superproject, "remote", "get-url", "origin")
-    parent_identity = _normalize_checkout(parent_remote) if parent_remote else None
-    if parent_identity not in sources_by_checkout:
-        return ()
-    relative_posix = relative.as_posix()
     matches: list[dict[str, Any]] = []
-    for source in sources_by_checkout[parent_identity]:
+    for source in gitlink.parent_sources:
         for submodule in source.submodules:
-            if submodule.path != relative_posix:
+            if submodule.path != gitlink.path:
                 continue
             matches.append(
                 {
@@ -410,7 +676,7 @@ def _submodule_matches(
                     "pin": submodule.commit,
                     "head_relation": (
                         _pin_relation(root, submodule.commit, head)
-                        if head is not None
+                        if root is not None and head is not None
                         else "head_unavailable"
                     ),
                     "selected_blobs_at_pin": {
@@ -424,16 +690,19 @@ def _submodule_matches(
                 }
             )
     return tuple(matches)
-
-
 def _repository_record(
     root: Path,
     relative: str,
-    sources_by_checkout: dict[str, tuple[AuditSource, ...]],
+    all_sources: Sequence[AuditSource],
+    gitlink: _Gitlink | None,
 ) -> dict[str, Any]:
+    bare = _git_text(root, "rev-parse", "--is-bare-repository") == "true"
+    bare_gitlink = bare and gitlink is not None
     top = _git_text(root, "rev-parse", "--show-toplevel")
     try:
-        is_top = top is not None and Path(top).resolve() == root.resolve()
+        is_top = bare or (
+            top is not None and Path(top).resolve() == root.resolve()
+        )
     except (OSError, RuntimeError, ValueError):
         is_top = False
     head = _git_text(root, "rev-parse", "--verify", "HEAD^{commit}")
@@ -441,41 +710,112 @@ def _repository_record(
         head = None
     remote_value = _git_text(root, "remote", "get-url", "origin")
     identity = _normalize_checkout(remote_value) if remote_value else None
-    status = _bounded_git(root, ["status", "--porcelain=v1", "--untracked-files=all"])
-    self_status = _bounded_git(
-        root,
-        ["status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=all"],
+    status = (
+        None
+        if bare
+        else _bounded_git(
+            root,
+            ["status", "--porcelain=v1", "--untracked-files=all"],
+        )
+    )
+    self_status = (
+        None
+        if bare
+        else _bounded_git(
+            root,
+            [
+                "status",
+                "--porcelain=v1",
+                "--untracked-files=all",
+                "--ignore-submodules=all",
+            ],
+        )
+    )
+    status_ok = status is not None and status.reason is None and status.returncode == 0
+    self_status_ok = (
+        self_status is not None
+        and self_status.reason is None
+        and self_status.returncode == 0
     )
     shallow = _git_text(root, "rev-parse", "--is-shallow-repository")
-    sources = (
-        sources_by_checkout.get(identity, ())
-        if identity is not None
+    sources = _matching_sources(root, identity, all_sources)
+    submodules = (
+        _submodule_matches(None if bare_gitlink else root, head, gitlink)
+        if gitlink
         else ()
     )
-    submodules = _submodule_matches(root, head, sources_by_checkout)
-    direct = (
-        ()
-        if submodules
-        else _direct_matches(root, identity, head, sources)
+    direct = () if submodules else _direct_matches(root, head, sources)
+    gitlink_record = (
+        {
+            "parent": gitlink.parent_relative,
+            "path": gitlink.path,
+            "commit": gitlink.commit,
+            "repository": gitlink.repository,
+            "checkout_relation": (
+                _pin_relation(root, gitlink.commit, head)
+                if not bare_gitlink and head is not None
+                else "checkout_unavailable"
+            ),
+        }
+        if gitlink
+        else None
     )
     return {
         "path": relative,
+        "kind": (
+            "gitlink_bare"
+            if bare_gitlink
+            else "gitlink"
+            if gitlink
+            else "bare"
+            if bare
+            else "worktree"
+        ),
         "status": (
             "available"
-            if is_top and head is not None and status.reason is None
+            if not bare_gitlink
+            and is_top
+            and head is not None
+            and (bare or status_ok)
             else "unavailable"
         ),
         "head": head,
         "remote_repository": identity,
-        "dirty": None if status.reason is not None else bool(status.stdout.strip()),
+        "dirty": (
+            None
+            if not status_ok
+            else bool(status.stdout.strip())
+        ),
         "self_dirty": (
-            None if self_status.reason is not None else bool(self_status.stdout.strip())
+            None
+            if not self_status_ok
+            else bool(self_status.stdout.strip())
         ),
         "shallow": None if shallow not in {"true", "false"} else shallow == "true",
         "manifest_matches": [*direct, *submodules],
+        "gitlink": gitlink_record,
     }
-
-
+def _declared_gitlink_record(relative: str, gitlink: _Gitlink) -> dict[str, Any]:
+    matches = _submodule_matches(None, None, gitlink)
+    return {
+        "path": relative,
+        "kind": "gitlink",
+        "status": "unavailable",
+        "head": None,
+        "remote_repository": gitlink.repository,
+        "dirty": None,
+        "self_dirty": None,
+        "shallow": None,
+        "manifest_matches": list(matches),
+        "gitlinks_complete": False,
+        "gitlink": {
+            "parent": gitlink.parent_relative,
+            "path": gitlink.path,
+            "commit": gitlink.commit,
+            "repository": gitlink.repository,
+            "checkout_relation": "checkout_unavailable",
+        },
+    }
 def audit(
     root_value: Path,
     manifest_paths: Sequence[Path],
@@ -484,7 +824,6 @@ def audit(
     label: str = "reference-cache",
 ) -> dict[str, Any]:
     """Build a bounded aggregate inventory without reading file contents."""
-
     if (
         not isinstance(label, str)
         or not label
@@ -494,19 +833,76 @@ def audit(
         raise ReferenceAuditError("label must be bounded printable text")
     root = _resolved_external_root(root_value, project_root)
     sources = _load_sources(manifest_paths, project_root)
-    by_checkout: dict[str, list[AuditSource]] = {}
     for source in sources:
         checkout = _normalize_checkout(source.checkout)
         if checkout is None:
             raise ReferenceAuditError(f"{source.manifest}: invalid checkout URL")
-        by_checkout.setdefault(checkout, []).append(source)
-    sources_by_checkout = {
-        checkout: tuple(items) for checkout, items in by_checkout.items()
-    }
+    repositories = _discover_repositories(root)
+    repositories_by_path = {item.relative: item for item in repositories}
+    gitlinks: dict[str, _Gitlink] = {}
+    gitlink_inventory: dict[str, bool] = {}
+    inventory = _GitInventory()
+    for repository in repositories:
+        remote = _git_text(repository.root, "remote", "get-url", "origin")
+        identity = _normalize_checkout(remote) if remote else None
+        parent_sources = _matching_sources(repository.root, identity, sources)
+        module_repositories = _committed_gitmodules(repository.root)
+        head = _git_text(
+            repository.root,
+            "rev-parse",
+            "--verify",
+            "HEAD^{commit}",
+        )
+        if head is None:
+            committed_links = ()
+            gitlink_inventory[repository.relative] = False
+        else:
+            committed_links, complete = _gitlinks(repository.root, inventory)
+            gitlink_inventory[repository.relative] = complete
+        for path, commit in committed_links:
+            pure = PurePosixPath(path)
+            if (
+                pure.is_absolute()
+                or ".." in pure.parts
+                or not pure.parts
+                or "\\" in path
+                or any(ord(character) < 0x20 or ord(character) == 0x7F for character in path)
+            ):
+                raise ReferenceAuditError("Gitlink path is not repository-relative")
+            relative = (
+                pure
+                if not repository.relative
+                else PurePosixPath(repository.relative) / pure
+            ).as_posix()
+            if relative in gitlinks:
+                raise ReferenceAuditError("multiple repositories declare the same Gitlink")
+            gitlinks[relative] = _Gitlink(
+                parent_relative=repository.relative,
+                parent_sources=parent_sources,
+                path=path,
+                commit=commit,
+                repository=module_repositories.get(path),
+            )
     records = [
-        _repository_record(repo, relative, sources_by_checkout)
-        for relative, repo in _discover_repositories(root)
+        _repository_record(
+            repository.root,
+            repository.relative,
+            sources,
+            gitlinks.get(repository.relative),
+        )
+        for repository in repositories
     ]
+    for record in records:
+        record["gitlinks_complete"] = gitlink_inventory.get(
+            record["path"],
+            record["gitlink"] is not None,
+        )
+    records.extend(
+        _declared_gitlink_record(relative, gitlink)
+        for relative, gitlink in gitlinks.items()
+        if relative not in repositories_by_path
+    )
+    records.sort(key=lambda item: item["path"])
     matched = sum(bool(record["manifest_matches"]) for record in records)
     dirty = sum(record["dirty"] is True for record in records)
     drifted = sum(
@@ -531,15 +927,18 @@ def audit(
             "unmatched": len(records) - matched,
             "dirty": dirty,
             "pin_or_head_drifted": drifted,
+            "gitlinks": len(gitlinks),
+            "gitlink_checkouts": sum(
+                record["kind"] == "gitlink" and record["head"] is not None
+                for record in records
+            ),
+            "gitlink_inventory_incomplete": sum(
+                not complete for complete in gitlink_inventory.values()
+            ),
         },
         "repositories": records,
     }
-
-
-def _project_root() -> Path:
-    return Path(__file__).resolve().parents[1]
-
-
+def _project_root() -> Path: return Path(__file__).resolve().parents[1]
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Audit cached Git references against admitted manifests."
@@ -559,8 +958,6 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--report", type=Path, help="write the bounded JSON report")
     return parser
-
-
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = _parser().parse_args(argv)
     project_root = _project_root()
@@ -597,7 +994,5 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"reference-audit: {error}", file=sys.stderr)
         return 1
     return 0
-
-
 if __name__ == "__main__":
     raise SystemExit(main())

@@ -2,11 +2,12 @@
 
 ## Purpose
 
-This is the sanitized closeout snapshot of the optional cached-reference audit
-performed on `2026-12-22` after the ten preceding conformance implementation
-layers. The audit date is distinct from the per-source manifest snapshot dates.
-It inventories all 33 Git worktrees in the supplied cache, including nested
-build checkouts and Gitlinks, and compares each exact `HEAD` with the admitted
+This is the sanitized cached-reference inventory refreshed from the supplied
+external cache on `2027-01-01`. It supersedes the `2026-12-22`
+closeout inventory while retaining that date's admitted-source review. The
+audit date is distinct from the per-source manifest snapshot dates. It
+inventories all 40 observable repositories, worktrees, bare repositories, and
+Gitlinks and compares committed `HEAD` and object identities with the admitted
 manifests:
 
 - `tools/reference-sources.toml`
@@ -14,61 +15,82 @@ manifests:
 - `tools/extended-css-oracle-sources.toml`
 
 Run `python3 tools/reference_audit.py` to reproduce the inventory against
-another explicit cache. The audit reads commit, blob, ancestry, status, and
-Gitlink objects; it does not use a modified working-tree file as evidence and
-does not copy or emit source text. A cached `HEAD` is not an admitted pin.
-Ancestry or selected-blob drift is freshness evidence only until the relevant
-adapter, fixture, provenance, and product contract have been reviewed.
+another explicit cache. Manifest and Gitlink comparisons use committed
+`HEAD`, tree, blob, ancestry, and Gitlink object reads. Cleanliness is reported
+separately and is never selected-blob evidence. The audit does not copy or
+emit third-party source text. Git subprocesses disable replacement objects,
+grafts, lazy fetching, and external Git configuration. Gitfiles, linked-worktree
+common directories, metadata paths, object stores, alternates, and `core.worktree`
+must remain inside the explicit audit root; external metadata symlinks are
+rejected before Git runs. Metadata, Gitlink trees, and output are bounded in
+aggregate. Failed status reads are reported unavailable rather than clean.
+A cached `HEAD` is not an admitted pin. Ancestry or selected-blob drift is
+freshness evidence only until the relevant adapter, fixture, provenance, and
+product contract have been reviewed.
 
 ## Classification
 
-`HEAD` values below are identifying prefixes of exact 40-character Git
-objects. “Dirty” describes the cache state only; selected-blob comparisons
-still come from the committed Git objects. “Unavailable” means the bounded
-status inspection could not complete, not that the worktree is clean.
+`HEAD` and Gitlink values below are identifying prefixes of exact
+40-character Git objects. A dash means that no checkout `HEAD` exists.
+“Dirty” describes the cache state only; selected-blob comparisons still come
+from committed objects. “N/A” covers bare repositories and uninitialized
+Gitlinks, where worktree cleanliness does not apply. “Unavailable” means the
+bounded status inspection could not complete.
 
-| Cached repository | `HEAD` | Cache state | Classification | Manifest comparison |
-| --- | --- | --- | --- | --- |
-| AdGuard/AdguardFilters | `696f02ab1c43` | Dirty | Moving filter corpus | Not pinned by design |
-| AdGuard/DiffBuilder | `2c395889e516` | Clean | Differential-update generator/updater candidate | Not admitted |
-| AdGuard/ExtendedCss | `60bfb87fd541` | Clean | Extended-CSS parser/runtime reference | Pin ancestor; selected code exact; package manifest drifted |
-| AdGuard/FilterListManager | `7577b19d671c` | Clean | Filter-list and update consumer candidate | Not admitted |
-| AdGuard/FiltersDownloader | `a25d611e0bd9` | Clean | Downloader/preprocessor consumer candidate | Not admitted |
-| AdGuard/KnowledgeBase | `f8718d375ed4` | Dirty | Product-facing syntax documentation | Reviewed pin ancestor; selected documentation blob exact at `HEAD` |
-| AdGuard/NativeLibsCommon | `21626c330f33` | Clean | Unrelated native build infrastructure | Unmatched |
-| AdGuard/RulesEditor | `613d18691fa1` | Clean | Editor tokenization, not an AST/runtime oracle | Unmatched |
-| AdGuard/SafariConverterLib | `aad394473df7` | Clean | Safari conversion reference | Regex pin ancestor with selected blobs exact; reviewed extended-CSS pin and selected blobs exact |
-| AdGuard/SafariConverterLib dependency: PunycodeSwift | `30a462bdb439` | Clean | Generated build dependency | Package-resolved dependency, not admitted |
-| AdGuard/SafariConverterLib dependency: swift-argument-parser | `41982a3656a` | Clean | Generated build dependency | Package-resolved dependency, not admitted |
-| AdGuard/SafariConverterLib dependency: swift-psl | `7ccee9d576d4` | Clean | Generated build dependency | Package-resolved dependency, not admitted |
-| AdGuard/Scriptlets | `5e4c27c51754` | Dirty | Scriptlet behavior reference | Reviewed pin ancestor; selected admitted blobs, including shared limited-value validation, exact at `HEAD` |
-| AdGuard/diffupdates | `54c95f2ba46c` | Clean | Differential-update protocol specification | Not admitted |
-| AdGuard/tsurlfilter | `0c3356a62d4c` | Dirty | AGTree and AdGuard JS/DNR reference | Both pins ancestors; all selected blobs exact |
-| AdGuard/urlfilter | `61be1fa2c0cd` | Clean | AdGuard Go network/regex reference | Pin ancestor; selected blobs exact |
-| Brave/adblock-lists | `3e360694c174` | Clean | Moving filter corpus | Not pinned by design |
-| Brave/adblock-resources | `70528df4d81c` | Dirty | Resource and generated metadata reference | Exact pin and selected blobs; independently reviewed name additions |
-| Brave/adblock-rust | `f14703e3ceaa` | Dirty | Brave typed cosmetic and Rust network engine | Pins ancestors; Cargo/engine drift; selected cosmetic blob exact |
-| Brave/brave-core | `6a81a8aed6c3` | Unavailable | Brave consumer wiring reference | Pins ancestors; selected consumer, cosmetic, and iOS blobs exact |
-| easylist | `348a02504418` | Clean | Moving ABP filter corpus | Not pinned by design |
-| Eyeo/abp2dnr | `fc7f9306c505` | Clean | ABP DNR/RE2 reference | Exact pin and selected blobs; required Gitlinks exact |
-| Eyeo/abp2dnr dependency: Abseil | `8028a87c96d` | Clean | Required native dependency Gitlink | Exact submodule pin |
-| Eyeo/abp2dnr dependency: RE2 | `1e44e72d31d` | Clean | Required native dependency Gitlink | Exact submodule pin |
-| Eyeo/extensions | `eea8d04247b9` | Dirty | ABP parser, cosmetic, and DNR reference | Both pins ancestors; selected parser, cosmetic, and DNR code exact; package manifest drifted |
-| Mozilla/Firefox | `58d2c916b7bc` | Dirty | Firefox ETP Rust consumer reference | Pin ancestor; all selected blobs exact |
-| OxiBelt/string2fingerprint | `1851a759f77f` | Clean | Unrelated text/anomaly-scoring project | Unmatched |
-| uBlockOrigin/uAssets | `612408311736` | Clean | Moving uBO filter corpus | Not pinned by design |
-| uBlockOrigin/uBOL-home | `88bf6d625b67` | Dirty | uBOL compiler/runtime reference | Pins ancestors; selected parent blobs exact |
-| uBlockOrigin/uBOL-home/uBlock | `25949b66a46f` | Clean | Cached nested uBOL child | Cached child is an ancestor of the declared child pins, so the submodule checkout is not exact |
-| uBlockOrigin/uBlock | `2025c1699cb1` | Clean | uBO parser/runtime/scriptlet reference | Pins ancestors; selected reference and extended-CSS blobs exact; regex/network `static-net-filtering.js` drifted |
-| uBlockOrigin/uBlock.wiki | `ddb461b39f3e` | Clean | Explanatory uBO documentation | Exact pin and selected blobs |
-| 0xCUB3/wBlock | `dedc42f7f220` | Dirty | wBlock AST/compiler/runtime/WebKit reference | Both pins ancestors; all selected blobs exact |
+| Cached entry | Kind | `HEAD` / Gitlink OID | Cache state | Classification | Manifest comparison |
+| --- | --- | --- | --- | --- | --- |
+| AdGuard/AdguardFilters | Worktree | `b909a7bbd249` | Dirty | Moving filter corpus | Not pinned by design |
+| AdGuard/DiffBuilder | Worktree | `2c395889e516` | Dirty | Differential-update generator/updater candidate | Not admitted |
+| AdGuard/ExtendedCss | Worktree | `60bfb87fd541` | Dirty | Extended-CSS parser/runtime reference | Pin ancestor; selected-blob drift at `HEAD` |
+| AdGuard/FilterListManager | Worktree | `7577b19d671c` | Dirty | Filter-list and update consumer candidate | Not admitted |
+| AdGuard/FiltersDownloader | Worktree | `a25d611e0bd9` | Dirty | Downloader/preprocessor consumer candidate | Not admitted |
+| AdGuard/KnowledgeBase | Worktree | `17fe56f9f682` | Dirty | Product-facing syntax documentation | Reviewed pin ancestor; selected blob exact at `HEAD` |
+| AdGuard/NativeLibsCommon | Worktree | `618680850e13` | Dirty | Unrelated native build infrastructure | Unmatched |
+| AdGuard/RulesEditor | Worktree | `613d18691fa1` | Dirty | Editor tokenization, not an AST/runtime oracle | Unmatched |
+| AdGuard/SafariConverterLib | Worktree | `83db39f36809` | Clean | Safari conversion reference | Both pins ancestors; all selected blobs exact |
+| AdGuard/SafariConverterLib/.build/checkouts/PunycodeSwift | Worktree | `30a462bdb439` | Dirty | Generated build dependency | Package-resolved dependency, not admitted |
+| AdGuard/SafariConverterLib/.build/checkouts/swift-argument-parser | Worktree | `41982a3656a` | Dirty | Generated build dependency | Package-resolved dependency, not admitted |
+| AdGuard/SafariConverterLib/.build/checkouts/swift-psl | Worktree | `7ccee9d576d4` | Dirty | Generated build dependency | Package-resolved dependency, not admitted |
+| AdGuard/SafariConverterLib/.build/repositories/PunycodeSwift-998d5214 | Bare | `810da54dfd48` | N/A | Swift package bare cache | Package cache, not admitted |
+| AdGuard/SafariConverterLib/.build/repositories/swift-argument-parser-54a11a8d | Bare | `56a2bc5f22e` | N/A | Swift package bare cache | Package cache, not admitted |
+| AdGuard/SafariConverterLib/.build/repositories/swift-psl-279729a8 | Bare | `c9a6099ba8c1` | N/A | Swift package bare cache | Package cache, not admitted |
+| AdGuard/Scriptlets | Worktree | `5a6470cb4d74` | Dirty | Scriptlet behavior reference | Reviewed pin ancestor; selected admitted blobs exact at `HEAD` |
+| AdGuard/diffupdates | Worktree | `54c95f2ba46c` | Dirty | Differential-update protocol specification | Not admitted |
+| AdGuard/tsurlfilter | Worktree | `696239691571` | Dirty | AGTree and AdGuard JS/DNR reference | Both pins ancestors; AGTree blobs exact; AdGuard selected-blob drift at `HEAD` |
+| AdGuard/urlfilter | Worktree | `61be1fa2c0cd` | Dirty | AdGuard Go network/regex reference | Pin ancestor; selected blobs exact |
+| brave/adblock-lists | Worktree | `6a7d61fdc806` | Dirty | Moving filter corpus | Not pinned by design |
+| brave/adblock-resources | Worktree | `f86113be156d` | Dirty | Resource and generated metadata reference | Pin ancestor; selected-blob drift at `HEAD` |
+| brave/adblock-rust | Worktree | `e164df59a751` | Dirty | Brave typed cosmetic and Rust network engine | Pins ancestors; selected-blob drift at `HEAD` |
+| brave/brave-core | Worktree | `ee3f4559181d` | Unavailable | Brave consumer wiring reference | Pins ancestors; selected-blob drift or unavailable evidence at `HEAD` |
+| easylist | Worktree | `fb7c319661a9` | Dirty | Moving ABP filter corpus | Not pinned by design |
+| Eyeo/abp2dnr | Worktree | `fc7f9306c505` | Clean | ABP DNR/RE2 reference | Exact pin and selected blobs; required Gitlinks exact |
+| Eyeo/abp2dnr/abseil-cpp | Gitlink checkout | `8028a87c96d` | Clean | Required native dependency Gitlink | Exact submodule pin |
+| Eyeo/abp2dnr/re2 | Gitlink checkout | `1e44e72d31d` | Clean | Required native dependency Gitlink | Exact submodule pin |
+| Eyeo/extensions | Worktree | `7deee23a5cba` | Dirty | ABP parser, cosmetic, and DNR reference | Both pins ancestors; selected-blob drift at `HEAD` |
+| Mozilla/Firefox | Worktree | `34584aaaffc3` | Dirty | Firefox ETP Rust consumer reference | Pin ancestor; selected blobs exact |
+| OxiBelt/string2fingerprint | Worktree | `11937caacd98` | Dirty | Unrelated text/anomaly-scoring project | Unmatched |
+| uBlockOrigin/uAssets | Worktree | `c7eed69a6480` | Dirty | Moving uBO filter corpus | Not pinned by design |
+| uBlockOrigin/uBOL-home | Worktree | `5705e9eec17e` | Dirty | uBOL compiler/runtime reference | Pins ancestors; selected parent blobs exact |
+| uBlockOrigin/uBOL-home/publish-extension | Gitlink only | `9f60f73580e5` | N/A | Uninitialized nested build Gitlink | Committed Gitlink observed; checkout unavailable |
+| uBlockOrigin/uBOL-home/uBlock | Gitlink checkout | `25949b66a46f` | Dirty | Cached nested uBOL child | Checkout is an ancestor of declared child pins and its committed parent Gitlink |
+| uBlockOrigin/uBlock | Worktree | `c25d489eaa34` | Dirty | uBO parser/runtime/scriptlet reference | Three pins ancestors; reference and extended-CSS blobs exact; regex/network selected drift |
+| uBlockOrigin/uBlock.wiki | Worktree | `c7a82a32653c` | Clean | Explanatory uBO documentation | Pin ancestor; selected blobs exact |
+| uBlockOrigin/uBlock/platform/mv3/extension/lib/codemirror/codemirror-ubol | Gitlink only | `b270fb629998` | N/A | Uninitialized extension Gitlink | Committed Gitlink observed; checkout unavailable |
+| uBlockOrigin/uBlock/platform/mv3/extension/lib/s14e-serializer | Gitlink only | `1f028eb315c1` | N/A | Uninitialized extension Gitlink | Committed Gitlink observed; checkout unavailable |
+| uBlockOrigin/uBlock/publish-extension | Gitlink only | `9f60f73580e5` | N/A | Uninitialized extension Gitlink | Committed Gitlink observed; checkout unavailable |
+| 0xCUB3/wBlock | Worktree | `56af0e46d3dcc` | Dirty | wBlock AST/compiler/runtime/WebKit reference | Both pins ancestors; selected-blob drift at `HEAD` |
 
-The 33 repositories produce these aggregate facts: 19 have one or more
-admitted-manifest matches, 14 are unmatched corpus/spec/dependency/unrelated
-worktrees, 10 are dirty, one has unavailable bounded cleanliness status, and
-14 have pin or selected-blob drift. “Dirty” is independent from committed
-object identity; neither dirty state, ancestry, nor selected-blob drift alone
-is a parser or compatibility failure.
+The 40 entries comprise 30 worktrees, three bare package caches, three
+initialized Gitlink worktrees, and four Gitlinks without a checkout. Nineteen
+entries have one or more admitted-manifest matches, 21 are unmatched, 27
+worktrees are dirty, five are clean, one bounded cleanliness inspection is
+unavailable, and seven entries have no applicable worktree cleanliness. Sixteen
+matched entries have pin or selected-blob drift. Seven committed Gitlinks were
+observed. Five repository tree scans were incomplete because a recursive
+committed object was unavailable; the report records that limitation rather
+than substituting index or working-tree data. “Dirty” is independent from
+committed object identity; neither dirty state, ancestry, missing objects, nor
+selected-blob drift alone is a parser or compatibility failure.
 
 ## Reviewed evidence admitted across the closeout
 
@@ -90,24 +112,16 @@ reviewed.
 ## Confirmed consistency
 
 - AdGuard AGTree, urlfilter, Safari regex, and selected Safari extended-CSS
-  blobs retain their reviewed identities. The Safari extension pin adds only
-  the reviewed grouper classification/gating evidence.
+  blobs retain their reviewed identities at the refreshed `HEAD`s. The Safari
+  extension pin adds only the reviewed grouper classification/gating evidence.
 - The Scriptlets converter, validator, JSONPath, cookie/storage helpers, shared
-  limited-value utility, and wiki selected blobs are exact at the reviewed
-  commit.
-- Eyeo's selected ABP parser, cosmetic, DNR, RE2, and Abseil code objects
-  remain exact. `eyeo/extensions` has moved and is dirty, but only its selected
-  package manifest differs; the selected implementation blobs are unchanged.
-  `abp2dnr` and its required Gitlinks are exact pins.
+  limited-value utility, and wiki selected blobs are exact at the refreshed
+  `HEAD`.
+- `abp2dnr` and its required RE2 and Abseil Gitlinks remain exact pins.
 - Firefox's selected ETP engine and Content Classifier wrapper blobs remain
   exact despite unrelated top-level movement and dirty cache state.
-- Brave Core's selected consumer/resource/iOS blobs remain exact at the
-  committed `HEAD`; the cache's bounded cleanliness result is unavailable.
-  The exact provider deserializes the reviewed resource bundle into the exact
-  `adblock-rust` storage, so the paired `70528df4d81c` resource names can be
-  observed without importing payload implementation.
-- wBlock's selected parser, compiler, cosmetic, runtime, and WebKit blobs remain
-  exact at the committed `HEAD`, independently of its dirty cache state.
+- Brave Core's refreshed `HEAD` does not establish the reviewed selected
+  objects, and its bounded cleanliness result remains unavailable.
 - uBO's selected procedural parser and MV2 runtime remain exact for the
   extended-CSS pin. The separate regex/network pin still detects the selected
   `static-net-filtering.js` drift.
@@ -121,12 +135,12 @@ or match.
 
 | Area | Exact observation | Current contract decision |
 | --- | --- | --- |
-| Brave engine | The newer committed `HEAD` changes the selected Cargo manifest and engine blob, while the selected cosmetic code remains exact | Keep the reviewed pins; require separate focused consumer/matching evidence before refresh |
-| Eyeo chronology | The cached `eyeo/extensions` `HEAD` is newer than the previously recorded prefix and the worktree is dirty, but the selected parser/cosmetic/DNR implementation blobs are exact | Record ancestry plus package-manifest drift separately from implementation identity; do not promote the cache `HEAD` |
+| Brave engine and resources | Refreshed committed `HEAD`s change selected `adblock-rust` and resource objects, while the parent repository remains dirty | Keep the reviewed pins; require separate focused consumer, storage, and matching evidence before refresh |
+| Eyeo chronology | The refreshed `eyeo/extensions` `HEAD` is dirty and selected parser/cosmetic/DNR evidence differs; its `abp2dnr` parent and required Gitlinks remain exact | Do not promote the extensions cache `HEAD`; preserve the exact native dependency evidence |
 | Scriptlets chronology | The cache moved past the reviewed shared-value commit and is dirty | The selected reviewed blobs remain exact at `HEAD`, but later unrelated movement is not a pin change |
 | Knowledge Base chronology | The cache moved past the reviewed documentation commit and is dirty | The selected document remains exact at `HEAD`; later translations or repository movement do not broaden its authority |
 | uBOL nested child | The cached nested `uBlock` checkout is an ancestor of the declared child pins, while the parent selected blobs remain exact | The nested checkout is not an exact admitted child; require a matching Gitlink checkout before child execution |
-| Other selected drift | AdGuard ExtendedCss has package-manifest drift, and uBO has network-code drift | Keep those claims at the existing selected pins pending focused behavior review |
+| Other selected drift | AdGuard ExtendedCss, tsurlfilter behavior evidence, uBO network code, Brave Core, and wBlock differ at refreshed `HEAD` in one or more selected objects | Keep the reviewed pins pending focused behavior review; ancestry does not refresh selected evidence |
 | `$reason` | The refreshed product document describes product-specific support and limitations | Keep generic lexical retention and independently admitted consumer spelling-stage facts; defer a generic value semantic, cross-product compatibility, semantic validation, and conversion contract. A consumer stage row is not a generic AGTree or AdGuard contract. |
 
 ## Non-actions
